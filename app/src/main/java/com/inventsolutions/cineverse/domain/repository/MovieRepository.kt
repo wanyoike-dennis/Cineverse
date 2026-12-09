@@ -14,6 +14,7 @@ interface MovieRepository {
     suspend fun getUpcomingMovies(page: Int = 1): Result<List<Movie>>
     suspend fun getNowPlayingMovies(page: Int = 1): Result<List<Movie>>
     suspend fun getMovieGenres(): Result<List<MovieGenre>>
+    suspend fun discoverMoviesByGenre(genreId: Int, page: Int = 1): Result<List<Movie>>
     suspend fun getMovieDetails(movieId: Int): Result<Movie>
     suspend fun searchMovies(query: String, page: Int = 1): Result<List<Movie>>
 }
