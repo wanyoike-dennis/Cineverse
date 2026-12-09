@@ -28,7 +28,8 @@ class TmdbApiInstrumentedTest {
 
     @Test
     fun trendingEndpointReturnsMovies() = runBlocking {
-        val response = request { api().getTrendingMovies() }
+        val service = api()
+        val response = request { service.getTrendingMovies() }
 
         assertHasMovies(response.results.map { it.id to it.title })
         assertTrue("TMDB should report at least one trending result.", response.totalResults > 0)
@@ -36,7 +37,8 @@ class TmdbApiInstrumentedTest {
 
     @Test
     fun popularEndpointReturnsMovies() = runBlocking {
-        val response = request { api().getPopularMovies() }
+        val service = api()
+        val response = request { service.getPopularMovies() }
 
         assertHasMovies(response.results.map { it.id to it.title })
         assertTrue("TMDB should report at least one popular result.", response.totalResults > 0)
@@ -45,7 +47,8 @@ class TmdbApiInstrumentedTest {
     @Test
     fun movieDetailsEndpointReturnsRequestedMovie() = runBlocking {
         // TMDB movie ID 550 is Fight Club.
-        val movie = request { api().getMovieDetails(movieId = 550) }
+        val service = api()
+        val movie = request { service.getMovieDetails(movieId = 550) }
 
         assertEquals("The details response should match the requested movie ID.", 550, movie.id)
         assertTrue("The movie details response should include a title.", !movie.title.isNullOrBlank())
@@ -53,7 +56,8 @@ class TmdbApiInstrumentedTest {
 
     @Test
     fun movieSearchEndpointReturnsMatchingResults() = runBlocking {
-        val response = request { api().searchMovies(query = "The Matrix") }
+        val service = api()
+        val response = request { service.searchMovies(query = "The Matrix") }
 
         assertFalse("Movie search should return results for a known title.", response.results.isEmpty())
         assertTrue(
