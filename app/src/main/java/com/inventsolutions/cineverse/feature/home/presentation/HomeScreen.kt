@@ -82,13 +82,13 @@ fun HomeScreen(
                 state.selectedGenre?.let { genre ->
                     item {
                         if (state.isLoadingGenre) {
-                            SectionLoading(title = "\${genre.name} movies")
+                            SectionLoading(title = "${genre.name} movies")
                         } else {
                             MovieSection(
-                                title = "\${genre.name} movies",
+                                title = "${genre.name} movies",
                                 movies = state.genreMovies,
                                 error = state.errors["genre_results"],
-                                onRetry = { viewModel.selectGenre(genre) }
+                                onRetry = viewModel::retrySelectedGenre
                             )
                         }
                     }
