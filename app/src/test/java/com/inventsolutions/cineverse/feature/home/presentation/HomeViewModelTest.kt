@@ -230,9 +230,9 @@ class HomeViewModelTest {
         override suspend fun getTrendingMovies() = trendingResult
         override suspend fun getPopularMovies(page: Int) =
             if (page == 1) popularResult else popularPages[page] ?: Result.success(emptyList())
-        override suspend fun getTopRatedMovies() = topRatedResult
-        override suspend fun getUpcomingMovies() = upcomingResult
-        override suspend fun getNowPlayingMovies() = nowPlayingResult
+        override suspend fun getTopRatedMovies(page: Int) = topRatedResult
+        override suspend fun getUpcomingMovies(page: Int) = upcomingResult
+        override suspend fun getNowPlayingMovies(page: Int) = nowPlayingResult
         override suspend fun getMovieGenres() = genresResult
         override suspend fun discoverMoviesByGenre(genreId: Int, page: Int) = genreResult
         override suspend fun getMovieDetails(movieId: Int) = Result.success(movie(movieId))
