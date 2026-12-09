@@ -29,6 +29,9 @@ Build a production-ready Android application that makes discovering movies enjoy
 |---|---|
 | Product | Cineverse |
 | Platform | Android |
+| Application ID / namespace | `com.inventsolutions.cineverse` |
+| Minimum Android version | Android 8.0 (API 26) |
+| Compile / target SDK | API 37 |
 | Language | Kotlin |
 | UI | Jetpack Compose |
 | Design system | Material 3 |
@@ -176,42 +179,28 @@ The application will use clear feature boundaries, separation of concerns, immut
 The initial implementation uses one Android application Gradle module with package-level feature and layer boundaries. Separate Gradle modules will be introduced only when there is a demonstrated need. Current structure:
 
 ```text
-Cineverse/
-├── app/
+app/src/main/java/com/inventsolutions/cineverse/
 ├── core/
-│   ├── common/
-│   ├── designsystem/
-│   ├── navigation/
-│   ├── network/
-│   ├── database/
-│   ├── datastore/
-│   └── ui/
-├── data/
-│   ├── remote/
-│   ├── local/
-│   ├── repository/
-│   └── mapper/
+│   ├── designsystem/theme/
+│   └── navigation/
 ├── domain/
 │   ├── model/
 │   ├── repository/
 │   └── usecase/
 ├── feature/
-│   ├── home/
-│   ├── discovery/
-│   ├── search/
-│   ├── moviedetails/
-│   ├── people/
-│   ├── watchlist/
-│   ├── favourites/
-│   ├── profile/
-│   └── settings/
-└── README.md
+│   └── home/presentation/
+├── CineverseApp.kt
+├── CineverseApplication.kt
+└── MainActivity.kt
+
+The project currently uses one Android application Gradle module. Feature and layer boundaries are organized through packages; separate Gradle modules are deferred until justified by project scale.
 ```
 
 ### Architecture principles
 
 - Separation of presentation, domain, and data responsibilities.
-- Repository pattern and a clear source of truth.\n- Remote movie catalogue operations and local collection operations use separate repository contracts.
+- Repository pattern and a clear source of truth.
+- Remote movie catalogue operations and local collection operations use separate repository contracts.
 - Unidirectional data flow where appropriate.
 - Immutable UI state and lifecycle-aware collection.
 - Dependency injection.
@@ -225,19 +214,21 @@ Work through the phases in order. A phase is complete only when its acceptance c
 
 ### Phase 1 — Project foundation
 
-- [ ] Inspect and document the initial repository state.
-- [ ] Create/open the Android Studio project.
-- [ ] Configure Kotlin and Jetpack Compose.
-- [ ] Decide minimum Android SDK and application ID.
-- [ ] Establish the agreed project/module structure.
-- [ ] Configure dependency management and build conventions.
-- [ ] Configure Hilt and application startup.
-- [ ] Establish navigation foundations.
-- [ ] Create the design system and theme.
-- [ ] Configure Git ignore rules and repository conventions.
-- [ ] Verify a clean debug build.
+- [x] Inspect and document the initial repository state.
+- [x] Create/open the Android Studio project.
+- [x] Configure Kotlin and Jetpack Compose.
+- [x] Decide minimum Android SDK and application ID.
+- [x] Establish the agreed package-level project structure.
+- [x] Configure dependency management and build conventions.
+- [x] Configure Hilt and application startup.
+- [x] Establish navigation foundations.
+- [x] Create the initial Cineverse dark design system and theme.
+- [x] Configure Git ignore rules and repository conventions.
+- [x] Verify a clean debug build and unit-test task.
+- [x] Install and launch the app on a physical device.
+- [x] Verify the latest architecture and theme changes with a successful build.
 
-**Exit criteria:** The app launches, the agreed architecture is in place, the base theme/navigation work, and the project builds successfully.
+**Exit criteria — satisfied:** The app launches on the device, the agreed package-level architecture is established, the Cineverse base theme and navigation foundations are in place, and the latest project passes the clean unit-test and debug assembly tasks.
 
 ### Phase 2 — TMDB integration
 
@@ -420,7 +411,7 @@ This is the authoritative high-level progress record. Update it as work is verif
 
 | Phase | Status |
 |---|---|
-| 1. Project foundation | In progress |
+| 1. Project foundation | Complete |
 | 2. TMDB integration | Not started |
 | 3. Home and movie discovery | Not started |
 | 4. Movie details | Not started |
@@ -431,9 +422,10 @@ This is the authoritative high-level progress record. Update it as work is verif
 | 9. Settings and product polish | Not started |
 | 10. Testing and production release | Not started |
 
-**Current phase:** Phase 1 — Project foundation  
-**Current milestone:** Repository setup and project specification  
-**Next milestone:** Inspect the repository and establish the Android project structure.
+**Current phase:** Phase 2 — TMDB integration  
+**Previous phase:** Phase 1 — Project foundation (complete)  
+**Verified milestone:** Clean unit-test/debug build successful and app launched on a physical device.  
+**Next milestone:** Inspect the existing TMDB credential configuration and prepare the API integration plan.
 
 Detailed checklists inside each phase must also be updated as tasks are completed. Never mark work complete based only on an intention or an unverified code change.
 
@@ -458,6 +450,8 @@ These ideas must not delay the initial movie-discovery release. Revisit them aft
 - **Name:** Cineverse
 - **Category:** Movie discovery and entertainment information
 - **Platform:** Android
+- **Application ID:** `com.inventsolutions.cineverse`
+- **Minimum SDK:** API 26 (Android 8.0)
 - **Language:** Kotlin
 - **UI:** Jetpack Compose
 - **Primary data provider:** TMDB
