@@ -42,7 +42,7 @@ fun MoviePosterCard(
             if (posterUrl != null) {
                 AsyncImage(
                     model = posterUrl,
-                    contentDescription = "Poster for \${movie.title}",
+                    contentDescription = "Poster for ${movie.title}",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.matchParentSize()
                 )
@@ -63,8 +63,8 @@ fun MoviePosterCard(
             overflow = TextOverflow.Ellipsis
         )
         Text(
-            text = movie.releaseDate?.take(4)?.takeIf(String::isNotBlank)?.let { "★  \${"%.1f".format(movie.voteAverage)}  •  $it" }
-                ?: "★  \${"%.1f".format(movie.voteAverage)}",
+            text = movie.releaseDate?.take(4)?.takeIf(String::isNotBlank)?.let { "★  ${"%.1f".format(movie.voteAverage)}  •  $it" }
+                ?: "★  ${"%.1f".format(movie.voteAverage)}",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
