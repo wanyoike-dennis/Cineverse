@@ -76,8 +76,7 @@ fun HomeScreen(
                         selectedGenreId = state.selectedGenre?.id,
                         error = state.errors["genres"],
                         onSelect = viewModel::selectGenre,
-                        onRetry = viewModel::refresh,
-                        onMovieClick = onMovieClick
+                        onRetry = viewModel::refresh
                     )
                 }
 
@@ -102,7 +101,8 @@ fun HomeScreen(
                         title = "Trending today",
                         movies = state.trending,
                         error = state.errors["trending"],
-                        onRetry = viewModel::refresh
+                        onRetry = viewModel::refresh,
+                        onMovieClick = onMovieClick
                     )
                 }
 
@@ -140,7 +140,8 @@ fun HomeScreen(
                         title = "Top rated",
                         movies = state.topRated,
                         error = state.errors["top_rated"],
-                        onRetry = viewModel::refresh
+                        onRetry = viewModel::refresh,
+                        onMovieClick = onMovieClick
                     )
                 }
 
@@ -149,7 +150,8 @@ fun HomeScreen(
                         title = "Now playing",
                         movies = state.nowPlaying,
                         error = state.errors["now_playing"],
-                        onRetry = viewModel::refresh
+                        onRetry = viewModel::refresh,
+                        onMovieClick = onMovieClick
                     )
                 }
 
@@ -158,7 +160,8 @@ fun HomeScreen(
                         title = "Coming soon",
                         movies = state.upcoming,
                         error = state.errors["upcoming"],
-                        onRetry = viewModel::refresh
+                        onRetry = viewModel::refresh,
+                        onMovieClick = onMovieClick
                     )
                 }
             }
