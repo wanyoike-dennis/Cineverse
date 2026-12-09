@@ -66,6 +66,13 @@ class TmdbMovieRepositoryTest {
         override suspend fun getMovieGenres(language: String) =
             TmdbGenreListResponseDto(genres = listOf(TmdbGenreDto(id = 28, name = "Action")))
 
+        override suspend fun discoverMoviesByGenre(
+            genreId: Int,
+            language: String,
+            page: Int,
+            sortBy: String
+        ) = maybeFail()
+
         override suspend fun getMovieDetails(movieId: Int, language: String) =
             TmdbMovieDetailsDto(id = movieId, title = "Test Movie")
 
