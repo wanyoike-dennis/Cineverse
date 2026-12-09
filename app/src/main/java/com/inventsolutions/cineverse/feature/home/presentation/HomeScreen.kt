@@ -1,0 +1,375 @@
+package com.inventsolutions.cineverse.feature.home.presentation
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.inventsolutions.cineverse.domain.model.Movie
+import com.inventsolutions.cineverse.domain.model.MovieGenre
+import com.inventsolutions.cineverse.feature.home.presentation.components.FeaturedMovieCard
+import com.inventsolutions.cineverse.feature.home.presentation.components.MoviePosterCard
+
+@Composable
+fun HomeScreen(
+    viewModel: HomeViewModel = hiltViewModel()
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding()
+    ) {
+        if (state.isLoading && !state.hasAnyContent) {
+            HomeLoadingState()
+        } else if (!state.isLoading && !state.hasAnyContent) {
+            EmptyHomeState(
+                message = state.errors.values.firstOrNull()
+                    ?: "There are no movies to show right now.",
+                onRetry = viewModel::refresh
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = 18.dp, bottom = 36.dp),
+                verticalArrangement = Arrangement.spacedBy(26.dp)
+            ) {
+                item { HomeHeader() }
+
+                state.featuredMovie?.let { movie ->
+                    item { FeaturedMovieCard(movie) }
+                }
+
+                item {
+                    GenreDiscoverySection(
+                        genres = state.genres,
+                        selectedGenreId = state.selectedGenre?.id,
+                        error = state.errors["genres"],
+                        onSelect = viewModel::selectGenre,
+                        onRetry = viewModel::refresh
+                    )
+                }
+
+                state.selectedGenre?.let { genre ->
+                    item {
+                        if (state.isLoadingGenre) {
+                            SectionLoading(title = "\${genre.name} movies")
+                        } else {
+                            MovieSection(
+                                title = "\${genre.name} movies",
+                                movies = state.genreMovies,
+                                error = state.errors["genre_results"],
+                                onRetry = { viewModel.selectGenre(genre) }
+                            )
+                        }
+                    }
+                }
+
+                item {
+                    MovieSection(
+                        title = "Trending today",
+                        movies = state.trending,
+                        error = state.errors["trending"],
+                        onRetry = viewModel::refresh
+                    )
+                }
+
+                item {
+                    MovieSection(
+                        title = "Popular movies",
+                        movies = state.popular,
+                        error = state.errors["popular"],
+                        onRetry = viewModel::refresh,
+                        footer = {
+                            if (state.canLoadMorePopular) {
+                                Button(
+                                    onClick = viewModel::loadMorePopular,
+                                    enabled = !state.isLoadingMorePopular,
+                                    modifier = Modifier
+                                        .width(138.dp)
+                                        .height(202.dp),
+                                    shape = RoundedCornerShape(14.dp),
+                                    contentPadding = PaddingValues(12.dp)
+                                ) {
+                                    if (state.isLoadingMorePopular) {
+                                        CircularProgressIndicator()
+                                    } else {
+                                        Text("Load more")
+                                    }
+                                }
+                            }
+                        }
+                    )
+                }
+
+                item {
+                    MovieSection(
+                        title = "Top rated",
+                        movies = state.topRated,
+                        error = state.errors["top_rated"],
+                        onRetry = viewModel::refresh
+                    )
+                }
+
+                item {
+                    MovieSection(
+                        title = "Now playing",
+                        movies = state.nowPlaying,
+                        error = state.errors["now_playing"],
+                        onRetry = viewModel::refresh
+                    )
+                }
+
+                item {
+                    MovieSection(
+                        title = "Coming soon",
+                        movies = state.upcoming,
+                        error = state.errors["upcoming"],
+                        onRetry = viewModel::refresh
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeHeader() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = "CINEVERSE",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Text(
+            text = "Discover. Explore. Your next favourite movie.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun GenreDiscoverySection(
+    genres: List<MovieGenre>,
+    selectedGenreId: Int?,
+    error: String?,
+    onSelect: (MovieGenre) -> Unit,
+    onRetry: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHeading(title = "Explore by genre")
+        when {
+            error != null && genres.isEmpty() -> SectionError(error, onRetry)
+            genres.isEmpty() -> Text(
+                text = "Genres are not available right now.",
+                modifier = Modifier.padding(horizontal = 20.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            else -> LazyRow(
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(genres, key = { it.id }) { genre ->
+                    FilterChip(
+                        selected = selectedGenreId == genre.id,
+                        onClick = { onSelect(genre) },
+                        label = { Text(genre.name) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MovieSection(
+    title: String,
+    movies: List<Movie>,
+    error: String?,
+    onRetry: () -> Unit,
+    footer: (@Composable () -> Unit)? = null
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHeading(title)
+        when {
+            movies.isNotEmpty() -> LazyRow(
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(movies, key = { it.id }) { movie ->
+                    MoviePosterCard(movie)
+                }
+                if (footer != null) {
+                    item { footer() }
+                }
+            }
+            error != null -> SectionError(error, onRetry)
+            else -> Text(
+                text = "No movies available right now.",
+                modifier = Modifier.padding(horizontal = 20.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun SectionHeading(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(horizontal = 20.dp)
+    )
+}
+
+@Composable
+private fun SectionError(message: String, onRetry: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            text = message,
+            modifier = Modifier.weight(1f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Button(onClick = onRetry) {
+            Text("Retry")
+        }
+    }
+}
+
+@Composable
+private fun SectionLoading(title: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHeading(title)
+        Row(
+            modifier = Modifier.padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            repeat(3) {
+                Box(
+                    modifier = Modifier
+                        .width(138.dp)
+                        .height(202.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeLoadingState() {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        Spacer(Modifier.height(8.dp))
+        Box(
+            modifier = Modifier
+                .width(160.dp)
+                .height(30.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(300.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+        )
+        Box(
+            modifier = Modifier
+                .width(150.dp)
+                .height(24.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            repeat(3) {
+                Box(
+                    modifier = Modifier
+                        .width(138.dp)
+                        .height(202.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyHomeState(
+    message: String,
+    onRetry: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(28.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = "Your discovery feed is taking a break",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            text = message,
+            modifier = Modifier.padding(top = 10.dp, bottom = 20.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Button(onClick = onRetry) {
+            Text("Try again")
+        }
+    }
+}
