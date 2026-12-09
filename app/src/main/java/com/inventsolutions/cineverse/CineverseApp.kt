@@ -5,7 +5,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.inventsolutions.cineverse.core.navigation.AppDestination
-import com.inventsolutions.cineverse.feature.home.presentation.FoundationScreen
+import com.inventsolutions.cineverse.feature.home.presentation.HomeScreen
 
 @Composable
 fun CineverseApp() {
@@ -16,7 +16,7 @@ fun CineverseApp() {
         startDestination = AppDestination.Home
     ) {
         composable(route = AppDestination.Home) {
-            FoundationScreen()
+            HomeScreen()
         }
     }
 }
