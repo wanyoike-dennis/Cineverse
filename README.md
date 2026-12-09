@@ -250,7 +250,7 @@ Work through the phases in order. A phase is complete only when its acceptance c
 
 **Phase status:** In progress.
 
-**Implementation note:** The implementation is on `feature/tmdb-integration`: live discovery endpoints and genre filtering, repository/use-case wiring, a Hilt-backed home ViewModel, and the Compose discovery screen. The initial implementation passed a local build and 10 instrumented tests, and dark-theme text visibility was confirmed on device. The reusable animated shimmer component is now integrated into Home and genre loading placeholders; the latest clean build/test run passed all 10 instrumented tests, and shimmer behaviour was visually confirmed on device.
+**Implementation note:** The implementation is on `feature/tmdb-integration`: live discovery endpoints and genre filtering, repository/use-case wiring, a Hilt-backed home ViewModel, and the Compose discovery screen. The initial implementation passed a local build and 10 instrumented tests, and dark-theme text visibility was confirmed on device. The reusable animated shimmer component is now integrated into Home and genre loading placeholders; the latest clean build/test run passed all 10 instrumented tests, and shimmer behaviour was visually confirmed on device. A focused Home testing batch has now been added: coroutine-based HomeViewModel tests cover discovery loading, partial failures, empty responses, refresh recovery, genre selection/retry, and popular pagination/retry; Compose UI tests cover genre interaction and empty-feed recovery. Local validation of these new tests is pending.
 
 - [ ] Build the home screen.
 - [ ] Implement trending and popular sections.
