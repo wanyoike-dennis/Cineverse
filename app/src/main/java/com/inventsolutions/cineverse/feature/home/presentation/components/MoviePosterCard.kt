@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,6 +32,7 @@ fun MoviePosterCard(
         modifier = modifier.width(138.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        val imageFallback = ColorPainter(MaterialTheme.colorScheme.surfaceVariant)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -44,6 +46,8 @@ fun MoviePosterCard(
                     model = posterUrl,
                     contentDescription = "Poster for ${movie.title}",
                     contentScale = ContentScale.Crop,
+                    placeholder = imageFallback,
+                    error = imageFallback,
                     modifier = Modifier.matchParentSize()
                 )
             } else {
