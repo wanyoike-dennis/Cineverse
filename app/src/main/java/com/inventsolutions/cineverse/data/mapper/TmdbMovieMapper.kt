@@ -26,7 +26,7 @@ fun TmdbMovieDetailsDto.toDetailsDomain(): MovieDetails = MovieDetails(
     spokenLanguages = spokenLanguages.map { it.englishName.ifBlank { it.name } }.filter(String::isNotBlank),
     cast = credits?.cast.orEmpty().sortedBy { it.order }.map { MovieCastMember(it.id, it.name, it.character, it.profilePath) },
     crew = credits?.crew.orEmpty().map { MovieCrewMember(it.id, it.name, it.job, it.department, it.profilePath) },
-    trailers = videos?.results.orEmpty().filter { it.site.equals("YouTube", true) && it.key.isNotBlank() && it.type.equals("Trailer", true) }
+    trailers = videos?.results.orEmpty().filter { it.site.equals("YouTube", true) && it.key.isNotBlank() }
         .sortedByDescending { it.official }.map { MovieVideo(it.id, it.key, it.name, it.site, it.type, it.official) },
     similarMovies = similar?.results.orEmpty().map { it.toDomain() },
     recommendedMovies = recommendations?.results.orEmpty().map { it.toDomain() }
