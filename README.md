@@ -237,8 +237,9 @@ Work through the phases in order. A phase is complete only when its acceptance c
 - [x] Implement the remote movie repository and API data source.
 - [x] Handle request failures and preserve coroutine cancellation.
 - [x] Run and verify unit tests for mapping and repository behaviour.
-- [x] Add an Android instrumented smoke test for the live trending endpoint.
-- [x] Run the instrumented smoke test on a physical device or emulator (device test task completed successfully).
+- [x] Add Android instrumented smoke tests for trending, popular, movie details, and movie search endpoints.
+- [x] Run the trending endpoint smoke test on a physical device or emulator.
+- [ ] Run the expanded instrumented tests for popular, movie details, and movie search endpoints.
 
 **Exit criteria:** Required movie endpoints can be called reliably, responses are mapped into domain models, errors are handled, and credentials are not exposed in Git.
 
@@ -423,7 +424,7 @@ This is the authoritative high-level progress record. Update it as work is verif
 **Current phase:** Phase 2 — TMDB integration  
 **Previous phase:** Phase 1 — Project foundation (complete)  
 **Current milestone:** TMDB API service, authenticated network client, DTOs, mapping, repository, unit tests, local credential configuration, and a live Android API smoke test are implemented on `feature/tmdb-integration`. The TMDB key and trending endpoint have also been verified independently from PowerShell.  
-**Next milestone:** Extend live Android verification to the popular, movie-details, and search endpoints, then review the complete Phase 2 exit criteria.
+**Next milestone:** Run the expanded Android instrumented tests for popular, movie details, and search endpoints, then review the complete Phase 2 exit criteria.
 
 Detailed checklists inside each phase must also be updated as tasks are completed. Never mark work complete based only on an intention or an unverified code change.
 
