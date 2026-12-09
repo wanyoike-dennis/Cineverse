@@ -2,6 +2,7 @@ package com.inventsolutions.cineverse.data.mapper
 
 import com.inventsolutions.cineverse.data.remote.dto.TmdbMovieDetailsDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbMovieDto
+import com.inventsolutions.cineverse.data.remote.dto.TmdbGenreDto
 import com.inventsolutions.cineverse.domain.model.Movie
 
 fun TmdbMovieDto.toDomain(): Movie = Movie(
