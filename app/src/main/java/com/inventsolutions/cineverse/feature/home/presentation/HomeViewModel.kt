@@ -54,7 +54,7 @@ class HomeViewModel @Inject constructor(
                     genres = data.genres.getOrDefault(emptyList()),
                     errors = errors,
                     popularPage = 1,
-                    canLoadMorePopular = data.popular.getOrNull()?.isNotEmpty() == true
+                    canLoadMorePopular = data.popular.getOrNull()?.size == PAGE_SIZE
                 )
             }
         }
