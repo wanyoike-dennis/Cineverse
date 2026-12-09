@@ -39,6 +39,7 @@ import com.inventsolutions.cineverse.feature.home.presentation.components.MovieP
 
 @Composable
 fun HomeScreen(
+    onMovieClick: (Int) -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -66,7 +67,7 @@ fun HomeScreen(
                 item { HomeHeader() }
 
                 state.featuredMovie?.let { movie ->
-                    item { FeaturedMovieCard(movie) }
+                    item { FeaturedMovieCard(movie, onClick = { onMovieClick(movie.id) }) }
                 }
 
                 item {
@@ -75,7 +76,8 @@ fun HomeScreen(
                         selectedGenreId = state.selectedGenre?.id,
                         error = state.errors["genres"],
                         onSelect = viewModel::selectGenre,
-                        onRetry = viewModel::refresh
+                        onRetry = viewModel::refresh,
+                        onMovieClick = onMovieClick
                     )
                 }
 
@@ -88,7 +90,8 @@ fun HomeScreen(
                                 title = "${genre.name} movies",
                                 movies = state.genreMovies,
                                 error = state.errors["genre_results"],
-                                onRetry = viewModel::retrySelectedGenre
+                                onRetry = viewModel::retrySelectedGenre,
+                                onMovieClick = onMovieClick
                             )
                         }
                     }
@@ -109,6 +112,7 @@ fun HomeScreen(
                         movies = state.popular,
                         error = state.errors["popular"],
                         onRetry = viewModel::retryPopular,
+                        onMovieClick = onMovieClick,
                         footer = {
                             if (state.canLoadMorePopular) {
                                 Button(
@@ -223,6 +227,7 @@ private fun MovieSection(
     movies: List<Movie>,
     error: String?,
     onRetry: () -> Unit,
+    onMovieClick: (Int) -> Unit = {},
     footer: (@Composable () -> Unit)? = null
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -234,7 +239,7 @@ private fun MovieSection(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(movies, key = { it.id }) { movie ->
-                        MoviePosterCard(movie)
+                        MoviePosterCard(movie = movie, onClick = { onMovieClick(movie.id) })
                     }
                     if (footer != null) {
                         item { footer() }

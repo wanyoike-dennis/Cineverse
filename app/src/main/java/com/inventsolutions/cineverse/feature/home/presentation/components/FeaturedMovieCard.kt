@@ -1,6 +1,7 @@
 package com.inventsolutions.cineverse.feature.home.presentation.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,13 +25,14 @@ import coil.compose.AsyncImage
 import com.inventsolutions.cineverse.domain.model.Movie
 
 @Composable
-fun FeaturedMovieCard(movie: Movie) {
+fun FeaturedMovieCard(movie: Movie, onClick: () -> Unit = {}) {
     val imageFallback = ColorPainter(MaterialTheme.colorScheme.surfaceVariant)
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(310.dp)
             .clip(RoundedCornerShape(22.dp))
+            .clickable(onClick = onClick)
             .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
         val backdropUrl = movie.backdropPath?.let {

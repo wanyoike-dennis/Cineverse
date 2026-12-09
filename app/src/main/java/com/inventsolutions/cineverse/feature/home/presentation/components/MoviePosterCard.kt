@@ -1,6 +1,7 @@
 package com.inventsolutions.cineverse.feature.home.presentation.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,10 +26,11 @@ import com.inventsolutions.cineverse.domain.model.Movie
 @Composable
 fun MoviePosterCard(
     movie: Movie,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit = {}
 ) {
     Column(
-        modifier = modifier.width(138.dp),
+        modifier = modifier.width(138.dp).clickable(onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         val imageFallback = ColorPainter(MaterialTheme.colorScheme.surfaceVariant)

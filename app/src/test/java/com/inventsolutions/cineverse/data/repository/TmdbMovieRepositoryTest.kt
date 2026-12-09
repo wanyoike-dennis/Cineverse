@@ -73,7 +73,7 @@ class TmdbMovieRepositoryTest {
             sortBy: String
         ) = maybeFail()
 
-        override suspend fun getMovieDetails(movieId: Int, language: String) =
+        override suspend fun getMovieDetails(movieId: Int, language: String, appendToResponse: String) =
             TmdbMovieDetailsDto(id = movieId, title = "Test Movie")
 
         override suspend fun searchMovies(
