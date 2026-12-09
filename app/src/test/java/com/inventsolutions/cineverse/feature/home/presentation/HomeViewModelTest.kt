@@ -236,7 +236,7 @@ class HomeViewModelTest {
         override suspend fun getMovieGenres() = genresResult
         override suspend fun discoverMoviesByGenre(genreId: Int, page: Int) = genreResult
         override suspend fun getMovieDetails(movieId: Int) = Result.success(movie(movieId))
-        override suspend fun searchMovies(query: String, page: Int) = Result.success(emptyList())
+        override suspend fun searchMovies(query: String, page: Int): Result<List<Movie>> = Result.success(emptyList())
     }
 
     private companion object {
@@ -258,7 +258,7 @@ class HomeViewModelTest {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-private class MainDispatcherRule(
+class MainDispatcherRule(
     val dispatcher: TestDispatcher = StandardTestDispatcher()
 ) : TestWatcher() {
     override fun starting(description: Description) {
