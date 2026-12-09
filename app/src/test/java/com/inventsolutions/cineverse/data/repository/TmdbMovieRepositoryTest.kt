@@ -24,6 +24,17 @@ class TmdbMovieRepositoryTest {
     }
 
     @Test
+    fun getMovieDetailsMapsRichApiResponse() = runBlocking {
+        val repository = TmdbMovieRepository(FakeTmdbApiService())
+        val result = repository.getMovieDetails(550)
+
+        assertTrue(result.isSuccess)
+        assertEquals("Test Movie", result.getOrThrow().movie.title)
+        assertEquals(90, result.getOrThrow().runtimeMinutes)
+        assertEquals("Action", result.getOrThrow().genres.single().name)
+    }
+
+    @Test
     fun getMovieGenresMapsApiResults() = runBlocking {
         val repository = TmdbMovieRepository(FakeTmdbApiService())
         val result = repository.getMovieGenres()
@@ -74,7 +85,7 @@ class TmdbMovieRepositoryTest {
         ) = maybeFail()
 
         override suspend fun getMovieDetails(movieId: Int, language: String, appendToResponse: String) =
-            TmdbMovieDetailsDto(id = movieId, title = "Test Movie")
+            TmdbMovieDetailsDto(id = movieId, title = "Test Movie", runtime = 90, genres = listOf(TmdbGenreDto(28, "Action")) )
 
         override suspend fun searchMovies(
             query: String,
