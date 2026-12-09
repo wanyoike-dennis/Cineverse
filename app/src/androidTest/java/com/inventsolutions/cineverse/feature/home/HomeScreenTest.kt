@@ -63,9 +63,17 @@ class HomeScreenTest {
             }
         }
 
-        composeRule.waitUntil(timeoutMillis = 5_000) {\n            composeRule.onAllNodesWithText("Your discovery feed is taking a break").fetchSemanticsNodes().isNotEmpty()\n        }\n        composeRule.onNodeWithText("Your discovery feed is taking a break").assertIsDisplayed()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Your discovery feed is taking a break")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Your discovery feed is taking a break").assertIsDisplayed()
         repository.showEmptyFeed = false
         composeRule.onNodeWithText("Try again").performClick()
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("CINEVERSE").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithText("CINEVERSE").assertIsDisplayed()
     }
 
