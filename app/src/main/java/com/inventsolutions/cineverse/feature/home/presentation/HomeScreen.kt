@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -26,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -34,6 +32,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.inventsolutions.cineverse.domain.model.Movie
 import com.inventsolutions.cineverse.domain.model.MovieGenre
+import com.inventsolutions.cineverse.core.designsystem.components.ShimmerPlaceholder
 import com.inventsolutions.cineverse.feature.home.presentation.components.FeaturedMovieCard
 import com.inventsolutions.cineverse.feature.home.presentation.components.MoviePosterCard
 
@@ -295,12 +294,10 @@ private fun SectionLoading(title: String) {
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             repeat(3) {
-                Box(
+                ShimmerPlaceholder(
                     modifier = Modifier
                         .width(138.dp)
                         .height(202.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
                 )
             }
         }
@@ -316,35 +313,52 @@ private fun HomeLoadingState() {
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         Spacer(Modifier.height(8.dp))
-        Box(
+        ShimmerPlaceholder(
             modifier = Modifier
                 .width(160.dp)
-                .height(30.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .height(30.dp),
+            cornerRadius = 8.dp
         )
-        Box(
+        ShimmerPlaceholder(
+            modifier = Modifier
+                .width(250.dp)
+                .height(14.dp),
+            cornerRadius = 6.dp
+        )
+        ShimmerPlaceholder(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(300.dp)
-                .clip(RoundedCornerShape(22.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .height(300.dp),
+            cornerRadius = 22.dp
         )
-        Box(
+        ShimmerPlaceholder(
             modifier = Modifier
                 .width(150.dp)
-                .height(24.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .height(24.dp),
+            cornerRadius = 8.dp
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            repeat(4) {
+                ShimmerPlaceholder(
+                    modifier = Modifier
+                        .width(76.dp)
+                        .height(34.dp),
+                    cornerRadius = 18.dp
+                )
+            }
+        }
+        ShimmerPlaceholder(
+            modifier = Modifier
+                .width(140.dp)
+                .height(24.dp),
+            cornerRadius = 8.dp
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             repeat(3) {
-                Box(
+                ShimmerPlaceholder(
                     modifier = Modifier
                         .width(138.dp)
                         .height(202.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
                 )
             }
         }
