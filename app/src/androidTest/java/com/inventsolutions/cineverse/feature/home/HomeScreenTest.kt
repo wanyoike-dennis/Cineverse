@@ -1,0 +1,109 @@
+package com.inventsolutions.cineverse.feature.home
+
+import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.inventsolutions.cineverse.core.designsystem.theme.CineverseTheme
+import com.inventsolutions.cineverse.domain.model.Movie
+import com.inventsolutions.cineverse.domain.model.MovieGenre
+import com.inventsolutions.cineverse.domain.repository.MovieRepository
+import com.inventsolutions.cineverse.domain.usecase.GetHomeDiscoveryUseCase
+import com.inventsolutions.cineverse.domain.usecase.GetMoviesByGenreUseCase
+import com.inventsolutions.cineverse.domain.usecase.GetPopularMoviesUseCase
+import com.inventsolutions.cineverse.feature.home.presentation.HomeScreen
+import com.inventsolutions.cineverse.feature.home.presentation.HomeViewModel
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+class HomeScreenTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun displaysHomeAndGenreSelectionResults() {
+        val repository = FakeMovieRepository()
+        val viewModel = repository.createViewModel()
+
+        composeRule.setContent {
+            CineverseTheme {
+                HomeScreen(viewModel = viewModel)
+            }
+        }
+
+        composeRule.onNodeWithText("CINEVERSE").assertIsDisplayed()
+        composeRule.onNodeWithText("Explore by genre").assertIsDisplayed()
+        composeRule.onNodeWithText("Action").performClick()
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onNodeWithText("Action movies").fetchSemanticsNodeOrNull() != null
+        }
+        composeRule.onNodeWithText("Action movies").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Action").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onNodeWithText("Action movies").fetchSemanticsNodeOrNull() == null
+        }
+        composeRule.onNodeWithText("Action movies").assertDoesNotExist()
+    }
+
+    @Test
+    fun emptyHomeCanRecoverUsingTryAgain() {
+        val repository = FakeMovieRepository().apply {
+            showEmptyFeed = true
+        }
+        val viewModel = repository.createViewModel()
+
+        composeRule.setContent {
+            CineverseTheme {
+                HomeScreen(viewModel = viewModel)
+            }
+        }
+
+        composeRule.onNodeWithText("Your discovery feed is taking a break").assertIsDisplayed()
+        repository.showEmptyFeed = false
+        composeRule.onNodeWithText("Try again").performClick()
+        composeRule.onNodeWithText("CINEVERSE").assertIsDisplayed()
+    }
+
+    private fun FakeMovieRepository.createViewModel() = HomeViewModel(
+        getHomeDiscovery = GetHomeDiscoveryUseCase(this),
+        getPopularMovies = GetPopularMoviesUseCase(this),
+        getMoviesByGenre = GetMoviesByGenreUseCase(this)
+    )
+
+    private class FakeMovieRepository : MovieRepository {
+        var showEmptyFeed = false
+        private val sampleMovie = Movie(
+            id = 1,
+            title = "Sample movie",
+            overview = "A sample movie for the Home UI test.",
+            posterPath = null,
+            backdropPath = null,
+            releaseDate = "2026-01-01",
+            voteAverage = 7.5,
+            voteCount = 100,
+            genreIds = listOf(28),
+            originalLanguage = "en",
+            popularity = 10.0,
+            isAdult = false
+        )
+
+        override suspend fun getTrendingMovies() = Result.success(feed())
+        override suspend fun getPopularMovies(page: Int) = Result.success(feed())
+        override suspend fun getTopRatedMovies() = Result.success(feed())
+        override suspend fun getUpcomingMovies() = Result.success(feed())
+        override suspend fun getNowPlayingMovies() = Result.success(feed())
+        override suspend fun getMovieGenres() =
+            Result.success(if (showEmptyFeed) emptyList() else listOf(MovieGenre(28, "Action")))
+        override suspend fun discoverMoviesByGenre(genreId: Int, page: Int) =
+            Result.success(feed())
+        override suspend fun getMovieDetails(movieId: Int) = Result.success(sampleMovie)
+        override suspend fun searchMovies(query: String, page: Int) = Result.success(feed())
+
+        private fun feed() = if (showEmptyFeed) emptyList() else listOf(sampleMovie)
+    }
+}
