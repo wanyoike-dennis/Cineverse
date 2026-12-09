@@ -102,9 +102,9 @@ class HomeScreenTest {
 
         override suspend fun getTrendingMovies() = Result.success(feed())
         override suspend fun getPopularMovies(page: Int) = Result.success(feed())
-        override suspend fun getTopRatedMovies() = Result.success(feed())
-        override suspend fun getUpcomingMovies() = Result.success(feed())
-        override suspend fun getNowPlayingMovies() = Result.success(feed())
+        override suspend fun getTopRatedMovies(page: Int) = Result.success(feed())
+        override suspend fun getUpcomingMovies(page: Int) = Result.success(feed())
+        override suspend fun getNowPlayingMovies(page: Int) = Result.success(feed())
         override suspend fun getMovieGenres() =
             Result.success(if (showEmptyFeed) emptyList() else listOf(MovieGenre(28, "Action")))
         override suspend fun discoverMoviesByGenre(genreId: Int, page: Int) =
