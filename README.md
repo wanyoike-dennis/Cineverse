@@ -250,7 +250,7 @@ Work through the phases in order. A phase is complete only when its acceptance c
 
 **Phase status:** In progress.
 
-**Implementation note:** The first implementation batch is on `feature/tmdb-integration`: live discovery endpoints and genre filtering, repository/use-case wiring, a Hilt-backed home ViewModel, and the Compose discovery screen. The initial implementation passed a local build and 10 instrumented tests, and dark-theme text visibility was confirmed on device. A reusable animated shimmer component has now been added to the home and genre loading placeholders; verification of this latest shimmer change is pending.
+**Implementation note:** The implementation is on `feature/tmdb-integration`: live discovery endpoints and genre filtering, repository/use-case wiring, a Hilt-backed home ViewModel, and the Compose discovery screen. The initial implementation passed a local build and 10 instrumented tests, and dark-theme text visibility was confirmed on device. The reusable animated shimmer component is now integrated into Home and genre loading placeholders; the latest clean build/test run passed all 10 instrumented tests, and shimmer behaviour was visually confirmed on device.
 
 - [ ] Build the home screen.
 - [ ] Implement trending and popular sections.
@@ -418,8 +418,8 @@ This is the authoritative high-level progress record. Update it as work is verif
 | Phase | Status |
 |---|---|
 | 1. Project foundation | Complete |
-| 2. TMDB integration | In progress |
-| 3. Home and movie discovery | Not started |
+| 2. TMDB integration | Complete |
+| 3. Home and movie discovery | In progress |
 | 4. Movie details | Not started |
 | 5. Search and explore | Not started |
 | 6. Personal collections | Not started |
@@ -428,10 +428,10 @@ This is the authoritative high-level progress record. Update it as work is verif
 | 9. Settings and product polish | Not started |
 | 10. Testing and production release | Not started |
 
-**Current phase:** Phase 2 — TMDB integration  
-**Previous phase:** Phase 1 — Project foundation (complete)  
-**Current milestone:** TMDB API service, authenticated network client, DTOs, mapping, repository, unit tests, local credential configuration, and a live Android API smoke test are implemented on `feature/tmdb-integration`. The TMDB key and trending endpoint have also been verified independently from PowerShell.  
-**Next milestone:** Run the expanded Android instrumented tests for popular, movie details, and search endpoints, then review the complete Phase 2 exit criteria.
+**Current phase:** Phase 3 — Home and movie discovery  
+**Previous phase:** Phase 2 — TMDB integration (complete)  
+**Current milestone:** Home discovery categories, genre filtering, featured movie area, loading states, and animated shimmer placeholders are implemented on `feature/tmdb-integration`. The latest clean build/test run passed all 10 instrumented tests, and the shimmer effect has been visually confirmed on device. Phase 3 remains in progress while its remaining acceptance criteria are reviewed and verified.  
+**Next milestone:** Complete the remaining Phase 3 discovery-screen acceptance checks before beginning Phase 4.
 
 Detailed checklists inside each phase must also be updated as tasks are completed. Never mark work complete based only on an intention or an unverified code change.
 
