@@ -1,5 +1,6 @@
 package com.inventsolutions.cineverse.feature.home
 
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -74,9 +75,9 @@ class HomeScreenTest {
         composeRule.onNodeWithText("Try again").performClick()
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText("CINEVERSE").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText("Trending today").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("CINEVERSE").assertIsDisplayed()
+        composeRule.onNodeWithText("Trending today").assertIsDisplayed()
     }
 
     private fun FakeMovieRepository.createViewModel() = HomeViewModel(
