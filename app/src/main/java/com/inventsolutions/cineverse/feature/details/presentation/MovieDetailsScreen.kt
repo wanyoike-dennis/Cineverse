@@ -1,6 +1,7 @@
 package com.inventsolutions.cineverse.feature.details.presentation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -22,7 +23,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.inventsolutions.cineverse.domain.model.Movie
 import com.inventsolutions.cineverse.domain.model.MovieDetails
-import com.inventsolutions.cineverse.feature.home.presentation.components.MoviePosterCard
 
 @Composable
 fun MovieDetailsScreen(onBack: () -> Unit, onMovieClick: (Int) -> Unit, viewModel: MovieDetailsViewModel = hiltViewModel()) {
@@ -120,7 +120,29 @@ private fun DetailsContent(details: MovieDetails, onBack: () -> Unit, onMovieCli
 @Composable
 private fun MovieRow(movies: List<Movie>, onMovieClick: (Int) -> Unit) {
     LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        items(movies, key = { it.id }) { movie -> MoviePosterCard(movie = movie, onClick = { onMovieClick(movie.id) }) }
+        items(movies, key = { it.id }) { movie ->
+            Column(
+                modifier = Modifier.width(138.dp).clickable { onMovieClick(movie.id) },
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Box(
+                    modifier = Modifier.width(138.dp).height(202.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    movie.posterPath?.let { path ->
+                        AsyncImage(
+                            model = "https://image.tmdb.org/t/p/w500" + path,
+                            contentDescription = "Poster for " + movie.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+                Text(movie.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text("★  " + "%.1f".format(movie.voteAverage), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 @Composable
