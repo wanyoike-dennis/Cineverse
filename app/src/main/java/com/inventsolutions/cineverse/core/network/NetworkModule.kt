@@ -3,11 +3,6 @@ package com.inventsolutions.cineverse.core.network
 import com.inventsolutions.cineverse.BuildConfig
 import com.inventsolutions.cineverse.data.repository.TmdbMovieRepository
 import com.inventsolutions.cineverse.domain.repository.MovieRepository
-import com.google.gson.Gson
-import com.google.gson.GsonBuilder
-import com.google.gson.FieldNamingPolicy
-import com.google.gson.GsonBuilder
-import com.google.gson.Gson
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
