@@ -41,7 +41,7 @@ fun FeaturedMovieCard(movie: Movie) {
         if (backdropUrl != null) {
             AsyncImage(
                 model = backdropUrl,
-                contentDescription = "Featured movie artwork for \${movie.title}",
+                contentDescription = "Featured movie artwork for ${movie.title}",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.matchParentSize()
             )
