@@ -230,13 +230,15 @@ Work through the phases in order. A phase is complete only when its acceptance c
 
 - [x] Create a TMDB developer account and obtain API credentials.
 - [x] Review current TMDB API documentation and usage requirements.
-- [ ] Configure credentials without committing secrets.
+- [x] Configure credentials without committing secrets (verified locally; `local.properties` remains uncommitted).
 - [x] Implement Retrofit/OkHttp configuration.
 - [x] Define API service interfaces and DTOs.
 - [x] Create domain models and mapping.
 - [x] Implement the remote movie repository and API data source.
 - [x] Handle request failures and preserve coroutine cancellation.
-- [ ] Run and verify unit tests for mapping and repository behaviour.
+- [x] Run and verify unit tests for mapping and repository behaviour.
+- [x] Add an Android instrumented smoke test for the live trending endpoint.
+- [ ] Run the instrumented smoke test on a physical device or emulator.
 
 **Exit criteria:** Required movie endpoints can be called reliably, responses are mapped into domain models, errors are handled, and credentials are not exposed in Git.
 
@@ -420,8 +422,8 @@ This is the authoritative high-level progress record. Update it as work is verif
 
 **Current phase:** Phase 2 — TMDB integration  
 **Previous phase:** Phase 1 — Project foundation (complete)  
-**Current milestone:** TMDB API service, authenticated network client, DTOs, mapping, repository, and initial unit tests implemented on `feature/tmdb-integration`.  
-**Next milestone:** Configure the local TMDB API key, run clean unit tests and debug assembly, then verify live API requests.
+**Current milestone:** TMDB API service, authenticated network client, DTOs, mapping, repository, unit tests, local credential configuration, and a live Android API smoke test are implemented on `feature/tmdb-integration`. The TMDB key and trending endpoint have also been verified independently from PowerShell.  
+**Next milestone:** Run the Android instrumented TMDB smoke test on a physical device or emulator and review the result.
 
 Detailed checklists inside each phase must also be updated as tasks are completed. Never mark work complete based only on an intention or an unverified code change.
 
