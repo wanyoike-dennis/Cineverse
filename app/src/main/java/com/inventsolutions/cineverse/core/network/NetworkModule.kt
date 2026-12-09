@@ -8,7 +8,6 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import okhttp3.OkHttpClient
-import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import javax.inject.Singleton
@@ -41,13 +40,7 @@ object NetworkModule {
                 chain.proceed(authenticatedRequest)
             }
 
-        if (BuildConfig.DEBUG) {
-            val loggingInterceptor = HttpLoggingInterceptor().apply {
-                level = HttpLoggingInterceptor.Level.BASIC
-                redactQueryParams("api_key")
-            }
-            builder.addInterceptor(loggingInterceptor)
-        }
+        // Do not log request URLs: TMDB v3 authentication uses an api_key query parameter.
 
         return builder.build()
     }
