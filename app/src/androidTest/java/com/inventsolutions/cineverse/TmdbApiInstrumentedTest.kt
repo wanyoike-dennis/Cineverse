@@ -13,10 +13,6 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * Live endpoint checks using the same Retrofit and OkHttp configuration as the app.
- * These tests run on an Android device/emulator and require TMDB_API_KEY in local.properties.
- */
 @RunWith(AndroidJUnit4::class)
 class TmdbApiInstrumentedTest {
 
@@ -28,42 +24,56 @@ class TmdbApiInstrumentedTest {
 
     @Test
     fun trendingEndpointReturnsMovies() = runBlocking {
-        val service = api()
-        val response = request { service.getTrendingMovies() }
-
+        val response = request { api().getTrendingMovies() }
         assertHasMovies(response.results.map { it.id to it.title })
-        assertTrue("TMDB should report at least one trending result.", response.totalResults > 0)
+        assertTrue(response.totalResults > 0)
     }
 
     @Test
     fun popularEndpointReturnsMovies() = runBlocking {
-        val service = api()
-        val response = request { service.getPopularMovies() }
-
+        val response = request { api().getPopularMovies() }
         assertHasMovies(response.results.map { it.id to it.title })
-        assertTrue("TMDB should report at least one popular result.", response.totalResults > 0)
+        assertTrue(response.totalResults > 0)
+    }
+
+    @Test
+    fun topRatedEndpointReturnsMovies() = runBlocking {
+        val response = request { api().getTopRatedMovies() }
+        assertHasMovies(response.results.map { it.id to it.title })
+        assertTrue(response.totalResults > 0)
+    }
+
+    @Test
+    fun upcomingEndpointReturnsMovies() = runBlocking {
+        val response = request { api().getUpcomingMovies() }
+        assertHasMovies(response.results.map { it.id to it.title })
+    }
+
+    @Test
+    fun nowPlayingEndpointReturnsMovies() = runBlocking {
+        val response = request { api().getNowPlayingMovies() }
+        assertHasMovies(response.results.map { it.id to it.title })
+    }
+
+    @Test
+    fun movieGenresEndpointReturnsGenres() = runBlocking {
+        val response = request { api().getMovieGenres() }
+        assertFalse("TMDB should return movie genres.", response.genres.isEmpty())
+        assertTrue("Genre IDs should be valid.", response.genres.all { it.id > 0 })
     }
 
     @Test
     fun movieDetailsEndpointReturnsRequestedMovie() = runBlocking {
-        // TMDB movie ID 550 is Fight Club.
-        val service = api()
-        val movie = request { service.getMovieDetails(movieId = 550) }
-
-        assertEquals("The details response should match the requested movie ID.", 550, movie.id)
-        assertTrue("The movie details response should include a title.", !movie.title.isNullOrBlank())
+        val movie = request { api().getMovieDetails(movieId = 550) }
+        assertEquals(550, movie.id)
+        assertTrue(!movie.title.isNullOrBlank())
     }
 
     @Test
     fun movieSearchEndpointReturnsMatchingResults() = runBlocking {
-        val service = api()
-        val response = request { service.searchMovies(query = "The Matrix") }
-
-        assertFalse("Movie search should return results for a known title.", response.results.isEmpty())
-        assertTrue(
-            "Search results should include The Matrix.",
-            response.results.any { it.title.equals("The Matrix", ignoreCase = true) }
-        )
+        val response = request { api().searchMovies(query = "The Matrix") }
+        assertFalse(response.results.isEmpty())
+        assertTrue(response.results.any { it.title.equals("The Matrix", ignoreCase = true) })
     }
 
     private fun api(): TmdbApiService {
