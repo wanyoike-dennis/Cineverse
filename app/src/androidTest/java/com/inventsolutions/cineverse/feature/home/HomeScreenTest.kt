@@ -34,6 +34,9 @@ class HomeScreenTest {
             }
         }
 
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("CINEVERSE").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithText("CINEVERSE").assertIsDisplayed()
         composeRule.onNodeWithText("Explore by genre").assertIsDisplayed()
         composeRule.onNodeWithText("Action").performClick()
