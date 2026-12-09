@@ -1,6 +1,8 @@
 package com.inventsolutions.cineverse.data.repository
 
 import com.inventsolutions.cineverse.core.network.TmdbApiService
+import com.inventsolutions.cineverse.data.remote.dto.TmdbGenreDto
+import com.inventsolutions.cineverse.data.remote.dto.TmdbGenreListResponseDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbMovieDetailsDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbMovieDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbMovieListResponseDto
@@ -22,6 +24,16 @@ class TmdbMovieRepositoryTest {
     }
 
     @Test
+    fun getMovieGenresMapsApiResults() = runBlocking {
+        val repository = TmdbMovieRepository(FakeTmdbApiService())
+        val result = repository.getMovieGenres()
+
+        assertTrue(result.isSuccess)
+        assertEquals("Action", result.getOrThrow().single().name)
+        assertEquals(28, result.getOrThrow().single().id)
+    }
+
+    @Test
     fun returnsFailureWhenApiRequestFails() = runBlocking {
         val repository = TmdbMovieRepository(
             FakeTmdbApiService().apply { shouldFail = true }
@@ -37,9 +49,7 @@ class TmdbMovieRepositoryTest {
         var shouldFail: Boolean = false
 
         private fun response() = TmdbMovieListResponseDto(
-            results = listOf(
-                TmdbMovieDto(id = 1, title = "Test Movie")
-            )
+            results = listOf(TmdbMovieDto(id = 1, title = "Test Movie"))
         )
 
         private fun maybeFail(): TmdbMovieListResponseDto {
@@ -47,29 +57,23 @@ class TmdbMovieRepositoryTest {
             return response()
         }
 
-        override suspend fun getTrendingMovies(
-            language: String,
-            page: Int
-        ): TmdbMovieListResponseDto = maybeFail()
+        override suspend fun getTrendingMovies(language: String, page: Int) = maybeFail()
+        override suspend fun getPopularMovies(language: String, page: Int) = maybeFail()
+        override suspend fun getTopRatedMovies(language: String, page: Int) = maybeFail()
+        override suspend fun getUpcomingMovies(language: String, page: Int) = maybeFail()
+        override suspend fun getNowPlayingMovies(language: String, page: Int) = maybeFail()
 
-        override suspend fun getPopularMovies(
-            language: String,
-            page: Int
-        ): TmdbMovieListResponseDto = maybeFail()
+        override suspend fun getMovieGenres(language: String) =
+            TmdbGenreListResponseDto(genres = listOf(TmdbGenreDto(id = 28, name = "Action")))
 
-        override suspend fun getMovieDetails(
-            movieId: Int,
-            language: String
-        ): TmdbMovieDetailsDto = TmdbMovieDetailsDto(
-            id = movieId,
-            title = "Test Movie"
-        )
+        override suspend fun getMovieDetails(movieId: Int, language: String) =
+            TmdbMovieDetailsDto(id = movieId, title = "Test Movie")
 
         override suspend fun searchMovies(
             query: String,
             includeAdult: Boolean,
             language: String,
             page: Int
-        ): TmdbMovieListResponseDto = maybeFail()
+        ) = maybeFail()
     }
 }
