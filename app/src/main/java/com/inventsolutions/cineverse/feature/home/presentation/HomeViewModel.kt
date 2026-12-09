@@ -104,7 +104,6 @@ class HomeViewModel @Inject constructor(
             return
         }
 
-        genreJob?.cancel()
         _uiState.update {
             it.copy(
                 selectedGenre = genre,
@@ -113,6 +112,18 @@ class HomeViewModel @Inject constructor(
                 errors = it.errors - GENRE_RESULTS
             )
         }
+        loadGenre(genre)
+    }
+
+    fun retrySelectedGenre() {
+        _uiState.value.selectedGenre?.let { genre ->
+            _uiState.update { it.copy(isLoadingGenre = true, errors = it.errors - GENRE_RESULTS) }
+            loadGenre(genre)
+        }
+    }
+
+    private fun loadGenre(genre: MovieGenre) {
+        genreJob?.cancel()
         genreJob = viewModelScope.launch {
             val result = getMoviesByGenre(genre.id)
             _uiState.update { state ->
