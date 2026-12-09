@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performClick
 import com.inventsolutions.cineverse.core.designsystem.theme.CineverseTheme
 import com.inventsolutions.cineverse.domain.model.Movie
 import com.inventsolutions.cineverse.domain.model.MovieGenre
+import com.inventsolutions.cineverse.domain.model.MovieDetails
 import com.inventsolutions.cineverse.domain.repository.MovieRepository
 import com.inventsolutions.cineverse.domain.usecase.GetHomeDiscoveryUseCase
 import com.inventsolutions.cineverse.domain.usecase.GetMoviesByGenreUseCase
@@ -112,7 +113,27 @@ class HomeScreenTest {
             Result.success(if (showEmptyFeed) emptyList() else listOf(MovieGenre(28, "Action")))
         override suspend fun discoverMoviesByGenre(genreId: Int, page: Int) =
             Result.success(feed())
-        override suspend fun getMovieDetails(movieId: Int) = Result.success(sampleMovie)
+        override suspend fun getMovieDetails(movieId: Int): Result<MovieDetails> =
+            Result.success(
+                MovieDetails(
+                    movie = sampleMovie,
+                    originalTitle = sampleMovie.title,
+                    tagline = "",
+                    status = "Released",
+                    runtimeMinutes = null,
+                    budget = 0L,
+                    revenue = 0L,
+                    genres = emptyList(),
+                    productionCompanies = emptyList(),
+                    productionCountries = emptyList(),
+                    spokenLanguages = emptyList(),
+                    cast = emptyList(),
+                    crew = emptyList(),
+                    trailers = emptyList(),
+                    similarMovies = emptyList(),
+                    recommendedMovies = emptyList()
+                )
+            )
         override suspend fun searchMovies(query: String, page: Int) = Result.success(feed())
 
         private fun feed() = if (showEmptyFeed) emptyList() else listOf(sampleMovie)
