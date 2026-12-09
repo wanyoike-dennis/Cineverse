@@ -108,7 +108,7 @@ fun HomeScreen(
                         title = "Popular movies",
                         movies = state.popular,
                         error = state.errors["popular"],
-                        onRetry = viewModel::refresh,
+                        onRetry = viewModel::retryPopular,
                         footer = {
                             if (state.canLoadMorePopular) {
                                 Button(
