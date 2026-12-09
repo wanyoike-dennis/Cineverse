@@ -32,6 +32,13 @@ class TmdbMovieRepository @Inject constructor(
             api.getMovieGenres().genres.map { MovieGenre(id = it.id, name = it.name) }
         }
 
+    override suspend fun discoverMoviesByGenre(
+        genreId: Int,
+        page: Int
+    ): Result<List<Movie>> = safeApiCall {
+        api.discoverMoviesByGenre(genreId = genreId, page = page).results.map { it.toDomain() }
+    }
+
     override suspend fun getMovieDetails(movieId: Int): Result<Movie> =
         safeApiCall { api.getMovieDetails(movieId).toDomain() }
 
