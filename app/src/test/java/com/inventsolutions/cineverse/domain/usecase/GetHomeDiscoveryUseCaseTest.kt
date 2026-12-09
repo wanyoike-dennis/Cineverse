@@ -1,6 +1,7 @@
 package com.inventsolutions.cineverse.domain.usecase
 
 import com.inventsolutions.cineverse.domain.model.Movie
+import com.inventsolutions.cineverse.domain.model.MovieDetails
 import com.inventsolutions.cineverse.domain.model.MovieGenre
 import com.inventsolutions.cineverse.domain.repository.MovieRepository
 import kotlinx.coroutines.runBlocking
@@ -50,7 +51,29 @@ class GetHomeDiscoveryUseCaseTest {
         override suspend fun getMovieGenres() = Result.success(listOf(MovieGenre(28, "Action")))
         override suspend fun discoverMoviesByGenre(genreId: Int, page: Int) =
             Result.success(listOf(movie))
-        override suspend fun getMovieDetails(movieId: Int) = Result.success(movie)
+
+        override suspend fun getMovieDetails(movieId: Int): Result<MovieDetails> =
+            Result.success(
+                MovieDetails(
+                    movie = movie,
+                    originalTitle = movie.title,
+                    tagline = "",
+                    status = "Released",
+                    runtimeMinutes = null,
+                    budget = 0L,
+                    revenue = 0L,
+                    genres = emptyList(),
+                    productionCompanies = emptyList(),
+                    productionCountries = emptyList(),
+                    spokenLanguages = emptyList(),
+                    cast = emptyList(),
+                    crew = emptyList(),
+                    trailers = emptyList(),
+                    similarMovies = emptyList(),
+                    recommendedMovies = emptyList()
+                )
+            )
+
         override suspend fun searchMovies(query: String, page: Int) = Result.success(listOf(movie))
     }
 }
