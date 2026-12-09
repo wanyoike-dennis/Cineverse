@@ -177,6 +177,7 @@ The initial implementation uses one Android application Gradle module with packa
 ```text
 app/src/main/java/com/inventsolutions/cineverse/
 ├── core/
+│   ├── designsystem/components/
 │   ├── designsystem/theme/
 │   └── navigation/
 ├── domain/
@@ -249,7 +250,7 @@ Work through the phases in order. A phase is complete only when its acceptance c
 
 **Phase status:** In progress.
 
-**Implementation note:** The first implementation batch is on `feature/tmdb-integration`: live discovery endpoints and genre filtering, repository/use-case wiring, a Hilt-backed home ViewModel, and the Compose discovery screen. Local build and device verification are pending.
+**Implementation note:** The first implementation batch is on `feature/tmdb-integration`: live discovery endpoints and genre filtering, repository/use-case wiring, a Hilt-backed home ViewModel, and the Compose discovery screen. The initial implementation passed a local build and 10 instrumented tests, and dark-theme text visibility was confirmed on device. A reusable animated shimmer component has now been added to the home and genre loading placeholders; verification of this latest shimmer change is pending.
 
 - [ ] Build the home screen.
 - [ ] Implement trending and popular sections.
