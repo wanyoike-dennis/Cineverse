@@ -37,7 +37,9 @@ Build a production-ready Android application that makes discovering movies enjoy
 | Streaming | Out of scope |
 | Future expansion | TV series, anime, and further entertainment discovery |
 
-The minimum supported Android version and final application identifiers will be decided during project setup and recorded here.
+**Application ID / namespace:** `com.inventsolutions.cineverse`  
+**Minimum Android version:** Android 8.0 (API 26)  
+**Compile / target SDK:** API 37
 
 ## 3. Technology stack
 
@@ -171,7 +173,7 @@ The final navigation model will be validated during UI design. Layouts must adap
 
 The application will use clear feature boundaries, separation of concerns, immutable UI state, repositories, and testable business logic. Avoid both a monolithic app module and unnecessary abstraction.
 
-Proposed logical structure (the exact Gradle module boundaries will be confirmed during Phase 1):
+The initial implementation uses one Android application Gradle module with package-level feature and layer boundaries. Separate Gradle modules will be introduced only when there is a demonstrated need. Current structure:
 
 ```text
 Cineverse/
@@ -209,7 +211,7 @@ Cineverse/
 ### Architecture principles
 
 - Separation of presentation, domain, and data responsibilities.
-- Repository pattern and a clear source of truth.
+- Repository pattern and a clear source of truth.\n- Remote movie catalogue operations and local collection operations use separate repository contracts.
 - Unidirectional data flow where appropriate.
 - Immutable UI state and lifecycle-aware collection.
 - Dependency injection.
@@ -418,7 +420,7 @@ This is the authoritative high-level progress record. Update it as work is verif
 
 | Phase | Status |
 |---|---|
-| 1. Project foundation | Not started |
+| 1. Project foundation | In progress |
 | 2. TMDB integration | Not started |
 | 3. Home and movie discovery | Not started |
 | 4. Movie details | Not started |
@@ -459,7 +461,7 @@ These ideas must not delay the initial movie-discovery release. Revisit them aft
 - **Language:** Kotlin
 - **UI:** Jetpack Compose
 - **Primary data provider:** TMDB
-- **Approach:** Modular, testable, maintainable, production-oriented
+- **Approach:** Package-level modular architecture within the app module
 - **Repository:** [wanyoike-dennis/Cineverse](https://github.com/wanyoike-dennis/Cineverse)
 
 ## Our commitment
