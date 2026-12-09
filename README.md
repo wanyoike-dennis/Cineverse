@@ -247,7 +247,9 @@ Work through the phases in order. A phase is complete only when its acceptance c
 
 ### Phase 3 — Home and movie discovery
 
-**Phase status:** Not started.
+**Phase status:** In progress.
+
+**Implementation note:** The first implementation batch is on `feature/tmdb-integration`: live discovery endpoints and genre filtering, repository/use-case wiring, a Hilt-backed home ViewModel, and the Compose discovery screen. Local build and device verification are pending.
 
 - [ ] Build the home screen.
 - [ ] Implement trending and popular sections.
