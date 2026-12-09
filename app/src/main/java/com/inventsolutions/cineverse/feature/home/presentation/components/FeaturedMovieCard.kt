@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -25,6 +26,7 @@ import com.inventsolutions.cineverse.domain.model.Movie
 
 @Composable
 fun FeaturedMovieCard(movie: Movie) {
+    val imageFallback = ColorPainter(MaterialTheme.colorScheme.surfaceVariant)
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -43,6 +45,8 @@ fun FeaturedMovieCard(movie: Movie) {
                 model = backdropUrl,
                 contentDescription = "Featured movie artwork for ${movie.title}",
                 contentScale = ContentScale.Crop,
+                placeholder = imageFallback,
+                error = imageFallback,
                 modifier = Modifier.matchParentSize()
             )
         }
