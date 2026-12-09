@@ -228,15 +228,20 @@ private fun MovieSection(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeading(title)
         when {
-            movies.isNotEmpty() -> LazyRow(
-                contentPadding = PaddingValues(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(movies, key = { it.id }) { movie ->
-                    MoviePosterCard(movie)
+            movies.isNotEmpty() -> {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(movies, key = { it.id }) { movie ->
+                        MoviePosterCard(movie)
+                    }
+                    if (footer != null) {
+                        item { footer() }
+                    }
                 }
-                if (footer != null) {
-                    item { footer() }
+                if (error != null) {
+                    SectionError(error, onRetry)
                 }
             }
             error != null -> SectionError(error, onRetry)
