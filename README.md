@@ -40,10 +40,6 @@ Build a production-ready Android application that makes discovering movies enjoy
 | Streaming | Out of scope |
 | Future expansion | TV series, anime, and further entertainment discovery |
 
-**Application ID / namespace:** `com.inventsolutions.cineverse`  
-**Minimum Android version:** Android 8.0 (API 26)  
-**Compile / target SDK:** API 37
-
 ## 3. Technology stack
 
 | Area | Technology |
@@ -192,9 +188,9 @@ app/src/main/java/com/inventsolutions/cineverse/
 ├── CineverseApp.kt
 ├── CineverseApplication.kt
 └── MainActivity.kt
+```
 
 The project currently uses one Android application Gradle module. Feature and layer boundaries are organized through packages; separate Gradle modules are deferred until justified by project scale.
-```
 
 ### Architecture principles
 
@@ -232,15 +228,15 @@ Work through the phases in order. A phase is complete only when its acceptance c
 
 ### Phase 2 — TMDB integration
 
-- [ ] Create a TMDB developer account and obtain API credentials.
-- [ ] Review current TMDB API documentation and usage requirements.
+- [x] Create a TMDB developer account and obtain API credentials.
+- [x] Review current TMDB API documentation and usage requirements.
 - [ ] Configure credentials without committing secrets.
-- [ ] Implement Retrofit/OkHttp configuration.
-- [ ] Define API service interfaces and DTOs.
-- [ ] Create domain models and mapping.
-- [ ] Implement repository contracts and data sources.
-- [ ] Handle loading, HTTP, parsing, and connectivity errors.
-- [ ] Add unit tests for mapping and repository behaviour.
+- [x] Implement Retrofit/OkHttp configuration.
+- [x] Define API service interfaces and DTOs.
+- [x] Create domain models and mapping.
+- [x] Implement the remote movie repository and API data source.
+- [x] Handle request failures and preserve coroutine cancellation.
+- [ ] Run and verify unit tests for mapping and repository behaviour.
 
 **Exit criteria:** Required movie endpoints can be called reliably, responses are mapped into domain models, errors are handled, and credentials are not exposed in Git.
 
@@ -412,7 +408,7 @@ This is the authoritative high-level progress record. Update it as work is verif
 | Phase | Status |
 |---|---|
 | 1. Project foundation | Complete |
-| 2. TMDB integration | Not started |
+| 2. TMDB integration | In progress |
 | 3. Home and movie discovery | Not started |
 | 4. Movie details | Not started |
 | 5. Search and explore | Not started |
@@ -424,8 +420,8 @@ This is the authoritative high-level progress record. Update it as work is verif
 
 **Current phase:** Phase 2 — TMDB integration  
 **Previous phase:** Phase 1 — Project foundation (complete)  
-**Verified milestone:** Clean unit-test/debug build successful and app launched on a physical device.  
-**Next milestone:** Inspect the existing TMDB credential configuration and prepare the API integration plan.
+**Current milestone:** TMDB API service, authenticated network client, DTOs, mapping, repository, and initial unit tests implemented on `feature/tmdb-integration`.  
+**Next milestone:** Configure the local TMDB API key, run clean unit tests and debug assembly, then verify live API requests.
 
 Detailed checklists inside each phase must also be updated as tasks are completed. Never mark work complete based only on an intention or an unverified code change.
 
