@@ -21,6 +21,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TestRule
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import java.io.IOException
@@ -28,7 +29,7 @@ import java.io.IOException
 @OptIn(ExperimentalCoroutinesApi::class)
 class MovieDetailsViewModelTest {
     @get:Rule
-    val mainDispatcherRule = DetailsMainDispatcherRule()
+    val mainDispatcherRule: TestRule = DetailsMainDispatcherRule()
 
     @Test
     fun loadsDetailsForMovieIdFromNavigationArguments() = runTest {
