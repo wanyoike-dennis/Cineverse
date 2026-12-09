@@ -1,5 +1,6 @@
 package com.inventsolutions.cineverse.core.network
 
+import com.inventsolutions.cineverse.data.remote.dto.TmdbGenreListResponseDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbMovieDetailsDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbMovieListResponseDto
 import retrofit2.http.GET
@@ -23,6 +24,29 @@ interface TmdbApiService {
         @Query("language") language: String = "en-US",
         @Query("page") page: Int = 1
     ): TmdbMovieListResponseDto
+
+    @GET("movie/top_rated")
+    suspend fun getTopRatedMovies(
+        @Query("language") language: String = "en-US",
+        @Query("page") page: Int = 1
+    ): TmdbMovieListResponseDto
+
+    @GET("movie/upcoming")
+    suspend fun getUpcomingMovies(
+        @Query("language") language: String = "en-US",
+        @Query("page") page: Int = 1
+    ): TmdbMovieListResponseDto
+
+    @GET("movie/now_playing")
+    suspend fun getNowPlayingMovies(
+        @Query("language") language: String = "en-US",
+        @Query("page") page: Int = 1
+    ): TmdbMovieListResponseDto
+
+    @GET("genre/movie/list")
+    suspend fun getMovieGenres(
+        @Query("language") language: String = "en-US"
+    ): TmdbGenreListResponseDto
 
     @GET("movie/{movie_id}")
     suspend fun getMovieDetails(
