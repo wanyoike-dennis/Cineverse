@@ -60,6 +60,14 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    fun retryPopular() {
+        if (_uiState.value.popular.isEmpty()) {
+            refresh()
+        } else {
+            loadMorePopular()
+        }
+    }
+
     fun loadMorePopular() {
         val current = _uiState.value
         if (current.isLoadingMorePopular || !current.canLoadMorePopular) return
