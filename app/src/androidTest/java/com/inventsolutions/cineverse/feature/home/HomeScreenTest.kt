@@ -3,6 +3,7 @@ package com.inventsolutions.cineverse.feature.home
 import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.inventsolutions.cineverse.core.designsystem.theme.CineverseTheme
@@ -14,7 +15,6 @@ import com.inventsolutions.cineverse.domain.usecase.GetMoviesByGenreUseCase
 import com.inventsolutions.cineverse.domain.usecase.GetPopularMoviesUseCase
 import com.inventsolutions.cineverse.feature.home.presentation.HomeScreen
 import com.inventsolutions.cineverse.feature.home.presentation.HomeViewModel
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -39,13 +39,13 @@ class HomeScreenTest {
         composeRule.onNodeWithText("Action").performClick()
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onNodeWithText("Action movies").fetchSemanticsNodeOrNull() != null
+            composeRule.onAllNodesWithText("Action movies").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Action movies").assertIsDisplayed()
 
         composeRule.onNodeWithText("Action").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onNodeWithText("Action movies").fetchSemanticsNodeOrNull() == null
+            composeRule.onAllNodesWithText("Action movies").fetchSemanticsNodes().isEmpty()
         }
         composeRule.onNodeWithText("Action movies").assertDoesNotExist()
     }
@@ -63,7 +63,7 @@ class HomeScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("Your discovery feed is taking a break").assertIsDisplayed()
+        composeRule.waitUntil(timeoutMillis = 5_000) {\n            composeRule.onAllNodesWithText("Your discovery feed is taking a break").fetchSemanticsNodes().isNotEmpty()\n        }\n        composeRule.onNodeWithText("Your discovery feed is taking a break").assertIsDisplayed()
         repository.showEmptyFeed = false
         composeRule.onNodeWithText("Try again").performClick()
         composeRule.onNodeWithText("CINEVERSE").assertIsDisplayed()
