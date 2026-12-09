@@ -1,0 +1,271 @@
+package com.inventsolutions.cineverse.feature.home.presentation
+
+import com.inventsolutions.cineverse.domain.model.Movie
+import com.inventsolutions.cineverse.domain.model.MovieGenre
+import com.inventsolutions.cineverse.domain.repository.MovieRepository
+import com.inventsolutions.cineverse.domain.usecase.GetHomeDiscoveryUseCase
+import com.inventsolutions.cineverse.domain.usecase.GetMoviesByGenreUseCase
+import com.inventsolutions.cineverse.domain.usecase.GetPopularMoviesUseCase
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class HomeViewModelTest {
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
+    @Test
+    fun loadsAllDiscoverySections() = runTest {
+        val repository = FakeMovieRepository()
+        val viewModel = repository.createViewModel()
+
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isLoading)
+        assertEquals("Movie 1", state.trending.single().title)
+        assertEquals("Movie 1", state.popular.single().title)
+        assertEquals("Movie 1", state.topRated.single().title)
+        assertEquals("Movie 1", state.nowPlaying.single().title)
+        assertEquals("Movie 1", state.upcoming.single().title)
+        assertEquals("Action", state.genres.single().name)
+        assertTrue(state.errors.isEmpty())
+    }
+
+    @Test
+    fun keepsSuccessfulSectionsWhenAnotherCategoryFails() = runTest {
+        val repository = FakeMovieRepository().apply {
+            trendingResult = Result.failure(IOException("Trending unavailable"))
+        }
+        val viewModel = repository.createViewModel()
+
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isLoading)
+        assertTrue(state.trending.isEmpty())
+        assertEquals("Movie 1", state.popular.single().title)
+        assertTrue(state.errors.containsKey("trending"))
+        assertFalse(state.errors.containsKey("popular"))
+        assertTrue(state.hasAnyContent)
+    }
+
+    @Test
+    fun exposesEmptyStateWhenEveryCategoryIsEmpty() = runTest {
+        val repository = FakeMovieRepository().apply {
+            emptyAllCategories()
+        }
+        val viewModel = repository.createViewModel()
+
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isLoading)
+        assertFalse(state.hasAnyContent)
+        assertTrue(state.trending.isEmpty())
+        assertTrue(state.genres.isEmpty())
+    }
+
+    @Test
+    fun refreshRecoversAfterInitialCategoryFailure() = runTest {
+        val repository = FakeMovieRepository().apply {
+            trendingResult = Result.failure(IOException("Temporary failure"))
+        }
+        val viewModel = repository.createViewModel()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.errors.containsKey("trending"))
+
+        repository.trendingResult = Result.success(listOf(movie(2)))
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        assertEquals("Movie 2", viewModel.uiState.value.trending.single().title)
+        assertFalse(viewModel.uiState.value.errors.containsKey("trending"))
+    }
+
+    @Test
+    fun selectingAndDeselectingGenreUpdatesResults() = runTest {
+        val repository = FakeMovieRepository()
+        val viewModel = repository.createViewModel()
+        advanceUntilIdle()
+        val action = MovieGenre(id = 28, name = "Action")
+
+        viewModel.selectGenre(action)
+        advanceUntilIdle()
+
+        assertEquals(action, viewModel.uiState.value.selectedGenre)
+        assertEquals("Movie 1", viewModel.uiState.value.genreMovies.single().title)
+        assertFalse(viewModel.uiState.value.isLoadingGenre)
+
+        viewModel.selectGenre(action)
+        advanceUntilIdle()
+
+        assertEquals(null, viewModel.uiState.value.selectedGenre)
+        assertTrue(viewModel.uiState.value.genreMovies.isEmpty())
+        assertFalse(viewModel.uiState.value.isLoadingGenre)
+    }
+
+    @Test
+    fun selectedGenreCanBeRetriedAfterFailure() = runTest {
+        val repository = FakeMovieRepository().apply {
+            genreResult = Result.failure(IOException("Genre unavailable"))
+        }
+        val viewModel = repository.createViewModel()
+        advanceUntilIdle()
+        val action = MovieGenre(id = 28, name = "Action")
+
+        viewModel.selectGenre(action)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.errors.containsKey("genre_results"))
+
+        repository.genreResult = Result.success(listOf(movie(3)))
+        viewModel.retrySelectedGenre()
+        advanceUntilIdle()
+
+        assertEquals("Movie 3", viewModel.uiState.value.genreMovies.single().title)
+        assertFalse(viewModel.uiState.value.errors.containsKey("genre_results"))
+    }
+
+    @Test
+    fun loadsNextPopularPageAndStopsWhenPageIsShort() = runTest {
+        val repository = FakeMovieRepository().apply {
+            popularResult = Result.success((1..20).map(::movie))
+            popularPages[2] = Result.success(listOf(movie(21)))
+        }
+        val viewModel = repository.createViewModel()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.canLoadMorePopular)
+
+        viewModel.loadMorePopular()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(21, state.popular.size)
+        assertEquals(2, state.popularPage)
+        assertFalse(state.canLoadMorePopular)
+        assertFalse(state.isLoadingMorePopular)
+    }
+
+    @Test
+    fun retriesFailedPopularPaginationWithoutResettingExistingMovies() = runTest {
+        val repository = FakeMovieRepository().apply {
+            popularResult = Result.success((1..20).map(::movie))
+            popularPages[2] = Result.failure(IOException("Page unavailable"))
+        }
+        val viewModel = repository.createViewModel()
+        advanceUntilIdle()
+
+        viewModel.loadMorePopular()
+        advanceUntilIdle()
+        assertEquals(20, viewModel.uiState.value.popular.size)
+        assertTrue(viewModel.uiState.value.errors.containsKey("popular"))
+
+        repository.popularPages[2] = Result.success(listOf(movie(21)))
+        viewModel.retryPopular()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(21, state.popular.size)
+        assertEquals(2, state.popularPage)
+        assertFalse(state.errors.containsKey("popular"))
+    }
+
+    @Test
+    fun retriesInitialPopularFailureByRefreshingFeed() = runTest {
+        val repository = FakeMovieRepository().apply {
+            popularResult = Result.failure(IOException("Popular unavailable"))
+        }
+        val viewModel = repository.createViewModel()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.errors.containsKey("popular"))
+
+        repository.popularResult = Result.success(listOf(movie(9)))
+        viewModel.retryPopular()
+        advanceUntilIdle()
+
+        assertEquals("Movie 9", viewModel.uiState.value.popular.single().title)
+        assertFalse(viewModel.uiState.value.errors.containsKey("popular"))
+    }
+
+    private fun FakeMovieRepository.createViewModel() = HomeViewModel(
+        getHomeDiscovery = GetHomeDiscoveryUseCase(this),
+        getPopularMovies = GetPopularMoviesUseCase(this),
+        getMoviesByGenre = GetMoviesByGenreUseCase(this)
+    )
+
+    private class FakeMovieRepository : MovieRepository {
+        var trendingResult = Result.success(listOf(movie(1)))
+        var popularResult = Result.success(listOf(movie(1)))
+        var topRatedResult = Result.success(listOf(movie(1)))
+        var nowPlayingResult = Result.success(listOf(movie(1)))
+        var upcomingResult = Result.success(listOf(movie(1)))
+        var genresResult = Result.success(listOf(MovieGenre(28, "Action")))
+        var genreResult = Result.success(listOf(movie(1)))
+        val popularPages = mutableMapOf<Int, Result<List<Movie>>>()
+
+        fun emptyAllCategories() {
+            trendingResult = Result.success(emptyList())
+            popularResult = Result.success(emptyList())
+            topRatedResult = Result.success(emptyList())
+            nowPlayingResult = Result.success(emptyList())
+            upcomingResult = Result.success(emptyList())
+            genresResult = Result.success(emptyList())
+        }
+
+        override suspend fun getTrendingMovies() = trendingResult
+        override suspend fun getPopularMovies(page: Int) =
+            if (page == 1) popularResult else popularPages[page] ?: Result.success(emptyList())
+        override suspend fun getTopRatedMovies() = topRatedResult
+        override suspend fun getUpcomingMovies() = upcomingResult
+        override suspend fun getNowPlayingMovies() = nowPlayingResult
+        override suspend fun getMovieGenres() = genresResult
+        override suspend fun discoverMoviesByGenre(genreId: Int, page: Int) = genreResult
+        override suspend fun getMovieDetails(movieId: Int) = Result.success(movie(movieId))
+        override suspend fun searchMovies(query: String, page: Int) = Result.success(emptyList())
+    }
+
+    private companion object {
+        fun movie(id: Int) = Movie(
+            id = id,
+            title = "Movie $id",
+            overview = "Overview $id",
+            posterPath = null,
+            backdropPath = null,
+            releaseDate = "2026-01-01",
+            voteAverage = 7.5,
+            voteCount = 100,
+            genreIds = listOf(28),
+            originalLanguage = "en",
+            popularity = 10.0,
+            isAdult = false
+        )
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+private class MainDispatcherRule(
+    val dispatcher: TestDispatcher = StandardTestDispatcher()
+) : TestWatcher() {
+    override fun starting(description: Description) {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    override fun finished(description: Description) {
+        Dispatchers.resetMain()
+    }
+}
