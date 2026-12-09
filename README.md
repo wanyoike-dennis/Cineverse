@@ -248,20 +248,20 @@ Work through the phases in order. A phase is complete only when its acceptance c
 
 ### Phase 3 — Home and movie discovery
 
-**Phase status:** In progress.
+**Phase status:** Complete.
 
-**Implementation note:** The implementation is on `feature/tmdb-integration`: live discovery endpoints and genre filtering, repository/use-case wiring, a Hilt-backed home ViewModel, and the Compose discovery screen. The initial implementation passed a local build and 10 instrumented tests, and dark-theme text visibility was confirmed on device. The reusable animated shimmer component is now integrated into Home and genre loading placeholders; the latest clean build/test run passed all 10 instrumented tests, and shimmer behaviour was visually confirmed on device. A focused Home testing batch has now been added: coroutine-based HomeViewModel tests cover discovery loading, partial failures, empty responses, refresh recovery, genre selection/retry, and popular pagination/retry; Compose UI tests cover genre interaction and empty-feed recovery. Local validation of these new tests is pending.
+**Implementation and verification:** Implemented on `feature/tmdb-integration`. The Home screen presents live trending, popular, top-rated, now-playing, and upcoming discovery sections; a featured movie area; genre-based discovery; and incremental loading for popular movies. Poster/backdrop loading and fallback states, animated shimmer placeholders, empty-feed handling, section errors, and retry actions are implemented. Verification completed: the HomeViewModel unit-test suite passed, both Compose UI tests passed (genre interaction and empty-feed recovery), the project build had previously passed, and the shimmer effect and dark-theme text visibility were visually confirmed on device.
 
-- [ ] Build the home screen.
-- [ ] Implement trending and popular sections.
-- [ ] Implement top-rated, upcoming, and now-playing sections.
-- [ ] Build the featured movie area.
-- [ ] Add genre discovery.
-- [ ] Add pagination/incremental loading where appropriate.
-- [ ] Add image loading, placeholders, and failure handling.
-- [ ] Test loading, empty, error, and retry states.
+- [x] Build the home screen.
+- [x] Implement trending and popular sections.
+- [x] Implement top-rated, upcoming, and now-playing sections.
+- [x] Build the featured movie area.
+- [x] Add genre discovery.
+- [x] Add pagination/incremental loading where appropriate.
+- [x] Add image loading, placeholders, and failure handling.
+- [x] Test loading, empty, error, and retry states.
 
-**Exit criteria:** Users can browse the agreed discovery categories using live data with reliable UI states.
+**Exit criteria — satisfied:** Users can browse the agreed discovery categories using live data with reliable loading, empty, error, and retry states.
 
 ### Phase 4 — Movie details
 
@@ -419,7 +419,7 @@ This is the authoritative high-level progress record. Update it as work is verif
 |---|---|
 | 1. Project foundation | Complete |
 | 2. TMDB integration | Complete |
-| 3. Home and movie discovery | In progress |
+| 3. Home and movie discovery | Complete |
 | 4. Movie details | Not started |
 | 5. Search and explore | Not started |
 | 6. Personal collections | Not started |
@@ -428,10 +428,10 @@ This is the authoritative high-level progress record. Update it as work is verif
 | 9. Settings and product polish | Not started |
 | 10. Testing and production release | Not started |
 
-**Current phase:** Phase 3 — Home and movie discovery  
-**Previous phase:** Phase 2 — TMDB integration (complete)  
-**Current milestone:** Home discovery categories, genre filtering, featured movie area, loading states, and animated shimmer placeholders are implemented on `feature/tmdb-integration`. The latest clean build/test run passed all 10 instrumented tests, and the shimmer effect has been visually confirmed on device. Phase 3 remains in progress while its remaining acceptance criteria are reviewed and verified.  
-**Next milestone:** Complete the remaining Phase 3 discovery-screen acceptance checks before beginning Phase 4.
+**Current phase:** Phase 4 — Movie details  
+**Previous phase:** Phase 3 — Home and movie discovery (complete)  
+**Completed milestone:** Phase 3 discovery categories, featured movie area, genre filtering, popular pagination, image fallbacks, shimmer loading, and loading/empty/error/retry handling are implemented on `feature/tmdb-integration`. The HomeViewModel unit-test suite and both Compose UI tests passed; the project build and on-device shimmer/theme checks were also previously verified.  
+**Next milestone:** Begin Phase 4 — Movie details, following the existing roadmap and acceptance criteria.
 
 Detailed checklists inside each phase must also be updated as tasks are completed. Never mark work complete based only on an intention or an unverified code change.
 
