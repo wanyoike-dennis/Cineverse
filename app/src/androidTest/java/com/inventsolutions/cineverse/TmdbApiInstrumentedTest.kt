@@ -63,6 +63,13 @@ class TmdbApiInstrumentedTest {
     }
 
     @Test
+    fun genreDiscoveryEndpointReturnsMoviesForGenre() = runBlocking {
+        // 28 is the TMDB Action genre.
+        val response = request { api().discoverMoviesByGenre(genreId = 28) }
+        assertHasMovies(response.results.map { it.id to it.title })
+    }
+
+    @Test
     fun movieDetailsEndpointReturnsRequestedMovie() = runBlocking {
         val movie = request { api().getMovieDetails(movieId = 550) }
         assertEquals(550, movie.id)
