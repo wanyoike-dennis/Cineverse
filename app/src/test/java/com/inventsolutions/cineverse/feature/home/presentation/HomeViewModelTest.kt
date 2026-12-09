@@ -2,6 +2,7 @@ package com.inventsolutions.cineverse.feature.home.presentation
 
 import com.inventsolutions.cineverse.domain.model.Movie
 import com.inventsolutions.cineverse.domain.model.MovieGenre
+import com.inventsolutions.cineverse.domain.model.MovieDetails
 import com.inventsolutions.cineverse.domain.repository.MovieRepository
 import com.inventsolutions.cineverse.domain.usecase.GetHomeDiscoveryUseCase
 import com.inventsolutions.cineverse.domain.usecase.GetMoviesByGenreUseCase
@@ -235,7 +236,27 @@ class HomeViewModelTest {
         override suspend fun getNowPlayingMovies(page: Int) = nowPlayingResult
         override suspend fun getMovieGenres() = genresResult
         override suspend fun discoverMoviesByGenre(genreId: Int, page: Int) = genreResult
-        override suspend fun getMovieDetails(movieId: Int) = Result.success(movie(movieId))
+        override suspend fun getMovieDetails(movieId: Int): Result<MovieDetails> =
+            Result.success(
+                MovieDetails(
+                    movie = movie(movieId),
+                    originalTitle = "",
+                    tagline = "",
+                    status = "",
+                    runtimeMinutes = null,
+                    budget = 0,
+                    revenue = 0,
+                    genres = emptyList(),
+                    productionCompanies = emptyList(),
+                    productionCountries = emptyList(),
+                    spokenLanguages = emptyList(),
+                    cast = emptyList(),
+                    crew = emptyList(),
+                    trailers = emptyList(),
+                    similarMovies = emptyList(),
+                    recommendedMovies = emptyList()
+                )
+            )
         override suspend fun searchMovies(query: String, page: Int): Result<List<Movie>> = Result.success(emptyList())
     }
 
