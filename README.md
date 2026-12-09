@@ -239,11 +239,15 @@ Work through the phases in order. A phase is complete only when its acceptance c
 - [x] Run and verify unit tests for mapping and repository behaviour.
 - [x] Add Android instrumented smoke tests for trending, popular, movie details, and movie search endpoints.
 - [x] Run the trending endpoint smoke test on a physical device or emulator.
-- [ ] Run the expanded instrumented tests for popular, movie details, and movie search endpoints.
+- [x] Run the expanded instrumented tests for popular, movie details, and movie search endpoints (5 instrumented tests passed on the Android device).
 
-**Exit criteria:** Required movie endpoints can be called reliably, responses are mapped into domain models, errors are handled, and credentials are not exposed in Git.
+**Exit criteria:** Satisfied — the required movie endpoints were exercised through the configured Android networking stack; mapping and repository behaviour are covered by passing unit tests; request failures and coroutine cancellation are handled; API credentials remain local and are not committed to Git.
+
+**Phase status:** Complete.
 
 ### Phase 3 — Home and movie discovery
+
+**Phase status:** Not started.
 
 - [ ] Build the home screen.
 - [ ] Implement trending and popular sections.
