@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Room
 import com.inventsolutions.cineverse.data.local.CineverseDatabase
 import com.inventsolutions.cineverse.data.local.dao.SavedMovieDao
+import com.inventsolutions.cineverse.data.repository.RoomFavoriteRepository
+import com.inventsolutions.cineverse.domain.repository.FavoriteRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -28,4 +30,10 @@ object DatabaseModule {
     @Provides
     fun provideSavedMovieDao(database: CineverseDatabase): SavedMovieDao =
         database.savedMovieDao()
+
+    @Provides
+    @Singleton
+    fun provideFavoriteRepository(
+        repository: RoomFavoriteRepository
+    ): FavoriteRepository = repository
 }
