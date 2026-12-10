@@ -14,6 +14,9 @@ interface CachedMovieCollectionDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(collection: CachedMovieCollectionEntity)
 
+    @Query("DELETE FROM cached_movie_collections WHERE cacheKey = :cacheKey")
+    suspend fun deleteCollection(cacheKey: String)
+
     @Query("DELETE FROM cached_movie_collections WHERE cachedAt < :cutoff")
     suspend fun deleteCollectionsBefore(cutoff: Long): Int
 }
