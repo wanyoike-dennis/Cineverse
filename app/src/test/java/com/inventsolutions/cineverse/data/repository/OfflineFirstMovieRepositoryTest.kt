@@ -12,10 +12,12 @@ import com.inventsolutions.cineverse.domain.model.PagedResult
 import com.inventsolutions.cineverse.domain.model.Person
 import com.inventsolutions.cineverse.domain.model.PersonProfile
 import com.inventsolutions.cineverse.domain.repository.MovieRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
@@ -37,10 +39,31 @@ class OfflineFirstMovieRepositoryTest {
         assertEquals("Remote movie", result.getOrThrow().single().title)
         assertEquals("Remote movie", movies.records[7]?.title)
         assertEquals(listOf(7), collections.records["popular:1"]?.movieIds)
+        assertEquals(1, remote.popularCalls)
     }
 
     @Test
-    fun remoteFailureReturnsOnlyMatchingCachedCollectionInSavedOrder() = runBlocking {
+    fun freshMatchingCacheIsReturnedWithoutRemoteRequest() = runBlocking {
+        val remote = FakeMovieRepository().apply {
+            popularResult = Result.failure(IOException("Should not be called"))
+        }
+        val movies = FakeCachedMovieDao().apply {
+            records[7] = movie(7, "Fresh cached movie").toEntity()
+        }
+        val collections = FakeCachedMovieCollectionDao().apply {
+            records["popular:1"] = collection("popular:1", listOf(7))
+        }
+        val repository = OfflineFirstMovieRepository(remote, movies, collections)
+
+        val result = repository.getPopularMovies()
+
+        assertTrue(result.isSuccess)
+        assertEquals("Fresh cached movie", result.getOrThrow().single().title)
+        assertEquals(0, remote.popularCalls)
+    }
+
+    @Test
+    fun staleCacheIsUsedWhenRemoteRequestFailsWithinAllowedWindow() = runBlocking {
         val remote = FakeMovieRepository().apply {
             popularResult = Result.failure(IOException("Offline"))
         }
@@ -48,8 +71,10 @@ class OfflineFirstMovieRepositoryTest {
             records[1] = movie(1, "First").toEntity()
             records[2] = movie(2, "Second").toEntity()
         }
+        val staleAt = System.currentTimeMillis() -
+            MovieCacheFreshnessPolicies.CATALOGUE.freshForMillis - 1_000L
         val collections = FakeCachedMovieCollectionDao().apply {
-            records["popular:1"] = collection("popular:1", listOf(2, 1))
+            records["popular:1"] = collection("popular:1", listOf(2, 1), cachedAt = staleAt)
             records["trending:day:1"] = collection("trending:day:1", listOf(1))
         }
         val repository = OfflineFirstMovieRepository(remote, movies, collections)
@@ -58,6 +83,64 @@ class OfflineFirstMovieRepositoryTest {
 
         assertTrue(result.isSuccess)
         assertEquals(listOf("Second", "First"), result.getOrThrow().map(Movie::title))
+        assertEquals(1, remote.popularCalls)
+    }
+
+    @Test
+    fun expiredCacheIsNotReturnedWhenRemoteRequestFails() = runBlocking {
+        val remote = FakeMovieRepository().apply {
+            popularResult = Result.failure(IOException("Offline"))
+        }
+        val movies = FakeCachedMovieDao().apply {
+            records[7] = movie(7, "Expired cached movie").toEntity()
+        }
+        val expiredAt = System.currentTimeMillis() -
+            MovieCacheFreshnessPolicies.CATALOGUE.maxStaleForMillis - 1L
+        val collections = FakeCachedMovieCollectionDao().apply {
+            records["popular:1"] = collection(
+                "popular:1",
+                listOf(7),
+                cachedAt = expiredAt
+            )
+        }
+        val repository = OfflineFirstMovieRepository(remote, movies, collections)
+
+        val result = repository.getPopularMovies()
+
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull() is IOException)
+        assertFalse(collections.records.containsKey("popular:1"))
+    }
+
+    @Test
+    fun pagedOfflineFallbackPreservesPaginationMetadata() = runBlocking {
+        val remote = FakeMovieRepository().apply {
+            searchMoviesResult = Result.failure(IOException("Offline"))
+        }
+        val movies = FakeCachedMovieDao().apply {
+            records[22] = movie(22, "Cached result").toEntity()
+        }
+        val staleAt = System.currentTimeMillis() -
+            MovieCacheFreshnessPolicies.SEARCH.freshForMillis - 1_000L
+        val collections = FakeCachedMovieCollectionDao().apply {
+            records["search-movies:alien:2"] = CachedMovieCollectionEntity(
+                cacheKey = "search-movies:alien:2",
+                movieIds = listOf(22),
+                page = 2,
+                totalPages = 5,
+                totalResults = 41,
+                cachedAt = staleAt
+            )
+        }
+        val repository = OfflineFirstMovieRepository(remote, movies, collections)
+
+        val result = repository.searchMovies("Alien", 2)
+
+        assertTrue(result.isSuccess)
+        assertEquals(listOf("Cached result"), result.getOrThrow().items.map(Movie::title))
+        assertEquals(2, result.getOrThrow().page)
+        assertEquals(5, result.getOrThrow().totalPages)
+        assertEquals(41, result.getOrThrow().totalResults)
     }
 
     @Test
@@ -75,6 +158,20 @@ class OfflineFirstMovieRepositoryTest {
 
         assertTrue(result.isFailure)
         assertTrue(result.exceptionOrNull() is IOException)
+    }
+
+    @Test(expected = CancellationException::class)
+    fun cancellationIsNeverConvertedIntoCachedSuccess() = runBlocking {
+        val remote = FakeMovieRepository().apply {
+            popularResult = Result.failure(CancellationException("Cancelled"))
+        }
+        val movies = FakeCachedMovieDao().apply {
+            records[7] = movie(7, "Cached movie").toEntity()
+        }
+        val collections = FakeCachedMovieCollectionDao().apply {
+            records["popular:1"] = collection("popular:1", listOf(7))
+        }
+        OfflineFirstMovieRepository(remote, movies, collections).getPopularMovies()
     }
 
     private class FakeCachedMovieDao : CachedMovieDao {
@@ -98,14 +195,23 @@ class OfflineFirstMovieRepositoryTest {
         override suspend fun upsert(collection: CachedMovieCollectionEntity) {
             records[collection.cacheKey] = collection
         }
+        override suspend fun deleteCollection(cacheKey: String) {
+            records.remove(cacheKey)
+        }
         override suspend fun deleteCollectionsBefore(cutoff: Long): Int = 0
     }
 
     private class FakeMovieRepository : MovieRepository {
         var popularResult: Result<List<Movie>> = Result.success(emptyList())
+        var searchMoviesResult: Result<PagedResult<Movie>> =
+            Result.success(PagedResult(emptyList(), 1, 1, 0))
+        var popularCalls = 0
 
         override suspend fun getTrendingMovies() = Result.success(emptyList<Movie>())
-        override suspend fun getPopularMovies(page: Int) = popularResult
+        override suspend fun getPopularMovies(page: Int): Result<List<Movie>> {
+            popularCalls++
+            return popularResult
+        }
         override suspend fun getTopRatedMovies(page: Int) = Result.success(emptyList<Movie>())
         override suspend fun getUpcomingMovies(page: Int) = Result.success(emptyList<Movie>())
         override suspend fun getNowPlayingMovies(page: Int) = Result.success(emptyList<Movie>())
@@ -116,7 +222,7 @@ class OfflineFirstMovieRepositoryTest {
         override suspend fun getMovieDetails(movieId: Int): Result<MovieDetails> =
             Result.failure(UnsupportedOperationException())
         override suspend fun searchMovies(query: String, page: Int): Result<PagedResult<Movie>> =
-            Result.success(PagedResult(emptyList(), page, page, 0))
+            searchMoviesResult
         override suspend fun searchPeople(query: String, page: Int): Result<PagedResult<Person>> =
             Result.success(PagedResult(emptyList(), page, page, 0))
         override suspend fun getPersonProfile(personId: Int): Result<PersonProfile> =
@@ -151,15 +257,19 @@ class OfflineFirstMovieRepositoryTest {
         originalLanguage = originalLanguage,
         popularity = popularity,
         isAdult = isAdult,
-        cachedAt = 1L
+        cachedAt = System.currentTimeMillis()
     )
 
-    private fun collection(key: String, ids: List<Int>) = CachedMovieCollectionEntity(
+    private fun collection(
+        key: String,
+        ids: List<Int>,
+        cachedAt: Long = System.currentTimeMillis()
+    ) = CachedMovieCollectionEntity(
         cacheKey = key,
         movieIds = ids,
         page = 1,
         totalPages = 3,
         totalResults = ids.size,
-        cachedAt = 1L
+        cachedAt = cachedAt
     )
 }
