@@ -6,6 +6,8 @@ object AppDestination {
     const val Search = "search"
     const val MyList = "my-list"
     const val MovieDetails = "movie/{movieId}"
+    const val PersonProfile = "person/{personId}"
 
     fun movieDetails(movieId: Int) = "movie/$movieId"
+    fun personProfile(personId: Int) = "person/$personId"
 }
