@@ -1,7 +1,7 @@
 package com.inventsolutions.cineverse.core.network
 
 import com.inventsolutions.cineverse.BuildConfig
-import com.inventsolutions.cineverse.data.repository.TmdbMovieRepository
+import com.inventsolutions.cineverse.data.repository.OfflineFirstMovieRepository
 import com.inventsolutions.cineverse.domain.repository.MovieRepository
 import dagger.Module
 import dagger.Provides
@@ -62,6 +62,6 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideMovieRepository(
-        repository: TmdbMovieRepository
+        repository: OfflineFirstMovieRepository
     ): MovieRepository = repository
 }
