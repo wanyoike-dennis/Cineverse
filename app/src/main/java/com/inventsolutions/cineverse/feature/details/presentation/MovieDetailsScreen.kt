@@ -1,5 +1,6 @@
 package com.inventsolutions.cineverse.feature.details.presentation
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -81,17 +82,32 @@ private fun DetailsContent(
             Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 if (details.genres.isNotEmpty()) Text(details.genres.joinToString("  •  ") { it.name }, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
                 Text("Your collection", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onFavoriteClick, modifier = Modifier.weight(1f)) {
-                        Text(if (collection.isFavorite) "♥ Favorited" else "♡ Favorite")
-                    }
-                    OutlinedButton(onClick = onWatchlistClick, modifier = Modifier.weight(1f)) {
-                        Text(if (collection.isWatchlisted) "✓ Watchlist" else "+ Watchlist")
-                    }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CollectionActionCard(
+                        modifier = Modifier.weight(1f),
+                        symbol = "♥",
+                        title = "Favorite",
+                        subtitle = if (collection.isFavorite) "In your favorites" else "Add to favorites",
+                        selected = collection.isFavorite,
+                        onClick = onFavoriteClick
+                    )
+                    CollectionActionCard(
+                        modifier = Modifier.weight(1f),
+                        symbol = "▣",
+                        title = "Watchlist",
+                        subtitle = if (collection.isWatchlisted) "Saved to watchlist" else "Save for later",
+                        selected = collection.isWatchlisted,
+                        onClick = onWatchlistClick
+                    )
                 }
-                OutlinedButton(onClick = onWatchedClick, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (collection.isWatched) "✓ Watched" else "Mark as watched")
-                }
+                CollectionActionCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    symbol = "✓",
+                    title = "Watched",
+                    subtitle = if (collection.isWatched) "You've watched this movie" else "Mark this movie as watched",
+                    selected = collection.isWatched,
+                    onClick = onWatchedClick
+                )
                 Text("Your rating", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     (1..5).forEach { rating ->
@@ -159,6 +175,51 @@ private fun DetailsContent(
         if (details.recommendedMovies.isNotEmpty()) {
             item { SectionTitle("You may also like") }
             item { MovieRow(details.recommendedMovies, onMovieClick) }
+        }
+    }
+}
+
+@Composable
+private fun CollectionActionCard(
+    modifier: Modifier = Modifier,
+    symbol: String,
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    Card(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (selected) colors.primaryContainer else colors.surfaceVariant.copy(alpha = 0.55f)
+        ),
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (selected) colors.primary.copy(alpha = 0.8f) else colors.outlineVariant
+        )
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = symbol,
+                style = MaterialTheme.typography.headlineSmall,
+                color = if (selected) colors.primary else colors.onSurfaceVariant
+            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
+                    color = if (selected) colors.onPrimaryContainer else colors.onSurface)
+                Text(subtitle, style = MaterialTheme.typography.labelSmall, color = if (selected) colors.onPrimaryContainer.copy(alpha = 0.8f) else colors.onSurfaceVariant,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            if (selected) {
+                Text("✓", style = MaterialTheme.typography.titleMedium, color = colors.primary)
+            }
         }
     }
 }
