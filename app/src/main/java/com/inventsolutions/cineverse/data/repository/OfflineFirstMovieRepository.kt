@@ -16,6 +16,7 @@ import com.inventsolutions.cineverse.domain.repository.MovieRepository
 import kotlinx.coroutines.CancellationException
 import java.util.Locale
 import javax.inject.Inject
+import javax.inject.Named
 
 /**
  * Coordinates TMDB and Room for movie catalogue requests.
@@ -24,7 +25,7 @@ import javax.inject.Inject
  * only the matching cached request is returned; unrelated feeds are never mixed.
  */
 class OfflineFirstMovieRepository @Inject constructor(
-    private val remote: TmdbMovieRepository,
+    @Named("remote") private val remote: MovieRepository,
     private val cachedMovieDao: CachedMovieDao,
     private val cachedCollectionDao: CachedMovieCollectionDao
 ) : MovieRepository {
