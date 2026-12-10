@@ -1,6 +1,7 @@
 package com.inventsolutions.cineverse.data.worker
 
 import com.inventsolutions.cineverse.data.local.dao.CachedMovieCollectionDao
+import com.inventsolutions.cineverse.data.repository.MovieCacheFreshnessPolicies
 import com.inventsolutions.cineverse.domain.model.Movie
 import com.inventsolutions.cineverse.domain.repository.MovieRepository
 import kotlinx.coroutines.CancellationException
@@ -10,8 +11,8 @@ import javax.inject.Inject
  * Refreshes only standard catalogue feeds that already have a local snapshot.
  *
  * The repository remains responsible for TTL checks, cache writes, and stale-cache
- * fallback. This use case deliberately avoids creating background caches for feeds
- * the user has never opened.
+ * fallback. A stale fallback is useful to the UI, but it is not a successful background
+ * refresh; an unchanged cache timestamp therefore asks WorkManager to retry later.
  */
 class RefreshCachedMovieFeedsUseCase @Inject constructor(
     private val movieRepository: MovieRepository,
@@ -30,7 +31,12 @@ class RefreshCachedMovieFeedsUseCase @Inject constructor(
         var allSuccessful = true
 
         for (feed in feeds) {
-            if (cachedMovieCollectionDao.getCollection(feed.cacheKey) == null) continue
+            val cachedBefore = cachedMovieCollectionDao.getCollection(feed.cacheKey)
+                ?: continue
+            val freshnessPolicy =
+                MovieCacheFreshnessPolicies.forCacheKey(feed.cacheKey)
+            val wasStale = (System.currentTimeMillis() - cachedBefore.cachedAt)
+                .coerceAtLeast(0L) > freshnessPolicy.freshForMillis
 
             val result = try {
                 feed.refresh()
@@ -45,6 +51,16 @@ class RefreshCachedMovieFeedsUseCase @Inject constructor(
                 val failure = result.exceptionOrNull()
                 if (failure is CancellationException) throw failure
                 allSuccessful = false
+                continue
+            }
+
+            if (wasStale) {
+                val cachedAfter = cachedMovieCollectionDao.getCollection(feed.cacheKey)
+                if (cachedAfter == null || cachedAfter.cachedAt == cachedBefore.cachedAt) {
+                    // OfflineFirstMovieRepository served its stale fallback without
+                    // successfully refreshing the persisted snapshot.
+                    allSuccessful = false
+                }
             }
         }
 
