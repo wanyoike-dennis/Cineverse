@@ -3,6 +3,8 @@ package com.inventsolutions.cineverse.feature.home.presentation
 import com.inventsolutions.cineverse.domain.model.Movie
 import com.inventsolutions.cineverse.domain.model.MovieGenre
 import com.inventsolutions.cineverse.domain.model.MovieDetails
+import com.inventsolutions.cineverse.domain.model.PagedResult
+import com.inventsolutions.cineverse.domain.model.Person
 import com.inventsolutions.cineverse.domain.repository.MovieRepository
 import com.inventsolutions.cineverse.domain.usecase.GetHomeDiscoveryUseCase
 import com.inventsolutions.cineverse.domain.usecase.GetMoviesByGenreUseCase
@@ -257,7 +259,9 @@ class HomeViewModelTest {
                     recommendedMovies = emptyList()
                 )
             )
-        override suspend fun searchMovies(query: String, page: Int): Result<List<Movie>> = Result.success(emptyList())
+        override suspend fun discoverMovies(filters: com.inventsolutions.cineverse.domain.model.MovieDiscoveryFilters, page: Int): Result<PagedResult<Movie>> = Result.success(PagedResult(emptyList(), page, 0, 0))
+        override suspend fun searchMovies(query: String, page: Int): Result<PagedResult<Movie>> = Result.success(PagedResult(emptyList(), page, 0, 0))
+        override suspend fun searchPeople(query: String, page: Int): Result<PagedResult<Person>> = Result.success(PagedResult(emptyList(), page, 0, 0))
     }
 
     private companion object {
