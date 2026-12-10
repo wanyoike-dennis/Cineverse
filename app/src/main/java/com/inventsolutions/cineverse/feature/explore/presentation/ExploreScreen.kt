@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -44,11 +47,11 @@ fun ExploreScreen(
     val currentYear = remember { Calendar.getInstance().get(Calendar.YEAR) }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = 16.dp).padding(top = 18.dp)
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().padding(horizontal = 16.dp).padding(top = 18.dp)
     ) {
         Text("Explore", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterDropdown(
                 label = "Genre",
                 selected = state.selectedGenre?.name ?: "All",
@@ -65,7 +68,7 @@ fun ExploreScreen(
             )
         }
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterDropdown(
                 label = "Rating",
                 selected = state.minimumRating?.let { "${it.toInt()}+" } ?: "Any",
@@ -89,6 +92,17 @@ fun ExploreScreen(
         if (state.genreError != null) {
             Text(state.genreError.orEmpty(), color = MaterialTheme.colorScheme.error)
             androidx.compose.material3.TextButton(onClick = viewModel::retryGenres) { Text("Retry genres") }
+        }
+
+        if (state.error != null && state.movies.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(state.error.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                androidx.compose.material3.TextButton(onClick = viewModel::retryMovies) { Text("Retry") }
+            }
         }
 
         when {
