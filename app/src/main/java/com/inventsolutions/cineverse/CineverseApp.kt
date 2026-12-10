@@ -2,6 +2,7 @@ package com.inventsolutions.cineverse
 
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Scaffold
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,7 +38,7 @@ fun CineverseApp() {
     Scaffold(
         topBar = {
             if (isOnline == false) {
-                OfflineStatusBanner()
+                OfflineStatusBanner(modifier = Modifier.statusBarsPadding())
             }
         },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
