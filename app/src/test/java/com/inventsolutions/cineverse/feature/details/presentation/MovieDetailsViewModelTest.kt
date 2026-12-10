@@ -2,7 +2,7 @@ package com.inventsolutions.cineverse.feature.details.presentation
 
 import androidx.lifecycle.SavedStateHandle
 import com.inventsolutions.cineverse.domain.model.Movie
-import com.inventsolutions.cineverse.domain.model.MovieDetails
+import com.inventsolutions.cineverse.domain.model.MovieDetails\nimport com.inventsolutions.cineverse.domain.model.MovieCollectionState\nimport com.inventsolutions.cineverse.domain.repository.FavoriteRepository\nimport kotlinx.coroutines.flow.Flow\nimport kotlinx.coroutines.flow.MutableStateFlow\nimport kotlinx.coroutines.flow.asStateFlow
 import com.inventsolutions.cineverse.domain.model.MovieGenre
 import com.inventsolutions.cineverse.domain.model.MovieDiscoveryFilters
 import com.inventsolutions.cineverse.domain.model.PagedResult
@@ -64,8 +64,24 @@ class MovieDetailsViewModelTest {
 
     private fun createViewModel(repository: FakeMovieRepository) = MovieDetailsViewModel(
         savedStateHandle = SavedStateHandle(mapOf("movieId" to 42)),
-        getMovieDetails = GetMovieDetailsUseCase(repository)
+        getMovieDetails = GetMovieDetailsUseCase(repository),\n        favoriteRepository = FakeFavoriteRepository()
     )
+
+    private class FakeFavoriteRepository : FavoriteRepository {
+        private val state = MutableStateFlow(MovieCollectionState())
+        override fun getFavoriteMovies(): Flow<List<Movie>> = MutableStateFlow(emptyList())
+        override fun getWatchlistMovies(): Flow<List<Movie>> = MutableStateFlow(emptyList())
+        override fun getWatchedMovies(): Flow<List<Movie>> = MutableStateFlow(emptyList())
+        override fun observeCollectionState(movieId: Int): Flow<MovieCollectionState> = state.asStateFlow()
+        override suspend fun addToFavorites(movie: Movie) { state.value = state.value.copy(isFavorite = true) }
+        override suspend fun removeFromFavorites(movieId: Int) { state.value = state.value.copy(isFavorite = false) }
+        override suspend fun isFavorite(movieId: Int): Boolean = state.value.isFavorite
+        override suspend fun addToWatchlist(movie: Movie) { state.value = state.value.copy(isWatchlisted = true) }
+        override suspend fun removeFromWatchlist(movieId: Int) { state.value = state.value.copy(isWatchlisted = false) }
+        override suspend fun addToWatched(movie: Movie) { state.value = state.value.copy(isWatched = true) }
+        override suspend fun removeFromWatched(movieId: Int) { state.value = state.value.copy(isWatched = false) }
+        override suspend fun setPersonalRating(movie: Movie, rating: Int?) { state.value = state.value.copy(personalRating = rating) }
+    }
 
     private class FakeMovieRepository(
         private val detailsResult: Result<MovieDetails>
