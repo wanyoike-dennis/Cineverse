@@ -175,15 +175,20 @@ private fun FutureNavigationItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = NavigationMuted,
-            modifier = Modifier.size(23.dp)
-        )
-        Spacer(Modifier.height(4.dp))
-        Spacer(
-            Modifier
+        Box(
+            modifier = Modifier.size(44.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = NavigationMuted,
+                modifier = Modifier.size(23.dp)
+            )
+        }
+        Box(
+            modifier = Modifier
+                .padding(top = 1.dp)
                 .size(width = 12.dp, height = 3.dp)
                 .background(Color.Transparent, CircleShape)
         )
