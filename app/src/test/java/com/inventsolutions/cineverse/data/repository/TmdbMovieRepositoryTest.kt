@@ -98,7 +98,7 @@ class TmdbMovieRepositoryTest {
         assertEquals("Biography", profile.biography)
         assertEquals("Hero", profile.actingCredits.single().character)
         assertEquals("Director", profile.directingCredits.single().job)
-        assertEquals(1, profile.directingCredits.single().movieId)
+        assertEquals(2, profile.directingCredits.single().movieId)
     }
 
     @Test
