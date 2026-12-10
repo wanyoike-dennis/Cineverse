@@ -22,7 +22,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.inventsolutions.cineverse.domain.model.Movie
-import com.inventsolutions.cineverse.domain.model.MovieDetails
+import com.inventsolutions.cineverse.domain.model.MovieDetails\nimport com.inventsolutions.cineverse.domain.model.MovieCollectionState
 
 @Composable
 fun MovieDetailsScreen(onBack: () -> Unit, onMovieClick: (Int) -> Unit, viewModel: MovieDetailsViewModel = hiltViewModel()) {
@@ -30,7 +30,7 @@ fun MovieDetailsScreen(onBack: () -> Unit, onMovieClick: (Int) -> Unit, viewMode
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         when {
             state.isLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-            state.details != null -> DetailsContent(state.details!!, onBack, onMovieClick)
+            state.details != null -> DetailsContent(\n                details = state.details!!,\n                collection = state.collection,\n                onBack = onBack,\n                onMovieClick = onMovieClick,\n                onFavoriteClick = viewModel::toggleFavorite,\n                onWatchlistClick = viewModel::toggleWatchlist,\n                onWatchedClick = viewModel::toggleWatched,\n                onRatingChange = viewModel::setPersonalRating\n            )
             else -> Column(Modifier.align(Alignment.Center).padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text(state.error ?: "Movie details are unavailable.", color = MaterialTheme.colorScheme.onSurface)
                 Button(onClick = viewModel::retry) { Text("Try again") }
@@ -41,7 +41,7 @@ fun MovieDetailsScreen(onBack: () -> Unit, onMovieClick: (Int) -> Unit, viewMode
 }
 
 @Composable
-private fun DetailsContent(details: MovieDetails, onBack: () -> Unit, onMovieClick: (Int) -> Unit) {
+private fun DetailsContent(\n    details: MovieDetails,\n    collection: MovieCollectionState,\n    onBack: () -> Unit,\n    onMovieClick: (Int) -> Unit,\n    onFavoriteClick: () -> Unit,\n    onWatchlistClick: () -> Unit,\n    onWatchedClick: () -> Unit,\n    onRatingChange: (Int?) -> Unit\n) {
     val movie = details.movie
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
         item {
@@ -61,6 +61,33 @@ private fun DetailsContent(details: MovieDetails, onBack: () -> Unit, onMovieCli
         item {
             Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 if (details.genres.isNotEmpty()) Text(details.genres.joinToString("  •  ") { it.name }, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                Text("Your collection", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onFavoriteClick, modifier = Modifier.weight(1f)) {
+                        Text(if (collection.isFavorite) "♥ Favorited" else "♡ Favorite")
+                    }
+                    OutlinedButton(onClick = onWatchlistClick, modifier = Modifier.weight(1f)) {
+                        Text(if (collection.isWatchlisted) "✓ Watchlist" else "+ Watchlist")
+                    }
+                }
+                OutlinedButton(onClick = onWatchedClick, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (collection.isWatched) "✓ Watched" else "Mark as watched")
+                }
+                Text("Your rating", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    (1..5).forEach { rating ->
+                        TextButton(onClick = { onRatingChange(if (collection.personalRating == rating) null else rating) }) {
+                            Text(
+                                if (collection.personalRating != null && rating <= collection.personalRating) "★" else "☆",
+                                color = if (collection.personalRating != null && rating <= collection.personalRating) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.headlineSmall
+                            )
+                        }
+                    }
+                    if (collection.personalRating != null) {
+                        TextButton(onClick = { onRatingChange(null) }) { Text("Clear") }
+                    }
+                }
                 Text("Overview", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(movie.overview.ifBlank { "No synopsis is available for this movie." }, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("Movie information", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
