@@ -104,6 +104,10 @@ class ExploreViewModel @Inject constructor(
         discoveryJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
+                    movies = if (append) it.movies else emptyList(),
+                    page = if (append) it.page else 1,
+                    totalPages = if (append) it.totalPages else 0,
+                    totalResults = if (append) it.totalResults else 0,
                     isLoading = !append,
                     isLoadingMore = append,
                     error = null
