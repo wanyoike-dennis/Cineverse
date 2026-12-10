@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
@@ -27,7 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.FilterAlt
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Tune
@@ -37,7 +38,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -278,29 +278,43 @@ fun ExploreScreen(
                         }
                     }
                     if (state.isLoadingMore) {
-                        item {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
                             Box(
-                                Modifier
+                                modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(18.dp),
+                                    .padding(vertical = 20.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                CircularProgressIndicator(color = ExploreAccent)
+                                CircularProgressIndicator(
+                                    color = ExploreAccent,
+                                    modifier = Modifier.size(22.dp),
+                                    strokeWidth = 2.dp
+                                )
                             }
                         }
                     } else if (state.hasNextPage) {
-                        item {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
                             Box(
-                                Modifier
+                                modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(12.dp),
+                                    .padding(top = 8.dp, bottom = 20.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                OutlinedButton(
+                                TextButton(
                                     onClick = viewModel::loadMore,
-                                    shape = RoundedCornerShape(13.dp)
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
                                 ) {
-                                    Text("Load more")
+                                    Text(
+                                        "Load more movies",
+                                        color = ExploreAccent,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Outlined.KeyboardArrowDown,
+                                        contentDescription = null,
+                                        tint = ExploreAccent,
+                                        modifier = Modifier.size(20.dp)
+                                    )
                                 }
                             }
                         }
