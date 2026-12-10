@@ -36,4 +36,25 @@ object DatabaseMigrations {
             )
         }
     }
+    
+    /**
+     * Adds request membership and ordering for offline catalogue responses.
+     */
+    val MIGRATION_2_3 = object : Migration(2, 3) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            database.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS cached_movie_collections (
+                    cacheKey TEXT NOT NULL,
+                    movieIds TEXT NOT NULL,
+                    page INTEGER NOT NULL,
+                    totalPages INTEGER NOT NULL,
+                    totalResults INTEGER NOT NULL,
+                    cachedAt INTEGER NOT NULL,
+                    PRIMARY KEY(cacheKey)
+                )
+                """.trimIndent()
+            )
+        }
+    }
 }
