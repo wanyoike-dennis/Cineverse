@@ -71,8 +71,8 @@ fun MyListScreen(
 
         if (state.visibleMovies.isEmpty()) {
             val (icon, title, message) = when (state.selectedTab) {
-                MyListTab.WATCHLIST -> Triple(Icons.Filled.BookmarkBorder, "Your watchlist is empty", "Save movies you want to watch later.")
-                MyListTab.FAVORITES -> Triple(Icons.Filled.FavoriteBorder, "No favorites yet", "Add movies you love to find them here.")
+                MyListTab.WATCHLIST -> Triple(Icons.Outlined.BookmarkBorder, "Your watchlist is empty", "Save movies you want to watch later.")
+                MyListTab.FAVORITES -> Triple(Icons.Outlined.FavoriteBorder, "No favorites yet", "Add movies you love to find them here.")
                 MyListTab.WATCHED -> Triple(Icons.Filled.Visibility, "Nothing watched yet", "Mark a movie as watched and it will appear here.")
             }
             Box(Modifier.fillMaxSize().padding(28.dp), contentAlignment = Alignment.Center) {
