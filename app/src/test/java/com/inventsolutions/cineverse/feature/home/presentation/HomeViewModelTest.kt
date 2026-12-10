@@ -6,9 +6,15 @@ import com.inventsolutions.cineverse.domain.model.MovieDetails
 import com.inventsolutions.cineverse.domain.model.PagedResult
 import com.inventsolutions.cineverse.domain.model.Person
 import com.inventsolutions.cineverse.domain.repository.MovieRepository
+import com.inventsolutions.cineverse.domain.repository.FavoriteRepository
+import com.inventsolutions.cineverse.domain.model.MovieCollectionEntry
+import com.inventsolutions.cineverse.domain.model.MovieCollectionState
 import com.inventsolutions.cineverse.domain.usecase.GetHomeDiscoveryUseCase
 import com.inventsolutions.cineverse.domain.usecase.GetMoviesByGenreUseCase
 import com.inventsolutions.cineverse.domain.usecase.GetPopularMoviesUseCase
+import com.inventsolutions.cineverse.domain.usecase.GetPersonalizedRecommendationsUseCase
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -208,8 +214,26 @@ class HomeViewModelTest {
     private fun FakeMovieRepository.createViewModel() = HomeViewModel(
         getHomeDiscovery = GetHomeDiscoveryUseCase(this),
         getPopularMovies = GetPopularMoviesUseCase(this),
-        getMoviesByGenre = GetMoviesByGenreUseCase(this)
+        getMoviesByGenre = GetMoviesByGenreUseCase(this),
+        favoriteRepository = FakeFavoriteRepository(),
+        getPersonalizedRecommendations = GetPersonalizedRecommendationsUseCase(this)
     )
+
+    private class FakeFavoriteRepository : FavoriteRepository {
+        override fun getFavoriteMovies(): Flow<List<Movie>> = MutableStateFlow(emptyList())
+        override fun getWatchlistMovies(): Flow<List<Movie>> = MutableStateFlow(emptyList())
+        override fun getWatchedMovies(): Flow<List<Movie>> = MutableStateFlow(emptyList())
+        override fun observeCollectionEntries(): Flow<List<MovieCollectionEntry>> = MutableStateFlow(emptyList())
+        override fun observeCollectionState(movieId: Int): Flow<MovieCollectionState> = MutableStateFlow(MovieCollectionState())
+        override suspend fun addToFavorites(movie: Movie) = Unit
+        override suspend fun removeFromFavorites(movieId: Int) = Unit
+        override suspend fun isFavorite(movieId: Int) = false
+        override suspend fun addToWatchlist(movie: Movie) = Unit
+        override suspend fun removeFromWatchlist(movieId: Int) = Unit
+        override suspend fun addToWatched(movie: Movie) = Unit
+        override suspend fun removeFromWatched(movieId: Int) = Unit
+        override suspend fun setPersonalRating(movie: Movie, rating: Int?) = Unit
+    }
 
     private class FakeMovieRepository : MovieRepository {
         var trendingResult = Result.success(listOf(movie(1)))
