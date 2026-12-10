@@ -69,7 +69,7 @@ android {
 }
 
 
-configurations.named("debugAndroidTestRuntimeClasspath") {
+configurations.matching { it.name == "debugAndroidTestRuntimeClasspath" }.configureEach {
     resolutionStrategy.force(
         "org.jetbrains.kotlinx:kotlinx-serialization-core:1.8.1",
         "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.8.1"
