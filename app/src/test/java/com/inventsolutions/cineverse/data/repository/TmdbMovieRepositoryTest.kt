@@ -6,7 +6,10 @@ import com.inventsolutions.cineverse.data.remote.dto.TmdbGenreListResponseDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbMovieDetailsDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbMovieDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbMovieListResponseDto
+import com.inventsolutions.cineverse.data.remote.dto.TmdbPersonDetailsDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbPersonDto
+import com.inventsolutions.cineverse.data.remote.dto.TmdbPersonMovieCreditDto
+import com.inventsolutions.cineverse.data.remote.dto.TmdbPersonMovieCreditsDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbPersonSearchResponseDto
 import com.inventsolutions.cineverse.domain.model.MovieDiscoveryFilters
 import kotlinx.coroutines.runBlocking
@@ -82,6 +85,20 @@ class TmdbMovieRepositoryTest {
         assertEquals("Test Actor", result.getOrThrow().items.single().name)
         assertEquals("Test Movie", result.getOrThrow().items.single().knownFor.single().title)
         assertEquals(1, result.getOrThrow().totalPages)
+    }
+
+    @Test
+    fun getPersonProfileSeparatesActingAndDirectingCredits() = runBlocking {
+        val repository = TmdbMovieRepository(FakeTmdbApiService())
+        val result = repository.getPersonProfile(9)
+
+        assertTrue(result.isSuccess)
+        val profile = result.getOrThrow()
+        assertEquals("Test Actor", profile.name)
+        assertEquals("Biography", profile.biography)
+        assertEquals("Hero", profile.actingCredits.single().character)
+        assertEquals("Director", profile.directingCredits.single().job)
+        assertEquals(1, profile.directingCredits.single().movieId)
     }
 
     @Test
@@ -168,6 +185,42 @@ class TmdbMovieRepositoryTest {
             ),
             totalPages = 1,
             totalResults = 1
+        )
+
+        override suspend fun getPersonDetails(
+            personId: Int,
+            language: String,
+            appendToResponse: String
+        ) = TmdbPersonDetailsDto(
+            id = personId,
+            name = "Test Actor",
+            biography = "Biography",
+            movieCredits = TmdbPersonMovieCreditsDto(
+                cast = listOf(
+                    TmdbPersonMovieCreditDto(
+                        id = 1,
+                        title = "Test Movie",
+                        character = "Hero",
+                        creditId = "cast-1"
+                    )
+                ),
+                crew = listOf(
+                    TmdbPersonMovieCreditDto(
+                        id = 2,
+                        title = "Directed Movie",
+                        job = "Director",
+                        department = "Directing",
+                        creditId = "crew-1"
+                    ),
+                    TmdbPersonMovieCreditDto(
+                        id = 3,
+                        title = "Written Movie",
+                        job = "Writer",
+                        department = "Writing",
+                        creditId = "crew-2"
+                    )
+                )
+            )
         )
     }
 }
