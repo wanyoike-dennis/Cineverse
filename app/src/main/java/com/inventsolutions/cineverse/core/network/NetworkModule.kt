@@ -1,5 +1,7 @@
 package com.inventsolutions.cineverse.core.network
 
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
 import com.inventsolutions.cineverse.BuildConfig
 import com.inventsolutions.cineverse.data.repository.OfflineFirstMovieRepository
 import com.inventsolutions.cineverse.data.repository.TmdbMovieRepository
@@ -19,6 +21,12 @@ import javax.inject.Named
 object NetworkModule {
 
     private const val TMDB_BASE_URL = "https://api.themoviedb.org/3/"
+
+    @Provides
+    @Singleton
+    fun provideNetworkMonitor(
+        @ApplicationContext context: Context
+    ): NetworkMonitor = ConnectivityNetworkMonitor(context)
 
     @Provides
     @Singleton
