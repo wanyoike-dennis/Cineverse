@@ -3,6 +3,7 @@ package com.inventsolutions.cineverse.data.mapper
 import com.inventsolutions.cineverse.data.remote.dto.TmdbMovieDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbPersonDto
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TmdbPersonMapperTest {
@@ -30,6 +31,6 @@ class TmdbPersonMapperTest {
         val person = TmdbPersonDto(id = 1, name = "Unknown").toDomain()
 
         assertEquals(null, person.profilePath)
-        assertEquals(emptyList<Any>(), person.knownFor)
+        assertTrue(person.knownFor.isEmpty())
     }
 }
