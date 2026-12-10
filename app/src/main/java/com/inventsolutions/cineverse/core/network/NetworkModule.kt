@@ -2,6 +2,7 @@ package com.inventsolutions.cineverse.core.network
 
 import com.inventsolutions.cineverse.BuildConfig
 import com.inventsolutions.cineverse.data.repository.OfflineFirstMovieRepository
+import com.inventsolutions.cineverse.data.repository.TmdbMovieRepository
 import com.inventsolutions.cineverse.domain.repository.MovieRepository
 import dagger.Module
 import dagger.Provides
@@ -11,6 +12,7 @@ import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import javax.inject.Singleton
+import javax.inject.Named
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -58,6 +60,13 @@ object NetworkModule {
     @Singleton
     fun provideTmdbApiService(retrofit: Retrofit): TmdbApiService =
         retrofit.create(TmdbApiService::class.java)
+
+    @Provides
+    @Singleton
+    @Named("remote")
+    fun provideRemoteMovieRepository(
+        repository: TmdbMovieRepository
+    ): MovieRepository = repository
 
     @Provides
     @Singleton
