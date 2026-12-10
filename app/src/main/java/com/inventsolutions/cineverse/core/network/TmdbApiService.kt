@@ -3,6 +3,7 @@ package com.inventsolutions.cineverse.core.network
 import com.inventsolutions.cineverse.data.remote.dto.TmdbGenreListResponseDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbMovieDetailsDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbMovieListResponseDto
+import com.inventsolutions.cineverse.data.remote.dto.TmdbPersonDetailsDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbPersonSearchResponseDto
 import retrofit2.http.GET
 import retrofit2.http.Path
@@ -60,6 +61,13 @@ interface TmdbApiService {
         @Query("language") language: String = "en-US",
         @Query("page") page: Int = 1
     ): TmdbPersonSearchResponseDto
+
+    @GET("person/{person_id}")
+    suspend fun getPersonDetails(
+        @Path("person_id") personId: Int,
+        @Query("language") language: String = "en-US",
+        @Query("append_to_response") appendToResponse: String = "movie_credits"
+    ): TmdbPersonDetailsDto
 
     @GET("movie/{movie_id}")
     suspend fun getMovieDetails(
