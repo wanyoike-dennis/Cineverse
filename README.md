@@ -281,31 +281,38 @@ Work through the phases in order. A phase is complete only when its acceptance c
 
 ### Phase 5 — Search and explore
 
-**Phase status:** In progress. Initial implementation is underway on `feature/search-and-explore`; checklist items remain unverified until local build, tests, and manual acceptance checks pass.
+**Phase status:** Complete.
 
-- [ ] Implement movie search.
-- [ ] Implement people search where supported.
-- [ ] Add genre filters.
-- [ ] Add release-year and rating filters where supported.
-- [ ] Add sorting options.
-- [ ] Persist and manage recent searches.
-- [ ] Handle debouncing, pagination, and empty results.
-- [ ] Test search and filter combinations.
+**Implementation and verification:** Implemented on `feature/search-and-explore`. Movie and people search, recent-search persistence, debouncing, pagination, genre/year/rating filters, sorting, and result navigation are implemented. The Search and Explore screens received the agreed cinematic UI redesign. The dedicated Compose test host resolved the Home screen test-host issue; the connected instrumentation test run passed. The latest Explore pagination UI change built successfully, and manual acceptance confirmed the Load more action's placement and append behaviour.
 
-**Exit criteria:** Users can find movies and people and refine results without unstable or confusing UI behaviour.
+- [x] Implement movie search.
+- [x] Implement people search where supported.
+- [x] Add genre filters.
+- [x] Add release-year and rating filters where supported.
+- [x] Add sorting options.
+- [x] Persist and manage recent searches.
+- [x] Handle debouncing, pagination, and empty results.
+- [x] Test search and filter combinations.
+
+**Exit criteria — satisfied:** Users can search for movies and people, refine results, and load additional results with stable UI behaviour.
 
 ### Phase 6 — Personal collections
 
-- [ ] Implement Room entities and database access.
+**Phase status:** In progress. Existing domain contracts for favourites are present, but the Room-backed implementation and collection experience have not yet been built.
+
+- [ ] Implement Room entities, DAOs, database, and dependency-injection bindings.
+- [ ] Implement the local collection repository behind the existing domain contract.
 - [ ] Implement favourites.
 - [ ] Implement watchlist.
 - [ ] Implement watched movies.
 - [ ] Implement personal ratings.
-- [ ] Add and remove collection entries.
+- [ ] Add, remove, and update collection entries from movie details.
+- [ ] Build the My List / personal collections screen and enable its navigation destination.
 - [ ] Persist collections across app restarts.
 - [ ] Verify offline access to saved collections.
+- [ ] Add unit and database/repository tests for collection behaviour.
 
-**Exit criteria:** Collection actions persist reliably and are available without a network connection.
+**Exit criteria:** Users can manage favourites, watchlist, watched titles, and personal ratings; changes persist across restarts and saved collections remain accessible offline.
 
 ### Phase 7 — People and recommendations
 
@@ -427,17 +434,17 @@ This is the authoritative high-level progress record. Update it as work is verif
 | 2. TMDB integration | Complete |
 | 3. Home and movie discovery | Complete |
 | 4. Movie details | Complete |
-| 5. Search and explore | In progress |
-| 6. Personal collections | Not started |
+| 5. Search and explore | Complete |
+| 6. Personal collections | In progress |
 | 7. People and recommendations | Not started |
 | 8. Offline support and synchronization | Not started |
 | 9. Settings and product polish | Not started |
 | 10. Testing and production release | Not started |
 
-**Current phase:** Phase 5 — Search and explore  
-**Previous phase:** Phase 4 — Movie details (complete)  
-**Completed milestone:** Phase 4 movie details are implemented on `feature/tmdb-integration`, including rich movie information, cast and crew, available videos, similar/recommended titles, and navigation between detail pages. Local verification passed for `:app:testDebugUnitTest`, `:app:connectedDebugAndroidTest`, and `:app:assembleDebug`; manual navigation checks confirmed opening details from Home and opening a related movie's own details page.  
-**Next milestone:** Complete Phase 5 — Search and explore, then verify its acceptance criteria before moving to Phase 6.
+**Current phase:** Phase 6 — Personal collections  
+**Previous phase:** Phase 5 — Search and explore (complete)  
+**Completed milestone:** Phase 5 movie and people search, recent-search persistence, filters, sorting, debouncing, pagination, and the Search/Explore UI are implemented on `feature/search-and-explore`. Unit tests and connected instrumentation tests passed in the reported runs; the latest Explore pagination UI build and manual acceptance checks were confirmed by the user.  
+**Next milestone:** Implement and verify Room-backed personal collections, beginning with the existing favourites domain contract and then adding watchlist, watched status, and personal ratings.
 
 Detailed checklists inside each phase must also be updated as tasks are completed. Never mark work complete based only on an intention or an unverified code change.
 
