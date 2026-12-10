@@ -19,6 +19,7 @@ import com.inventsolutions.cineverse.feature.details.presentation.MovieDetailsSc
 import com.inventsolutions.cineverse.feature.explore.presentation.ExploreScreen
 import com.inventsolutions.cineverse.feature.home.presentation.HomeScreen
 import com.inventsolutions.cineverse.feature.mylist.presentation.MyListScreen
+import com.inventsolutions.cineverse.feature.people.presentation.PersonProfileScreen
 import com.inventsolutions.cineverse.feature.search.presentation.SearchScreen
 
 @Composable
@@ -30,7 +31,7 @@ fun CineverseApp() {
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            if (currentRoute != AppDestination.MovieDetails) {
+            if (currentRoute != AppDestination.MovieDetails && currentRoute != AppDestination.PersonProfile) {
                 CineverseBottomBar(
                     currentRoute = currentRoute,
                     onDestinationClick = { route ->
@@ -56,12 +57,24 @@ fun CineverseApp() {
                 ExploreScreen(onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) })
             }
             composable(route = AppDestination.Search) {
-                SearchScreen(onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) })
+                SearchScreen(
+                    onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) },
+                    onPersonClick = { personId -> navController.navigate(AppDestination.personProfile(personId)) }
+                )
             }
             composable(route = AppDestination.MyList) {
                 MyListScreen(
                     onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) },
                     onExploreClick = { navController.navigate(AppDestination.Explore) }
+                )
+            }
+            composable(
+                route = AppDestination.PersonProfile,
+                arguments = listOf(navArgument("personId") { type = NavType.IntType })
+            ) {
+                PersonProfileScreen(
+                    onBack = { navController.popBackStack() },
+                    onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) }
                 )
             }
             composable(
