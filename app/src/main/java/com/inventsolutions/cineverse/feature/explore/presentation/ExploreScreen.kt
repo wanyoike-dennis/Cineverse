@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -24,14 +25,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FilterAlt
-import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.RestartAlt
-import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -39,7 +37,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,12 +50,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.inventsolutions.cineverse.domain.model.MovieDiscoveryFilters
-import com.inventsolutions.cineverse.feature.home.presentation.components.MoviePosterCard
 import java.util.Calendar
 
 private val ExploreAccent = Color(0xFFF04B16)
@@ -159,47 +157,50 @@ fun ExploreScreen(
         Spacer(Modifier.height(9.dp))
 
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             FilterDropdown(
                 label = "Genre",
-                selected = state.selectedGenre?.name ?: "All genres",
+                selected = state.selectedGenre?.name ?: "All",
                 options = listOf("All genres") + state.genres.map { it.name },
                 onSelected = { selected ->
                     viewModel.selectGenre(state.genres.firstOrNull { it.name == selected })
-                }
+                },
+                compact = true,
+                modifier = Modifier.weight(1.15f)
             )
             FilterDropdown(
                 label = "Year",
-                selected = state.selectedYear?.toString() ?: "Any year",
+                selected = state.selectedYear?.toString() ?: "Any",
                 options = listOf("Any year") + (currentYear downTo 1970).map { it.toString() },
-                onSelected = { viewModel.selectYear(it.toIntOrNull()) }
+                onSelected = { viewModel.selectYear(it.toIntOrNull()) },
+                compact = true,
+                modifier = Modifier.weight(0.85f)
             )
             FilterDropdown(
                 label = "Rating",
-                selected = state.minimumRating?.let { "${it.toInt()}+ stars" } ?: "Any rating",
+                selected = state.minimumRating?.let { "${it.toInt()}+" } ?: "Any",
                 options = listOf("Any rating", "5+ stars", "6+ stars", "7+ stars", "8+ stars"),
                 onSelected = {
                     viewModel.selectMinimumRating(
                         it.substringBefore(" ").removeSuffix("+").toDoubleOrNull()
                     )
-                }
+                },
+                compact = true,
+                modifier = Modifier.weight(0.9f)
+            )
+            FilterDropdown(
+                label = "Sort",
+                selected = sortLabel(state.sortBy),
+                options = listOf("Popular", "Least popular", "Top rated", "Newest", "Oldest"),
+                onSelected = { viewModel.selectSort(sortValue(it)) },
+                compact = true,
+                modifier = Modifier.weight(1.1f)
             )
         }
 
-        Spacer(Modifier.height(8.dp))
-
-        FilterDropdown(
-            label = "Sort by",
-            selected = sortLabel(state.sortBy),
-            options = listOf("Popular", "Least popular", "Top rated", "Newest", "Oldest"),
-            onSelected = { viewModel.selectSort(sortValue(it)) },
-            leadingIcon = Icons.Outlined.FilterAlt,
-            modifier = Modifier.fillMaxWidth()
-        )
+        Spacer(Modifier.height(12.dp))
 
         if (state.genreError != null) {
             Spacer(Modifier.height(8.dp))
@@ -261,21 +262,18 @@ fun ExploreScreen(
                 }
 
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
+                    columns = GridCells.Fixed(3),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 28.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(state.movies, key = { it.id }) { movie ->
                         Box(
                             modifier = Modifier.fillMaxWidth(),
                             contentAlignment = Alignment.TopCenter
                         ) {
-                            MoviePosterCard(
-                                movie = movie,
-                                onClick = { onMovieClick(movie.id) }
-                            )
+                            ExploreMovieCard(movie = movie, onClick = { onMovieClick(movie.id) })
                         }
                     }
                     if (state.isLoadingMore) {
@@ -313,13 +311,46 @@ fun ExploreScreen(
 }
 
 @Composable
+private fun ExploreMovieCard(
+    movie: com.inventsolutions.cineverse.domain.model.Movie,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        AsyncImage(
+            model = movie.posterPath?.let { "https://image.tmdb.org/t/p/w342$it" },
+            contentDescription = "Poster for ${movie.title}",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxWidth().aspectRatio(0.68f)
+                .clip(RoundedCornerShape(11.dp)).background(ExploreSurfaceRaised)
+        )
+        Text(
+            movie.title,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            "★  ${"%.1f".format(movie.voteAverage)}  •  ${movie.releaseDate?.take(4).orEmpty()}",
+            style = MaterialTheme.typography.labelSmall,
+            color = ExploreMuted,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
 private fun FilterDropdown(
     label: String,
     selected: String,
     options: List<String>,
     onSelected: (String) -> Unit,
     leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
 ) {
     var expanded by remember { mutableStateOf(false) }
     val isFiltered = selected != "All genres" &&
@@ -336,7 +367,7 @@ private fun FilterDropdown(
                 .clickable { expanded = true }
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+                modifier = Modifier.padding(horizontal = if (compact) 7.dp else 12.dp, vertical = if (compact) 9.dp else 11.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (leadingIcon != null) {
@@ -348,27 +379,22 @@ private fun FilterDropdown(
                     )
                     Spacer(Modifier.width(7.dp))
                 }
-                Column {
-                    Text(
-                        label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = ExploreMuted
-                    )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(label, style = MaterialTheme.typography.labelSmall, color = ExploreMuted, maxLines = 1)
                     Text(
                         selected,
-                        style = MaterialTheme.typography.labelLarge,
+                        style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
                         color = if (isFiltered) ExploreAccent else MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Spacer(Modifier.width(6.dp))
                 Icon(
                     Icons.Outlined.ExpandMore,
                     contentDescription = "Choose $label",
                     tint = ExploreMuted,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(if (compact) 15.dp else 18.dp)
                 )
             }
         }
