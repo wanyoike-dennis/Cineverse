@@ -10,10 +10,11 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
- * Observes the system default network and reports whether it has validated internet access.
+ * Observes Android's default network and reports whether it has validated internet access.
  *
- * A connected Wi-Fi or mobile network is not necessarily online (for example, a captive
- * portal may block internet access), so validation is required.
+ * Connectivity is derived from the callback's NetworkCapabilities rather than querying
+ * activeNetwork during callbacks. Android may update activeNetwork before or after delivering
+ * individual callback events, which can otherwise leave the UI with a stale connectivity state.
  */
 class ConnectivityNetworkMonitor(
     context: Context
@@ -23,36 +24,45 @@ class ConnectivityNetworkMonitor(
         context.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 
     override val isOnline: Flow<Boolean> = callbackFlow {
+        var defaultNetwork: Network? = null
+
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
-                trySend(connectivityManager.hasValidatedInternet())
+                // The corresponding capabilities callback provides the authoritative status.
+                // Keep the previous state until those capabilities arrive to avoid a false
+                // offline flash while Android switches between Wi-Fi and mobile data.
+                defaultNetwork = network
             }
 
             override fun onCapabilitiesChanged(
                 network: Network,
                 networkCapabilities: NetworkCapabilities
             ) {
-                trySend(networkCapabilities.hasValidatedInternet())
+                if (network == defaultNetwork) {
+                    trySend(networkCapabilities.hasValidatedInternet())
+                }
             }
 
             override fun onLost(network: Network) {
-                trySend(connectivityManager.hasValidatedInternet())
+                if (network == defaultNetwork) {
+                    defaultNetwork = null
+                    trySend(false)
+                }
             }
         }
 
         connectivityManager.registerDefaultNetworkCallback(callback)
-        trySend(connectivityManager.hasValidatedInternet())
+
+        // Seed the initial state. Subsequent changes are driven by the callback above.
+        val activeNetwork = connectivityManager.activeNetwork
+        defaultNetwork = activeNetwork
+        val capabilities = activeNetwork?.let(connectivityManager::getNetworkCapabilities)
+        trySend(capabilities?.hasValidatedInternet() == true)
 
         awaitClose {
             connectivityManager.unregisterNetworkCallback(callback)
         }
     }.distinctUntilChanged()
-
-    private fun ConnectivityManager.hasValidatedInternet(): Boolean {
-        val network = activeNetwork ?: return false
-        val capabilities = getNetworkCapabilities(network) ?: return false
-        return capabilities.hasValidatedInternet()
-    }
 
     private fun NetworkCapabilities.hasValidatedInternet(): Boolean =
         hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
