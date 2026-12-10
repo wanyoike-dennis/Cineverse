@@ -6,6 +6,9 @@ import com.inventsolutions.cineverse.data.remote.dto.TmdbGenreListResponseDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbMovieDetailsDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbMovieDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbMovieListResponseDto
+import com.inventsolutions.cineverse.data.remote.dto.TmdbPersonDto
+import com.inventsolutions.cineverse.data.remote.dto.TmdbPersonSearchResponseDto
+import com.inventsolutions.cineverse.domain.model.MovieDiscoveryFilters
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -45,6 +48,43 @@ class TmdbMovieRepositoryTest {
     }
 
     @Test
+    fun searchMoviesPreservesPaginationMetadata() = runBlocking {
+        val repository = TmdbMovieRepository(FakeTmdbApiService())
+        val result = repository.searchMovies("test", page = 2)
+
+        assertTrue(result.isSuccess)
+        assertEquals("Test Movie", result.getOrThrow().items.single().title)
+        assertEquals(2, result.getOrThrow().page)
+        assertEquals(4, result.getOrThrow().totalPages)
+        assertEquals(61, result.getOrThrow().totalResults)
+        assertTrue(result.getOrThrow().hasNextPage)
+    }
+
+    @Test
+    fun discoverMoviesMapsFiltersAndPagination() = runBlocking {
+        val repository = TmdbMovieRepository(FakeTmdbApiService())
+        val result = repository.discoverMovies(
+            MovieDiscoveryFilters(genreId = 28, releaseYear = 2024, minimumRating = 7.0),
+            page = 2
+        )
+
+        assertTrue(result.isSuccess)
+        assertEquals(2, result.getOrThrow().page)
+        assertEquals("Test Movie", result.getOrThrow().items.single().title)
+    }
+
+    @Test
+    fun searchPeopleMapsKnownForMovies() = runBlocking {
+        val repository = TmdbMovieRepository(FakeTmdbApiService())
+        val result = repository.searchPeople("Test", page = 1)
+
+        assertTrue(result.isSuccess)
+        assertEquals("Test Actor", result.getOrThrow().items.single().name)
+        assertEquals("Test Movie", result.getOrThrow().items.single().knownFor.single().title)
+        assertEquals(1, result.getOrThrow().totalPages)
+    }
+
+    @Test
     fun returnsFailureWhenApiRequestFails() = runBlocking {
         val repository = TmdbMovieRepository(
             FakeTmdbApiService().apply { shouldFail = true }
@@ -59,8 +99,11 @@ class TmdbMovieRepositoryTest {
     private class FakeTmdbApiService : TmdbApiService {
         var shouldFail: Boolean = false
 
-        private fun response() = TmdbMovieListResponseDto(
-            results = listOf(TmdbMovieDto(id = 1, title = "Test Movie"))
+        private fun response(page: Int = 1) = TmdbMovieListResponseDto(
+            page = page,
+            results = listOf(TmdbMovieDto(id = 1, title = "Test Movie")),
+            totalPages = 4,
+            totalResults = 61
         )
 
         private fun maybeFail(): TmdbMovieListResponseDto {
@@ -84,14 +127,47 @@ class TmdbMovieRepositoryTest {
             sortBy: String
         ) = maybeFail()
 
+        override suspend fun discoverMovies(
+            genreId: Int?,
+            releaseYear: Int?,
+            minimumRating: Double?,
+            sortBy: String,
+            language: String,
+            page: Int
+        ) = response(page)
+
         override suspend fun getMovieDetails(movieId: Int, language: String, appendToResponse: String) =
-            TmdbMovieDetailsDto(id = movieId, title = "Test Movie", runtime = 90, genres = listOf(TmdbGenreDto(28, "Action")) )
+            TmdbMovieDetailsDto(
+                id = movieId,
+                title = "Test Movie",
+                runtime = 90,
+                genres = listOf(TmdbGenreDto(28, "Action"))
+            )
 
         override suspend fun searchMovies(
             query: String,
             includeAdult: Boolean,
             language: String,
             page: Int
-        ) = maybeFail()
+        ) = response(page)
+
+        override suspend fun searchPeople(
+            query: String,
+            includeAdult: Boolean,
+            language: String,
+            page: Int
+        ) = TmdbPersonSearchResponseDto(
+            page = page,
+            results = listOf(
+                TmdbPersonDto(
+                    id = 9,
+                    name = "Test Actor",
+                    knownForDepartment = "Acting",
+                    knownFor = listOf(TmdbMovieDto(id = 1, title = "Test Movie"))
+                )
+            ),
+            totalPages = 1,
+            totalResults = 1
+        )
     }
 }
