@@ -265,15 +265,19 @@ Work through the phases in order. A phase is complete only when its acceptance c
 
 ### Phase 4 — Movie details
 
-- [ ] Build the movie details screen.
-- [ ] Display artwork and core movie information.
-- [ ] Implement cast and crew sections.
-- [ ] Implement available trailers and videos.
-- [ ] Add similar movies and recommendations.
-- [ ] Connect navigation between movie details.
-- [ ] Test missing or incomplete API fields.
+**Phase status:** Complete.
 
-**Exit criteria:** Users can open a movie and explore its available details and related content.
+**Implementation and verification:** Implemented on `feature/tmdb-integration`. Movie cards on Home open a rich details screen with artwork, core movie information, genres, production information, cast and crew, and available YouTube videos. Similar and recommended movies are displayed with navigation to their own details pages. The details flow includes loading, error, retry, and missing/incomplete appended-response handling. Local verification completed successfully: the full `:app:testDebugUnitTest` task passed, `:app:connectedDebugAndroidTest` passed, and `:app:assembleDebug` passed. Manual device checks confirmed that a movie opens from Home and that a similar/recommended movie opens its own details page.
+
+- [x] Build the movie details screen.
+- [x] Display artwork and core movie information.
+- [x] Implement cast and crew sections.
+- [x] Implement available trailers and videos.
+- [x] Add similar movies and recommendations.
+- [x] Connect navigation between movie details.
+- [x] Test missing or incomplete API fields.
+
+**Exit criteria — satisfied:** Users can open a movie and explore its available details and related content, including navigating from one movie's details to another.
 
 ### Phase 5 — Search and explore
 
@@ -420,7 +424,7 @@ This is the authoritative high-level progress record. Update it as work is verif
 | 1. Project foundation | Complete |
 | 2. TMDB integration | Complete |
 | 3. Home and movie discovery | Complete |
-| 4. Movie details | Not started |
+| 4. Movie details | Complete |
 | 5. Search and explore | Not started |
 | 6. Personal collections | Not started |
 | 7. People and recommendations | Not started |
@@ -428,10 +432,10 @@ This is the authoritative high-level progress record. Update it as work is verif
 | 9. Settings and product polish | Not started |
 | 10. Testing and production release | Not started |
 
-**Current phase:** Phase 4 — Movie details  
-**Previous phase:** Phase 3 — Home and movie discovery (complete)  
-**Completed milestone:** Phase 3 discovery categories, featured movie area, genre filtering, popular pagination, image fallbacks, shimmer loading, and loading/empty/error/retry handling are implemented on `feature/tmdb-integration`. The HomeViewModel unit-test suite and both Compose UI tests passed; the project build and on-device shimmer/theme checks were also previously verified.  
-**Next milestone:** Begin Phase 4 — Movie details, following the existing roadmap and acceptance criteria.
+**Current phase:** Phase 5 — Search and explore  
+**Previous phase:** Phase 4 — Movie details (complete)  
+**Completed milestone:** Phase 4 movie details are implemented on `feature/tmdb-integration`, including rich movie information, cast and crew, available videos, similar/recommended titles, and navigation between detail pages. Local verification passed for `:app:testDebugUnitTest`, `:app:connectedDebugAndroidTest`, and `:app:assembleDebug`; manual navigation checks confirmed opening details from Home and opening a related movie's own details page.  
+**Next milestone:** Begin Phase 5 — Search and explore, following the existing roadmap and acceptance criteria.
 
 Detailed checklists inside each phase must also be updated as tasks are completed. Never mark work complete based only on an intention or an unverified code change.
 
