@@ -179,6 +179,8 @@ class SearchViewModelTest {
                     totalResults = 1
                 )
             )
+        override suspend fun getPersonProfile(personId: Int): Result<com.inventsolutions.cineverse.domain.model.PersonProfile> =
+            Result.failure(UnsupportedOperationException("Person profiles are not used by this test fake"))
     }
 }
 
