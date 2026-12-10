@@ -63,7 +63,7 @@ fun ExploreScreen(
             FilterDropdown(
                 label = "Year",
                 selected = state.selectedYear?.toString() ?: "Any",
-                options = listOf("Any") + (currentYear downTo 1970).map(Int::toString),
+                options = listOf("Any") + (currentYear downTo 1970).map { it.toString() },
                 onSelected = { viewModel.selectYear(it.toIntOrNull()) }
             )
         }
