@@ -3,6 +3,9 @@ package com.inventsolutions.cineverse.feature.home.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inventsolutions.cineverse.domain.model.MovieGenre
+import com.inventsolutions.cineverse.domain.repository.FavoriteRepository
+import com.inventsolutions.cineverse.domain.usecase.GetPersonalizedRecommendationsUseCase
+import kotlinx.coroutines.flow.collectLatest
 import com.inventsolutions.cineverse.domain.usecase.GetHomeDiscoveryUseCase
 import com.inventsolutions.cineverse.domain.usecase.GetMoviesByGenreUseCase
 import com.inventsolutions.cineverse.domain.usecase.GetPopularMoviesUseCase
@@ -19,16 +22,20 @@ import kotlinx.coroutines.launch
 class HomeViewModel @Inject constructor(
     private val getHomeDiscovery: GetHomeDiscoveryUseCase,
     private val getPopularMovies: GetPopularMoviesUseCase,
-    private val getMoviesByGenre: GetMoviesByGenreUseCase
+    private val getMoviesByGenre: GetMoviesByGenreUseCase,
+    private val favoriteRepository: FavoriteRepository,
+    private val getPersonalizedRecommendations: GetPersonalizedRecommendationsUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     private var genreJob: Job? = null
+    private var recommendationsJob: Job? = null
 
     init {
         refresh()
+        observePersonalizedRecommendations()
     }
 
     fun refresh() {
@@ -55,6 +62,40 @@ class HomeViewModel @Inject constructor(
                     errors = errors,
                     popularPage = 1,
                     canLoadMorePopular = data.popular.getOrNull()?.size == PAGE_SIZE
+                )
+            }
+        }
+    }
+
+    fun retryRecommendations() {
+        recommendationsJob?.cancel()
+        observePersonalizedRecommendations()
+    }
+
+    private fun observePersonalizedRecommendations() {
+        recommendationsJob?.cancel()
+        recommendationsJob = viewModelScope.launch {
+            favoriteRepository.observeCollectionEntries().collectLatest { entries ->
+                _uiState.update {
+                    it.copy(
+                        isLoadingRecommendations = true,
+                        hasPreferenceHistory = entries.any { entry ->
+                            entry.isFavorite || entry.isWatched || entry.isWatchlisted || entry.personalRating != null
+                        },
+                        recommendationError = null
+                    )
+                }
+                getPersonalizedRecommendations(entries).fold(
+                    onSuccess = { movies ->
+                        _uiState.update {
+                            it.copy(recommendations = movies, isLoadingRecommendations = false, recommendationError = null)
+                        }
+                    },
+                    onFailure = { error ->
+                        _uiState.update {
+                            it.copy(isLoadingRecommendations = false, recommendationError = error.toUserMessage())
+                        }
+                    }
                 )
             }
         }
