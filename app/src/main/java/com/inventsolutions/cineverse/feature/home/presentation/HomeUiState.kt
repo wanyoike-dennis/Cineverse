@@ -30,7 +30,7 @@ data class HomeUiState(
             ?: topRated.firstOrNull()
 
     val hasAnyContent: Boolean
-        get() = trending.isNotEmpty() || popular.isNotEmpty() ||
+        get() = recommendations.isNotEmpty() || trending.isNotEmpty() || popular.isNotEmpty() ||
             topRated.isNotEmpty() || nowPlaying.isNotEmpty() ||
             upcoming.isNotEmpty() || genres.isNotEmpty()
 }
