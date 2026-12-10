@@ -112,7 +112,7 @@ class OfflineFirstMovieRepositoryTest {
         override suspend fun getMovieGenres() = Result.success(emptyList<MovieGenre>())
         override suspend fun discoverMoviesByGenre(genreId: Int, page: Int) = Result.success(emptyList<Movie>())
         override suspend fun discoverMovies(filters: MovieDiscoveryFilters, page: Int) =
-            Result.success(PagedResult(emptyList(), page, page, 0))
+            Result.success(PagedResult<Movie>(emptyList(), page, page, 0))
         override suspend fun getMovieDetails(movieId: Int): Result<MovieDetails> =
             Result.failure(UnsupportedOperationException())
         override suspend fun searchMovies(query: String, page: Int): Result<PagedResult<Movie>> =
