@@ -1,6 +1,7 @@
 package com.inventsolutions.cineverse.data.worker
 
 import com.inventsolutions.cineverse.data.local.dao.CachedMovieCollectionDao
+import com.inventsolutions.cineverse.domain.model.Movie
 import com.inventsolutions.cineverse.domain.repository.MovieRepository
 import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
@@ -19,20 +20,20 @@ class RefreshCachedMovieFeedsUseCase @Inject constructor(
 
     suspend operator fun invoke(): Boolean {
         val feeds = listOf(
-            "trending:day:1" to { movieRepository.getTrendingMovies() },
-            "popular:1" to { movieRepository.getPopularMovies() },
-            "top-rated:1" to { movieRepository.getTopRatedMovies() },
-            "upcoming:1" to { movieRepository.getUpcomingMovies() },
-            "now-playing:1" to { movieRepository.getNowPlayingMovies() }
+            CachedFeed("trending:day:1") { movieRepository.getTrendingMovies() },
+            CachedFeed("popular:1") { movieRepository.getPopularMovies() },
+            CachedFeed("top-rated:1") { movieRepository.getTopRatedMovies() },
+            CachedFeed("upcoming:1") { movieRepository.getUpcomingMovies() },
+            CachedFeed("now-playing:1") { movieRepository.getNowPlayingMovies() }
         )
 
         var allSuccessful = true
 
-        for ((cacheKey, refresh) in feeds) {
-            if (cachedMovieCollectionDao.getCollection(cacheKey) == null) continue
+        for (feed in feeds) {
+            if (cachedMovieCollectionDao.getCollection(feed.cacheKey) == null) continue
 
             val result = try {
-                refresh()
+                feed.refresh()
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Exception) {
@@ -49,4 +50,9 @@ class RefreshCachedMovieFeedsUseCase @Inject constructor(
 
         return allSuccessful
     }
+
+    private data class CachedFeed(
+        val cacheKey: String,
+        val refresh: suspend () -> Result<List<Movie>>
+    )
 }
