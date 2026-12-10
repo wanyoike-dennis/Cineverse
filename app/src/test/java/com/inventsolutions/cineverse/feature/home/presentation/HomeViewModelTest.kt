@@ -262,6 +262,8 @@ class HomeViewModelTest {
         override suspend fun discoverMovies(filters: com.inventsolutions.cineverse.domain.model.MovieDiscoveryFilters, page: Int): Result<PagedResult<Movie>> = Result.success(PagedResult(emptyList(), page, 0, 0))
         override suspend fun searchMovies(query: String, page: Int): Result<PagedResult<Movie>> = Result.success(PagedResult(emptyList(), page, 0, 0))
         override suspend fun searchPeople(query: String, page: Int): Result<PagedResult<Person>> = Result.success(PagedResult(emptyList(), page, 0, 0))
+        override suspend fun getPersonProfile(personId: Int): Result<com.inventsolutions.cineverse.domain.model.PersonProfile> =
+            Result.failure(UnsupportedOperationException("Person profiles are not used by this test fake"))
     }
 
     private companion object {
