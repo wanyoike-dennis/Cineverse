@@ -22,7 +22,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.inventsolutions.cineverse.domain.model.Movie
-import com.inventsolutions.cineverse.domain.model.MovieDetails\nimport com.inventsolutions.cineverse.domain.model.MovieCollectionState
+import com.inventsolutions.cineverse.domain.model.MovieDetails
+import com.inventsolutions.cineverse.domain.model.MovieCollectionState
 
 @Composable
 fun MovieDetailsScreen(onBack: () -> Unit, onMovieClick: (Int) -> Unit, viewModel: MovieDetailsViewModel = hiltViewModel()) {
@@ -30,7 +31,16 @@ fun MovieDetailsScreen(onBack: () -> Unit, onMovieClick: (Int) -> Unit, viewMode
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         when {
             state.isLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-            state.details != null -> DetailsContent(\n                details = state.details!!,\n                collection = state.collection,\n                onBack = onBack,\n                onMovieClick = onMovieClick,\n                onFavoriteClick = viewModel::toggleFavorite,\n                onWatchlistClick = viewModel::toggleWatchlist,\n                onWatchedClick = viewModel::toggleWatched,\n                onRatingChange = viewModel::setPersonalRating\n            )
+            state.details != null -> DetailsContent(
+                details = state.details!!,
+                collection = state.collection,
+                onBack = onBack,
+                onMovieClick = onMovieClick,
+                onFavoriteClick = viewModel::toggleFavorite,
+                onWatchlistClick = viewModel::toggleWatchlist,
+                onWatchedClick = viewModel::toggleWatched,
+                onRatingChange = viewModel::setPersonalRating
+            )
             else -> Column(Modifier.align(Alignment.Center).padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text(state.error ?: "Movie details are unavailable.", color = MaterialTheme.colorScheme.onSurface)
                 Button(onClick = viewModel::retry) { Text("Try again") }
@@ -41,7 +51,16 @@ fun MovieDetailsScreen(onBack: () -> Unit, onMovieClick: (Int) -> Unit, viewMode
 }
 
 @Composable
-private fun DetailsContent(\n    details: MovieDetails,\n    collection: MovieCollectionState,\n    onBack: () -> Unit,\n    onMovieClick: (Int) -> Unit,\n    onFavoriteClick: () -> Unit,\n    onWatchlistClick: () -> Unit,\n    onWatchedClick: () -> Unit,\n    onRatingChange: (Int?) -> Unit\n) {
+private fun DetailsContent(
+    details: MovieDetails,
+    collection: MovieCollectionState,
+    onBack: () -> Unit,
+    onMovieClick: (Int) -> Unit,
+    onFavoriteClick: () -> Unit,
+    onWatchlistClick: () -> Unit,
+    onWatchedClick: () -> Unit,
+    onRatingChange: (Int?) -> Unit
+) {
     val movie = details.movie
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
         item {
