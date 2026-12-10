@@ -161,17 +161,19 @@ class OfflineFirstMovieRepositoryTest {
     }
 
     @Test(expected = CancellationException::class)
-    fun cancellationIsNeverConvertedIntoCachedSuccess() = runBlocking {
-        val remote = FakeMovieRepository().apply {
-            popularResult = Result.failure(CancellationException("Cancelled"))
+    fun cancellationIsNeverConvertedIntoCachedSuccess() {
+        runBlocking {
+            val remote = FakeMovieRepository().apply {
+                popularResult = Result.failure(CancellationException("Cancelled"))
+            }
+            val movies = FakeCachedMovieDao().apply {
+                records[7] = movie(7, "Cached movie").toEntity()
+            }
+            val collections = FakeCachedMovieCollectionDao().apply {
+                records["popular:1"] = collection("popular:1", listOf(7))
+            }
+            OfflineFirstMovieRepository(remote, movies, collections).getPopularMovies()
         }
-        val movies = FakeCachedMovieDao().apply {
-            records[7] = movie(7, "Cached movie").toEntity()
-        }
-        val collections = FakeCachedMovieCollectionDao().apply {
-            records["popular:1"] = collection("popular:1", listOf(7))
-        }
-        OfflineFirstMovieRepository(remote, movies, collections).getPopularMovies()
     }
 
     private class FakeCachedMovieDao : CachedMovieDao {
