@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.inventsolutions.cineverse.domain.model.Movie
 import com.inventsolutions.cineverse.domain.model.MovieDetails
 import com.inventsolutions.cineverse.domain.model.MovieCollectionState
+import com.inventsolutions.cineverse.domain.model.MovieCollectionEntry
 import com.inventsolutions.cineverse.domain.repository.FavoriteRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -78,6 +79,7 @@ class MovieDetailsViewModelTest {
         override fun getFavoriteMovies(): Flow<List<Movie>> = MutableStateFlow(emptyList())
         override fun getWatchlistMovies(): Flow<List<Movie>> = MutableStateFlow(emptyList())
         override fun getWatchedMovies(): Flow<List<Movie>> = MutableStateFlow(emptyList())
+        override fun observeCollectionEntries(): Flow<List<MovieCollectionEntry>> = MutableStateFlow(emptyList())
         override fun observeCollectionState(movieId: Int): Flow<MovieCollectionState> = state.asStateFlow()
         override suspend fun addToFavorites(movie: Movie) { state.value = state.value.copy(isFavorite = true) }
         override suspend fun removeFromFavorites(movieId: Int) { state.value = state.value.copy(isFavorite = false) }

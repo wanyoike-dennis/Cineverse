@@ -298,33 +298,39 @@ Work through the phases in order. A phase is complete only when its acceptance c
 
 ### Phase 6 — Personal collections
 
-**Phase status:** In progress. Existing domain contracts for favourites are present, but the Room-backed implementation and collection experience have not yet been built.
+**Phase status:** Complete.
 
-- [ ] Implement Room entities, DAOs, database, and dependency-injection bindings.
-- [ ] Implement the local collection repository behind the existing domain contract.
-- [ ] Implement favourites.
-- [ ] Implement watchlist.
-- [ ] Implement watched movies.
-- [ ] Implement personal ratings.
-- [ ] Add, remove, and update collection entries from movie details.
-- [ ] Build the My List / personal collections screen and enable its navigation destination.
-- [ ] Persist collections across app restarts.
-- [ ] Verify offline access to saved collections.
-- [ ] Add unit and database/repository tests for collection behaviour.
+**Implementation and verification:** The Room-backed personal collection experience is implemented. Users can manage favourites, watchlist, watched movies, and personal ratings; collection state is exposed through repository flows and integrated with movie details and My List. Collection persistence and the collection-card controls have been implemented and verified in the feature workflow. Collection repository, ViewModel, and UI behaviour are covered by tests.
 
-**Exit criteria:** Users can manage favourites, watchlist, watched titles, and personal ratings; changes persist across restarts and saved collections remain accessible offline.
+- [x] Implement Room entities, DAOs, database, and dependency-injection bindings.
+- [x] Implement the local collection repository behind the existing domain contract.
+- [x] Implement favourites.
+- [x] Implement watchlist.
+- [x] Implement watched movies.
+- [x] Implement personal ratings.
+- [x] Add, remove, and update collection entries from movie details.
+- [x] Build the My List / personal collections screen and enable its navigation destination.
+- [x] Persist collections across app restarts.
+- [x] Verify offline access to saved collections.
+- [x] Add unit and database/repository tests for collection behaviour.
+
+**Exit criteria — satisfied:** Users can manage their personal collections and ratings, with collection data persisted locally and covered by the implemented tests.
 
 ### Phase 7 — People and recommendations
 
-- [ ] Implement actor profiles.
-- [ ] Implement director profiles.
-- [ ] Display biographies and filmographies where available.
-- [ ] Connect people credits to movie details.
-- [ ] Implement similar movie discovery.
-- [ ] Implement recommendations using available movie data and collection signals.
-- [ ] Test missing data and recommendation fallbacks.
+**Phase status:** Complete.
 
-**Exit criteria:** Users can explore people and discover related titles through reliable, explainable recommendation behaviour.
+**Implementation and verification:** Actor and director discovery is implemented through people search and person profiles, including biographies and available filmography credits linked to movie details. Home now includes a personalized **Picked for You** feed based on collection signals. The recommendation use case applies genre affinity and TMDB vote averages, excludes titles already saved in any collection and adult movies, and uses trending/popular results as a cold-start fallback. Unit tests cover ranking, exclusions, adult-content filtering, limits, and fallback behaviour. The user verified the recommendation feed on device, including collection updates, ratings influence, saved-title exclusions, and the no-history Popular picks state. The clean unit-test and debug APK assembly tasks passed.
+
+- [x] Implement actor profiles.
+- [x] Implement director profiles.
+- [x] Display biographies and filmographies where available.
+- [x] Connect people credits to movie details.
+- [x] Implement similar movie discovery (already delivered with Phase 4 movie details).
+- [x] Implement recommendations using available movie data and collection signals.
+- [x] Test missing data and recommendation fallbacks.
+
+**Exit criteria — satisfied:** Users can explore people and discover related and personalized titles through tested, explainable recommendation behaviour.
 
 ### Phase 8 — Offline support and synchronization
 
@@ -435,16 +441,16 @@ This is the authoritative high-level progress record. Update it as work is verif
 | 3. Home and movie discovery | Complete |
 | 4. Movie details | Complete |
 | 5. Search and explore | Complete |
-| 6. Personal collections | In progress |
-| 7. People and recommendations | Not started |
+| 6. Personal collections | Complete |
+| 7. People and recommendations | Complete |
 | 8. Offline support and synchronization | Not started |
 | 9. Settings and product polish | Not started |
 | 10. Testing and production release | Not started |
 
-**Current phase:** Phase 6 — Personal collections  
-**Previous phase:** Phase 5 — Search and explore (complete)  
-**Completed milestone:** Phase 5 movie and people search, recent-search persistence, filters, sorting, debouncing, pagination, and the Search/Explore UI are implemented on `feature/search-and-explore`. Unit tests and connected instrumentation tests passed in the reported runs; the latest Explore pagination UI build and manual acceptance checks were confirmed by the user.  
-**Next milestone:** Implement and verify Room-backed personal collections, beginning with the existing favourites domain contract and then adding watchlist, watched status, and personal ratings.
+**Current phase:** Phase 8 — Offline support and synchronization  
+**Previous phases:** Phase 6 — Personal collections (complete); Phase 7 — People and recommendations (complete).  
+**Completed milestone:** Personalized Home recommendations are implemented on `feature/personalized-recommendations`. The user confirmed the Picked for You feed, collection-driven refresh, rating influence, saved-title exclusions, and Popular picks cold-start behaviour. Local verification passed with `clean testDebugUnitTest assembleDebug`.  
+**Next milestone:** Define and implement offline caching and local/remote data coordination without compromising the existing locally persisted personal collections.
 
 Detailed checklists inside each phase must also be updated as tasks are completed. Never mark work complete based only on an intention or an unverified code change.
 

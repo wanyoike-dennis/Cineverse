@@ -80,6 +80,20 @@ fun HomeScreen(
                     )
                 }
 
+                item {
+                    if (state.isLoadingRecommendations && state.recommendations.isEmpty()) {
+                        SectionLoading(title = if (state.hasPreferenceHistory) "Picked for You" else "Popular picks")
+                    } else {
+                        MovieSection(
+                            title = if (state.hasPreferenceHistory) "Picked for You" else "Popular picks",
+                            movies = state.recommendations,
+                            error = state.recommendationError,
+                            onRetry = viewModel::retryRecommendations,
+                            onMovieClick = onMovieClick
+                        )
+                    }
+                }
+
                 state.selectedGenre?.let { genre ->
                     item {
                         if (state.isLoadingGenre) {

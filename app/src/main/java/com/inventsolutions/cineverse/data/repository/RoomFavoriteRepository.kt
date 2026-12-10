@@ -5,6 +5,7 @@ import com.inventsolutions.cineverse.data.mapper.toDomain
 import com.inventsolutions.cineverse.data.mapper.toSavedEntity
 import com.inventsolutions.cineverse.domain.model.Movie
 import com.inventsolutions.cineverse.domain.model.MovieCollectionState
+import com.inventsolutions.cineverse.domain.model.MovieCollectionEntry
 import com.inventsolutions.cineverse.domain.repository.FavoriteRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -22,6 +23,19 @@ class RoomFavoriteRepository @Inject constructor(
 
     override fun getWatchedMovies(): Flow<List<Movie>> =
         savedMovieDao.observeWatched().map { movies -> movies.map { it.toDomain() } }
+
+    override fun observeCollectionEntries(): Flow<List<MovieCollectionEntry>> =
+        savedMovieDao.observeAllSavedMovies().map { entries ->
+            entries.map { entity ->
+                MovieCollectionEntry(
+                    movie = entity.toDomain(),
+                    isFavorite = entity.isFavorite,
+                    isWatchlisted = entity.isWatchlisted,
+                    isWatched = entity.isWatched,
+                    personalRating = entity.personalRating
+                )
+            }
+        }
 
     override fun observeCollectionState(movieId: Int): Flow<MovieCollectionState> =
         savedMovieDao.observeMovie(movieId).map { movie ->

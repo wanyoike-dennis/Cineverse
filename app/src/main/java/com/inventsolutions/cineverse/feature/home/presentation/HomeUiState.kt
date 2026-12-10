@@ -5,6 +5,9 @@ import com.inventsolutions.cineverse.domain.model.MovieGenre
 
 data class HomeUiState(
     val isLoading: Boolean = true,
+    val recommendations: List<Movie> = emptyList(),
+    val isLoadingRecommendations: Boolean = false,
+    val hasPreferenceHistory: Boolean = false,
     val hasLoaded: Boolean = false,
     val trending: List<Movie> = emptyList(),
     val popular: List<Movie> = emptyList(),
@@ -18,7 +21,8 @@ data class HomeUiState(
     val isLoadingMorePopular: Boolean = false,
     val selectedGenre: MovieGenre? = null,
     val genreMovies: List<Movie> = emptyList(),
-    val isLoadingGenre: Boolean = false
+    val isLoadingGenre: Boolean = false,
+    val recommendationError: String? = null
 ) {
     val featuredMovie: Movie?
         get() = trending.firstOrNull()
@@ -26,7 +30,7 @@ data class HomeUiState(
             ?: topRated.firstOrNull()
 
     val hasAnyContent: Boolean
-        get() = trending.isNotEmpty() || popular.isNotEmpty() ||
+        get() = recommendations.isNotEmpty() || trending.isNotEmpty() || popular.isNotEmpty() ||
             topRated.isNotEmpty() || nowPlaying.isNotEmpty() ||
             upcoming.isNotEmpty() || genres.isNotEmpty()
 }
