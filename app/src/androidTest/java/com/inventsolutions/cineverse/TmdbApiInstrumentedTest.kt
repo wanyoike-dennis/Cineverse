@@ -83,6 +83,27 @@ class TmdbApiInstrumentedTest {
         assertTrue(response.results.any { it.title.equals("The Matrix", ignoreCase = true) })
     }
 
+    @Test
+    fun peopleSearchEndpointReturnsPeople() = runBlocking {
+        val response = request { api().searchPeople(query = "Keanu Reeves") }
+        assertFalse("TMDB should return people for a known actor.", response.results.isEmpty())
+        assertTrue(response.results.any { it.name.contains("Keanu", ignoreCase = true) })
+    }
+
+    @Test
+    fun filteredDiscoveryEndpointAcceptsExploreFilters() = runBlocking {
+        val response = request {
+            api().discoverMovies(
+                genreId = 28,
+                releaseYear = 2024,
+                minimumRating = 6.0,
+                sortBy = "vote_average.desc"
+            )
+        }
+        assertTrue("TMDB should report the requested first page.", response.page == 1)
+        assertTrue("The filtered result should not exceed the TMDB result cap.", response.results.size <= 20)
+    }
+
     private fun api(): TmdbApiService {
         assumeTrue(
             "Configure TMDB_API_KEY in local.properties to run live API tests.",
