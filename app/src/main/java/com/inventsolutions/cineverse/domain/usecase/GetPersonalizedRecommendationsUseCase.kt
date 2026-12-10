@@ -4,6 +4,7 @@ import com.inventsolutions.cineverse.domain.model.Movie
 import com.inventsolutions.cineverse.domain.model.MovieCollectionEntry
 import com.inventsolutions.cineverse.domain.repository.MovieRepository
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 
@@ -17,7 +18,7 @@ class GetPersonalizedRecommendationsUseCase @Inject constructor(
     suspend operator fun invoke(
         collection: List<MovieCollectionEntry>,
         limit: Int = DEFAULT_LIMIT
-    ): Result<List<Movie>> = runCatching {
+    ): Result<List<Movie>> = try {
         require(limit > 0) { "Recommendation limit must be positive." }
 
         val excludedIds = collection.mapTo(mutableSetOf()) { it.movie.id }
@@ -56,6 +57,11 @@ class GetPersonalizedRecommendationsUseCase @Inject constructor(
             .take(limit)
             .map { it.first }
             .toList()
+            .let(Result.Companion::success)
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (exception: Exception) {
+        Result.failure(exception)
     }
 
     private suspend fun fallbackCandidates(): List<Movie> {
