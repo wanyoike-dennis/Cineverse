@@ -63,13 +63,16 @@ private fun DetailsContent(
     onRatingChange: (Int?) -> Unit
 ) {
     val movie = details.movie
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().statusBarsPadding(),
+        contentPadding = PaddingValues(bottom = 32.dp)
+    ) {
         item {
             Box(Modifier.fillMaxWidth().height(310.dp).background(MaterialTheme.colorScheme.surfaceVariant)) {
                 val path = movie.backdropPath ?: movie.posterPath
                 if (path != null) AsyncImage("https://image.tmdb.org/t/p/w1280$path", contentDescription = "Artwork for " + movie.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.58f)))
-                TextButton(onClick = onBack, modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 12.dp, top = 4.dp)) { Text("‹ Back", color = MaterialTheme.colorScheme.onSurface) }
+                TextButton(onClick = onBack, modifier = Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 4.dp)) { Text("‹ Back", color = MaterialTheme.colorScheme.onSurface) }
                 Column(Modifier.align(Alignment.BottomStart).padding(20.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text(movie.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface)
                     if (details.tagline.isNotBlank()) Text(details.tagline, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
