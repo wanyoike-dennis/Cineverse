@@ -1,10 +1,12 @@
 package com.inventsolutions.cineverse.feature.home
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.inventsolutions.cineverse.MainActivity
 import com.inventsolutions.cineverse.core.designsystem.theme.CineverseTheme
 import com.inventsolutions.cineverse.domain.model.Movie
 import com.inventsolutions.cineverse.domain.model.MovieGenre
@@ -20,11 +22,13 @@ import com.inventsolutions.cineverse.feature.home.presentation.HomeScreen
 import com.inventsolutions.cineverse.feature.home.presentation.HomeViewModel
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
 
+@RunWith(AndroidJUnit4::class)
 class HomeScreenTest {
 
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
     fun displaysHomeAndGenreSelectionResults() {
