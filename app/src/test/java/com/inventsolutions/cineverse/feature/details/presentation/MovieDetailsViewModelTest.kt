@@ -2,7 +2,12 @@ package com.inventsolutions.cineverse.feature.details.presentation
 
 import androidx.lifecycle.SavedStateHandle
 import com.inventsolutions.cineverse.domain.model.Movie
-import com.inventsolutions.cineverse.domain.model.MovieDetails\nimport com.inventsolutions.cineverse.domain.model.MovieCollectionState\nimport com.inventsolutions.cineverse.domain.repository.FavoriteRepository\nimport kotlinx.coroutines.flow.Flow\nimport kotlinx.coroutines.flow.MutableStateFlow\nimport kotlinx.coroutines.flow.asStateFlow
+import com.inventsolutions.cineverse.domain.model.MovieDetails
+import com.inventsolutions.cineverse.domain.model.MovieCollectionState
+import com.inventsolutions.cineverse.domain.repository.FavoriteRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import com.inventsolutions.cineverse.domain.model.MovieGenre
 import com.inventsolutions.cineverse.domain.model.MovieDiscoveryFilters
 import com.inventsolutions.cineverse.domain.model.PagedResult
@@ -64,7 +69,8 @@ class MovieDetailsViewModelTest {
 
     private fun createViewModel(repository: FakeMovieRepository) = MovieDetailsViewModel(
         savedStateHandle = SavedStateHandle(mapOf("movieId" to 42)),
-        getMovieDetails = GetMovieDetailsUseCase(repository),\n        favoriteRepository = FakeFavoriteRepository()
+        getMovieDetails = GetMovieDetailsUseCase(repository),
+        favoriteRepository = FakeFavoriteRepository()
     )
 
     private class FakeFavoriteRepository : FavoriteRepository {
