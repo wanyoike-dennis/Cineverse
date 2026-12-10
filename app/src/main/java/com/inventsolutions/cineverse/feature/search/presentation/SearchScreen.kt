@@ -62,6 +62,7 @@ private val SearchMuted = Color(0xFF9A9A9A)
 @Composable
 fun SearchScreen(
     onMovieClick: (Int) -> Unit,
+    onPersonClick: (Int) -> Unit,
     viewModel: SearchViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -169,7 +170,7 @@ fun SearchScreen(
                             )
                         }
                         items(state.peopleResults, key = { it.id }) { person ->
-                            PersonSearchResult(person)
+                            PersonSearchResult(person, onClick = { onPersonClick(person.id) })
                         }
                         if (state.isLoadingMore) item { LoadingMore() }
                         else if (state.hasNextPage) item {
@@ -480,11 +481,11 @@ private fun MovieSearchResult(movie: Movie, onClick: () -> Unit) {
 }
 
 @Composable
-private fun PersonSearchResult(person: Person) {
+private fun PersonSearchResult(person: Person, onClick: () -> Unit) {
     Surface(
         color = SearchSurface,
         shape = RoundedCornerShape(15.dp),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
     ) {
         Row(
             modifier = Modifier.padding(10.dp),
