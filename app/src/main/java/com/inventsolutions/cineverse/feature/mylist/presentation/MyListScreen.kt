@@ -14,8 +14,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -47,6 +47,7 @@ import com.inventsolutions.cineverse.domain.model.Movie
 @Composable
 fun MyListScreen(
     onMovieClick: (Int) -> Unit,
+    onExploreClick: () -> Unit,
     viewModel: MyListViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -79,8 +80,10 @@ fun MyListScreen(
                     Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Button(onClick = { viewModel.selectTab(MyListTab.WATCHLIST) }) {
-                        Text(if (state.selectedTab == MyListTab.WATCHLIST) "Explore movies" else "View watchlist")
+                    if (state.selectedTab == MyListTab.WATCHLIST) {
+                        Button(onClick = onExploreClick) { Text("Explore movies") }
+                    } else {
+                        Button(onClick = { viewModel.selectTab(MyListTab.WATCHLIST) }) { Text("View watchlist") }
                     }
                 }
             }
