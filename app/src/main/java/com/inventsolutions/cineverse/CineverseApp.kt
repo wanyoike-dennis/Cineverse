@@ -3,6 +3,8 @@ package com.inventsolutions.cineverse
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -14,7 +16,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.inventsolutions.cineverse.core.designsystem.components.CineverseBottomBar
+import com.inventsolutions.cineverse.core.designsystem.components.OfflineStatusBanner
 import com.inventsolutions.cineverse.core.navigation.AppDestination
+import com.inventsolutions.cineverse.feature.connectivity.ConnectivityViewModel
 import com.inventsolutions.cineverse.feature.details.presentation.MovieDetailsScreen
 import com.inventsolutions.cineverse.feature.explore.presentation.ExploreScreen
 import com.inventsolutions.cineverse.feature.home.presentation.HomeScreen
@@ -24,11 +28,18 @@ import com.inventsolutions.cineverse.feature.search.presentation.SearchScreen
 
 @Composable
 fun CineverseApp() {
+    val connectivityViewModel: ConnectivityViewModel = hiltViewModel()
+    val isOnline by connectivityViewModel.isOnline.collectAsStateWithLifecycle()
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
     Scaffold(
+        topBar = {
+            if (isOnline == false) {
+                OfflineStatusBanner()
+            }
+        },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (currentRoute != AppDestination.MovieDetails && currentRoute != AppDestination.PersonProfile) {
