@@ -1,6 +1,9 @@
 package com.inventsolutions.cineverse.feature.explore.presentation
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,19 +14,34 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.FilterAlt
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,12 +49,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.inventsolutions.cineverse.domain.model.MovieDiscoveryFilters
 import com.inventsolutions.cineverse.feature.home.presentation.components.MoviePosterCard
 import java.util.Calendar
+
+private val ExploreAccent = Color(0xFFF04B16)
+private val ExploreSurface = Color(0xFF151515)
+private val ExploreSurfaceRaised = Color(0xFF202020)
+private val ExploreMuted = Color(0xFF999999)
 
 @Composable
 fun ExploreScreen(
@@ -45,89 +72,237 @@ fun ExploreScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val currentYear = remember { Calendar.getInstance().get(Calendar.YEAR) }
+    val hasActiveFilters = state.selectedGenre != null ||
+        state.selectedYear != null ||
+        state.minimumRating != null ||
+        state.sortBy != MovieDiscoveryFilters.SORT_POPULARITY_DESC
 
     Column(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().padding(horizontal = 16.dp).padding(top = 18.dp)
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = 18.dp)
+            .padding(top = 18.dp)
     ) {
-        Text("Explore", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(12.dp))
-        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    "Explore",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Find films worth your time",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ExploreMuted
+                )
+            }
+            Surface(
+                color = ExploreSurface,
+                shape = CircleShape,
+                modifier = Modifier.size(44.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        Icons.Outlined.Movie,
+                        contentDescription = null,
+                        tint = ExploreAccent,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(20.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Outlined.Tune,
+                contentDescription = null,
+                tint = ExploreAccent,
+                modifier = Modifier.size(19.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                "Refine your discovery",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.weight(1f))
+            if (hasActiveFilters) {
+                TextButton(
+                    onClick = viewModel::clearFilters,
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                ) {
+                    Icon(
+                        Icons.Outlined.RestartAlt,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = ExploreAccent
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text("Reset", color = ExploreAccent)
+                }
+            }
+        }
+
+        Spacer(Modifier.height(9.dp))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             FilterDropdown(
                 label = "Genre",
-                selected = state.selectedGenre?.name ?: "All",
-                options = listOf("All") + state.genres.map { it.name },
+                selected = state.selectedGenre?.name ?: "All genres",
+                options = listOf("All genres") + state.genres.map { it.name },
                 onSelected = { selected ->
                     viewModel.selectGenre(state.genres.firstOrNull { it.name == selected })
                 }
             )
             FilterDropdown(
                 label = "Year",
-                selected = state.selectedYear?.toString() ?: "Any",
-                options = listOf("Any") + (currentYear downTo 1970).map { it.toString() },
+                selected = state.selectedYear?.toString() ?: "Any year",
+                options = listOf("Any year") + (currentYear downTo 1970).map { it.toString() },
                 onSelected = { viewModel.selectYear(it.toIntOrNull()) }
             )
-        }
-        Spacer(Modifier.height(8.dp))
-        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterDropdown(
                 label = "Rating",
-                selected = state.minimumRating?.let { "${it.toInt()}+" } ?: "Any",
-                options = listOf("Any", "5+", "6+", "7+", "8+"),
-                onSelected = { viewModel.selectMinimumRating(it.removeSuffix("+").toDoubleOrNull()) }
-            )
-            FilterDropdown(
-                label = "Sort",
-                selected = sortLabel(state.sortBy),
-                options = listOf("Popular", "Least popular", "Top rated", "Newest", "Oldest"),
-                onSelected = { selected -> viewModel.selectSort(sortValue(selected)) }
+                selected = state.minimumRating?.let { "${it.toInt()}+ stars" } ?: "Any rating",
+                options = listOf("Any rating", "5+ stars", "6+ stars", "7+ stars", "8+ stars"),
+                onSelected = {
+                    viewModel.selectMinimumRating(
+                        it.substringBefore(" ").removeSuffix("+").toDoubleOrNull()
+                    )
+                }
             )
         }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-            horizontalArrangement = Arrangement.End
-        ) {
-            androidx.compose.material3.TextButton(onClick = viewModel::clearFilters) { Text("Clear filters") }
-        }
+
+        Spacer(Modifier.height(8.dp))
+
+        FilterDropdown(
+            label = "Sort by",
+            selected = sortLabel(state.sortBy),
+            options = listOf("Popular", "Least popular", "Top rated", "Newest", "Oldest"),
+            onSelected = { viewModel.selectSort(sortValue(it)) },
+            leadingIcon = Icons.Outlined.FilterAlt,
+            modifier = Modifier.fillMaxWidth()
+        )
 
         if (state.genreError != null) {
-            Text(state.genreError.orEmpty(), color = MaterialTheme.colorScheme.error)
-            androidx.compose.material3.TextButton(onClick = viewModel::retryGenres) { Text("Retry genres") }
+            Spacer(Modifier.height(8.dp))
+            InlineNotice(
+                message = state.genreError.orEmpty(),
+                action = "Retry",
+                onAction = viewModel::retryGenres
+            )
         }
 
-        if (state.error != null && state.movies.isNotEmpty()) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(state.error.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                androidx.compose.material3.TextButton(onClick = viewModel::retryMovies) { Text("Retry") }
-            }
-        }
+        Spacer(Modifier.height(15.dp))
 
         when {
-            state.isLoading && state.movies.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            state.error != null && state.movies.isEmpty() -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text(state.error.orEmpty(), color = MaterialTheme.colorScheme.error)
-                Button(onClick = viewModel::retryMovies) { Text("Try again") }
-            }
-            state.movies.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No movies match these filters.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            else -> LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                items(state.movies, key = { it.id }) { movie ->
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                        MoviePosterCard(movie = movie, onClick = { onMovieClick(movie.id) })
+            state.isLoading && state.movies.isEmpty() -> ExploreLoading()
+
+            state.error != null && state.movies.isEmpty() -> ExploreError(
+                message = state.error.orEmpty(),
+                onRetry = viewModel::retryMovies
+            )
+
+            state.movies.isEmpty() -> ExploreEmpty()
+
+            else -> {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        Text(
+                            "Discover movies",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "${state.totalResults} titles to explore",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ExploreMuted
+                        )
+                    }
+                    if (state.isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            color = ExploreAccent,
+                            strokeWidth = 2.dp
+                        )
                     }
                 }
-                if (state.isLoadingMore) item { Box(Modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
-                else if (state.hasNextPage) item {
-                    Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
-                        OutlinedButton(onClick = viewModel::loadMore) { Text("Load more") }
+
+                if (state.error != null) {
+                    InlineNotice(
+                        message = state.error.orEmpty(),
+                        action = "Retry",
+                        onAction = viewModel::retryMovies
+                    )
+                    Spacer(Modifier.height(8.dp))
+                }
+
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 28.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    items(state.movies, key = { it.id }) { movie ->
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.TopCenter
+                        ) {
+                            MoviePosterCard(
+                                movie = movie,
+                                onClick = { onMovieClick(movie.id) }
+                            )
+                        }
+                    }
+                    if (state.isLoadingMore) {
+                        item {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(18.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(color = ExploreAccent)
+                            }
+                        }
+                    } else if (state.hasNextPage) {
+                        item {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                OutlinedButton(
+                                    onClick = viewModel::loadMore,
+                                    shape = RoundedCornerShape(13.dp)
+                                ) {
+                                    Text("Load more")
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -140,22 +315,173 @@ private fun FilterDropdown(
     label: String,
     selected: String,
     options: List<String>,
-    onSelected: (String) -> Unit
+    onSelected: (String) -> Unit,
+    leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(onClick = { expanded = true }) {
-            Text("$label: $selected")
+    val isFiltered = selected != "All genres" &&
+        selected != "Any year" &&
+        selected != "Any rating" &&
+        selected != "Popular"
+
+    Box(modifier = modifier) {
+        Surface(
+            color = if (isFiltered) ExploreAccent.copy(alpha = 0.14f) else ExploreSurface,
+            shape = RoundedCornerShape(13.dp),
+            modifier = Modifier
+                .clip(RoundedCornerShape(13.dp))
+                .clickable { expanded = true }
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (leadingIcon != null) {
+                    Icon(
+                        leadingIcon,
+                        contentDescription = null,
+                        tint = ExploreAccent,
+                        modifier = Modifier.size(17.dp)
+                    )
+                    Spacer(Modifier.width(7.dp))
+                }
+                Column {
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ExploreMuted
+                    )
+                    Text(
+                        selected,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (isFiltered) ExploreAccent else MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(Modifier.width(6.dp))
+                Icon(
+                    Icons.Outlined.ExpandMore,
+                    contentDescription = "Choose $label",
+                    tint = ExploreMuted,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
             options.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text(option) },
+                    text = {
+                        Text(
+                            option,
+                            fontWeight = if (option == selected) FontWeight.Bold else FontWeight.Normal
+                        )
+                    },
+                    trailingIcon = if (option == selected) {
+                        {
+                            Icon(
+                                Icons.Outlined.Check,
+                                contentDescription = "Selected",
+                                tint = ExploreAccent
+                            )
+                        }
+                    } else null,
                     onClick = {
                         expanded = false
                         onSelected(option)
                     }
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExploreLoading() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            CircularProgressIndicator(color = ExploreAccent)
+            Spacer(Modifier.height(12.dp))
+            Text("Finding films for you...", color = ExploreMuted)
+        }
+    }
+}
+
+@Composable
+private fun ExploreEmpty() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(horizontal = 28.dp)
+        ) {
+            Icon(
+                Icons.Outlined.Movie,
+                contentDescription = null,
+                tint = ExploreAccent,
+                modifier = Modifier.size(42.dp)
+            )
+            Spacer(Modifier.height(14.dp))
+            Text(
+                "No movies found",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Try adjusting your filters to discover more titles.",
+                color = ExploreMuted,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExploreError(message: String, onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(message, color = MaterialTheme.colorScheme.error)
+        Spacer(Modifier.height(12.dp))
+        Button(onClick = onRetry, shape = RoundedCornerShape(12.dp)) {
+            Text("Try again")
+        }
+    }
+}
+
+@Composable
+private fun InlineNotice(
+    message: String,
+    action: String,
+    onAction: () -> Unit
+) {
+    Surface(
+        color = ExploreSurface,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                message,
+                modifier = Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            TextButton(onClick = onAction) {
+                Text(action, color = ExploreAccent)
             }
         }
     }
