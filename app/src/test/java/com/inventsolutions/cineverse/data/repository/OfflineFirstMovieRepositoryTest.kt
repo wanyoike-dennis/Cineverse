@@ -169,8 +169,14 @@ class OfflineFirstMovieRepositoryTest {
             val movies = FakeCachedMovieDao().apply {
                 records[7] = movie(7, "Cached movie").toEntity()
             }
+            val staleAt = System.currentTimeMillis() -
+                MovieCacheFreshnessPolicies.CATALOGUE.freshForMillis - 1_000L
             val collections = FakeCachedMovieCollectionDao().apply {
-                records["popular:1"] = collection("popular:1", listOf(7))
+                records["popular:1"] = collection(
+                    "popular:1",
+                    listOf(7),
+                    cachedAt = staleAt
+                )
             }
             OfflineFirstMovieRepository(remote, movies, collections).getPopularMovies()
         }
