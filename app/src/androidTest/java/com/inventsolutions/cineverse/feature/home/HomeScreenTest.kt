@@ -9,6 +9,9 @@ import com.inventsolutions.cineverse.core.designsystem.theme.CineverseTheme
 import com.inventsolutions.cineverse.domain.model.Movie
 import com.inventsolutions.cineverse.domain.model.MovieGenre
 import com.inventsolutions.cineverse.domain.model.MovieDetails
+import com.inventsolutions.cineverse.domain.model.MovieDiscoveryFilters
+import com.inventsolutions.cineverse.domain.model.PagedResult
+import com.inventsolutions.cineverse.domain.model.Person
 import com.inventsolutions.cineverse.domain.repository.MovieRepository
 import com.inventsolutions.cineverse.domain.usecase.GetHomeDiscoveryUseCase
 import com.inventsolutions.cineverse.domain.usecase.GetMoviesByGenreUseCase
@@ -132,7 +135,9 @@ class HomeScreenTest {
                     recommendedMovies = emptyList()
                 )
             )
-        override suspend fun searchMovies(query: String, page: Int) = Result.success(feed())
+        override suspend fun discoverMovies(filters: MovieDiscoveryFilters, page: Int) = Result.success(PagedResult(feed(), page, 1, feed().size))
+        override suspend fun searchMovies(query: String, page: Int) = Result.success(PagedResult(feed(), page, 1, feed().size))
+        override suspend fun searchPeople(query: String, page: Int) = Result.success(PagedResult(emptyList<Person>(), page, 0, 0))
 
         private fun feed() = if (showEmptyFeed) emptyList() else listOf(sampleMovie)
     }
