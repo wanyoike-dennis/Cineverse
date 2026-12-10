@@ -99,13 +99,14 @@ fun SearchScreen(
                 onSelect = viewModel::selectRecentSearch,
                 onClear = viewModel::clearHistory
             )
-            state.isLoading && !state.hasSearched -> Box(
+            state.isLoading && state.movieResults.isEmpty() && state.peopleResults.isEmpty() -> Box(
                 Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator()
             }
-            state.error != null && !state.hasSearched -> SearchError(state.error.orEmpty(), viewModel::submitSearch)
+            state.error != null && state.movieResults.isEmpty() && state.peopleResults.isEmpty() ->
+                SearchError(state.error.orEmpty(), viewModel::submitSearch)
             state.selectedTab == SearchTab.MOVIES -> {
                 if (state.movieResults.isEmpty() && !state.isLoading) {
                     SearchEmptyState(if (state.hasSearched) "No movies found. Try another title." else "Start typing to search movies.")
