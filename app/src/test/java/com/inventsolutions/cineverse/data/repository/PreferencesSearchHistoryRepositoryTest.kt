@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -15,8 +16,10 @@ class PreferencesSearchHistoryRepositoryTest {
     @Test
     fun savesNewestFirstDeduplicatesAndLimitsHistory() = runBlocking {
         val file = File.createTempFile("cineverse-search", ".preferences_pb")
+        file.delete()
+        val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
         val dataStore = PreferenceDataStoreFactory.create(
-            scope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
+            scope = scope,
             produceFile = { file }
         )
         val repository = PreferencesSearchHistoryRepository(dataStore)
@@ -35,6 +38,7 @@ class PreferencesSearchHistoryRepositoryTest {
         repository.clearSearchHistory()
         assertEquals(emptyList<String>(), repository.getRecentSearches().first())
 
+        scope.cancel()
         file.delete()
     }
 }
