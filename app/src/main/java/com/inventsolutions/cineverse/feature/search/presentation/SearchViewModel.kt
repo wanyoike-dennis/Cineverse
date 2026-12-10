@@ -41,24 +41,23 @@ class SearchViewModel @Inject constructor(
     }
 
     fun onQueryChanged(query: String) {
-        _uiState.update { it.copy(query = query, error = null) }
+        _uiState.update {
+            it.copy(
+                query = query,
+                movieResults = emptyList(),
+                peopleResults = emptyList(),
+                hasSearched = false,
+                isLoading = query.isNotBlank(),
+                isLoadingMore = false,
+                error = null,
+                page = 1,
+                totalPages = 0,
+                totalResults = 0
+            )
+        }
         searchJob?.cancel()
 
-        if (query.isBlank()) {
-            _uiState.update {
-                it.copy(
-                    movieResults = emptyList(),
-                    peopleResults = emptyList(),
-                    hasSearched = false,
-                    isLoading = false,
-                    isLoadingMore = false,
-                    page = 1,
-                    totalPages = 0,
-                    totalResults = 0
-                )
-            }
-            return
-        }
+        if (query.isBlank()) return
 
         searchJob = viewModelScope.launch {
             delay(SEARCH_DEBOUNCE_MILLIS)
@@ -79,7 +78,20 @@ class SearchViewModel @Inject constructor(
 
     fun selectTab(tab: SearchTab) {
         if (_uiState.value.selectedTab == tab) return
-        _uiState.update { it.copy(selectedTab = tab, error = null) }
+        _uiState.update {
+            it.copy(
+                selectedTab = tab,
+                movieResults = emptyList(),
+                peopleResults = emptyList(),
+                isLoading = it.query.isNotBlank(),
+                isLoadingMore = false,
+                page = 1,
+                totalPages = 0,
+                totalResults = 0,
+                hasSearched = false,
+                error = null
+            )
+        }
         val query = _uiState.value.query.trim()
         if (query.isNotBlank()) {
             searchJob?.cancel()
