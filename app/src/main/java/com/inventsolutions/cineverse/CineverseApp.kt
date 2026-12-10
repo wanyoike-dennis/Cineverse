@@ -7,17 +7,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavType
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.inventsolutions.cineverse.core.designsystem.components.CineverseBottomBar
 import com.inventsolutions.cineverse.core.navigation.AppDestination
 import com.inventsolutions.cineverse.feature.details.presentation.MovieDetailsScreen
 import com.inventsolutions.cineverse.feature.explore.presentation.ExploreScreen
 import com.inventsolutions.cineverse.feature.home.presentation.HomeScreen
+import com.inventsolutions.cineverse.feature.mylist.presentation.MyListScreen
 import com.inventsolutions.cineverse.feature.search.presentation.SearchScreen
 
 @Composable
@@ -34,9 +35,7 @@ fun CineverseApp() {
                     currentRoute = currentRoute,
                     onDestinationClick = { route ->
                         navController.navigate(route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
-                            }
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                             launchSingleTop = true
                             restoreState = true
                         }
@@ -51,25 +50,16 @@ fun CineverseApp() {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(route = AppDestination.Home) {
-                HomeScreen(
-                    onMovieClick = { movieId ->
-                        navController.navigate(AppDestination.movieDetails(movieId))
-                    }
-                )
+                HomeScreen(onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) })
             }
             composable(route = AppDestination.Explore) {
-                ExploreScreen(
-                    onMovieClick = { movieId ->
-                        navController.navigate(AppDestination.movieDetails(movieId))
-                    }
-                )
+                ExploreScreen(onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) })
             }
             composable(route = AppDestination.Search) {
-                SearchScreen(
-                    onMovieClick = { movieId ->
-                        navController.navigate(AppDestination.movieDetails(movieId))
-                    }
-                )
+                SearchScreen(onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) })
+            }
+            composable(route = AppDestination.MyList) {
+                MyListScreen(onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) })
             }
             composable(
                 route = AppDestination.MovieDetails,
@@ -77,9 +67,7 @@ fun CineverseApp() {
             ) {
                 MovieDetailsScreen(
                     onBack = { navController.popBackStack() },
-                    onMovieClick = { movieId ->
-                        navController.navigate(AppDestination.movieDetails(movieId))
-                    }
+                    onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) }
                 )
             }
         }
