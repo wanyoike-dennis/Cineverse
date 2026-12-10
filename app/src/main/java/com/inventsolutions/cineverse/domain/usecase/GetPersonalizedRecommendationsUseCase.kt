@@ -43,7 +43,7 @@ class GetPersonalizedRecommendationsUseCase @Inject constructor(
             if (discovered.isEmpty()) fallbackCandidates() else discovered
         }
 
-        candidates.asSequence()
+        val recommendations = candidates.asSequence()
             .filterNot { it.id in excludedIds || it.isAdult }
             .distinctBy { it.id }
             .map { movie ->
@@ -57,7 +57,7 @@ class GetPersonalizedRecommendationsUseCase @Inject constructor(
             .take(limit)
             .map { it.first }
             .toList()
-            .let(Result.Companion::success)
+        Result.success(recommendations)
     } catch (cancellation: CancellationException) {
         throw cancellation
     } catch (exception: Exception) {
