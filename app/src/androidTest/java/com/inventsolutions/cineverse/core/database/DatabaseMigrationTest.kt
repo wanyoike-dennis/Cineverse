@@ -69,7 +69,28 @@ class DatabaseMigrationTest {
         migratedDb.close()
     }
 
+
+    @Test
+    fun migrate2To3_createsCachedMovieCollections() {
+        helper.createDatabase(TEST_DATABASE_V2, 2).close()
+
+        val migratedDb = helper.runMigrationsAndValidate(
+            TEST_DATABASE_V2,
+            3,
+            true,
+            DatabaseMigrations.MIGRATION_2_3
+        )
+
+        migratedDb.query(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'cached_movie_collections'"
+        ).use { cursor ->
+            assertTrue("cached_movie_collections table should be created", cursor.moveToFirst())
+        }
+        migratedDb.close()
+    }
+
     private companion object {
-        const val TEST_DATABASE = "cineverse-migration-test"
+        const val TEST_DATABASE = "cineverse-migration-test-v1-v2"
+        const val TEST_DATABASE_V2 = "cineverse-migration-test-v2-v3"
     }
 }
