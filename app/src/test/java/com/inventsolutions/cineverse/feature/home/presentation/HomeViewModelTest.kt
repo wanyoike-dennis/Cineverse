@@ -53,6 +53,8 @@ class HomeViewModelTest {
         assertEquals("Movie 1", state.nowPlaying.single().title)
         assertEquals("Movie 1", state.upcoming.single().title)
         assertEquals("Action", state.genres.single().name)
+        assertEquals("Movie 1", state.recommendations.single().title)
+        assertFalse(state.isLoadingRecommendations)
         assertTrue(state.errors.isEmpty())
     }
 
