@@ -59,7 +59,10 @@ fun CineverseApp() {
                 SearchScreen(onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) })
             }
             composable(route = AppDestination.MyList) {
-                MyListScreen(onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) })
+                MyListScreen(
+                    onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) },
+                    onExploreClick = { navController.navigate(AppDestination.Explore) }
+                )
             }
             composable(
                 route = AppDestination.MovieDetails,
