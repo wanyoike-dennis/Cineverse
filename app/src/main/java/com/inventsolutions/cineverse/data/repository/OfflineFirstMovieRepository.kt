@@ -21,8 +21,9 @@ import javax.inject.Named
 /**
  * Coordinates TMDB and Room for movie catalogue requests.
  *
- * Successful remote responses refresh the local catalogue. When a request fails,
- * only the matching cached request is returned; unrelated feeds are never mixed.
+ * Fresh matching cache entries are served immediately. Older entries are refreshed
+ * from TMDB, with a bounded stale-cache fallback if the request fails. Feed keys
+ * remain isolated so unrelated catalogue results are never mixed.
  */
 class OfflineFirstMovieRepository @Inject constructor(
     @Named("remote") private val remote: MovieRepository,
@@ -100,6 +101,12 @@ class OfflineFirstMovieRepository @Inject constructor(
         cacheKey: String,
         request: suspend () -> Result<List<Movie>>
     ): Result<List<Movie>> {
+        val policy = MovieCacheFreshnessPolicies.forCacheKey(cacheKey)
+        val cached = readCachedSnapshot(cacheKey)
+        if (cached != null && cached.ageMillis() <= policy.freshForMillis) {
+            return Result.success(cached.movies)
+        }
+
         val remoteResult = request()
         if (remoteResult.isSuccess) {
             val movies = remoteResult.getOrThrow()
@@ -109,13 +116,23 @@ class OfflineFirstMovieRepository @Inject constructor(
 
         val failure = remoteResult.exceptionOrNull() ?: IllegalStateException("Movie request failed")
         if (failure is CancellationException) throw failure
-        return readCachedMovies(cacheKey)?.let { Result.success(it) } ?: Result.failure(failure)
+        if (cached != null && cached.ageMillis() <= policy.maxStaleForMillis) {
+            return Result.success(cached.movies)
+        }
+        if (cached != null) cachedCollectionDao.deleteCollection(cacheKey)
+        return Result.failure(failure)
     }
 
     private suspend fun fetchPaged(
         cacheKey: String,
         request: suspend () -> Result<PagedResult<Movie>>
     ): Result<PagedResult<Movie>> {
+        val policy = MovieCacheFreshnessPolicies.forCacheKey(cacheKey)
+        val cached = readCachedSnapshot(cacheKey)
+        if (cached != null && cached.ageMillis() <= policy.freshForMillis) {
+            return Result.success(cached.toPagedResult())
+        }
+
         val remoteResult = request()
         if (remoteResult.isSuccess) {
             val page = remoteResult.getOrThrow()
@@ -131,17 +148,11 @@ class OfflineFirstMovieRepository @Inject constructor(
 
         val failure = remoteResult.exceptionOrNull() ?: IllegalStateException("Movie request failed")
         if (failure is CancellationException) throw failure
-        val cachedMovies = readCachedMovies(cacheKey) ?: return Result.failure(failure)
-        val cachedCollection = cachedCollectionDao.getCollection(cacheKey)
-            ?: return Result.failure(failure)
-        return Result.success(
-            PagedResult(
-                items = cachedMovies,
-                page = cachedCollection.page,
-                totalPages = cachedCollection.totalPages,
-                totalResults = cachedCollection.totalResults
-            )
-        )
+        if (cached != null && cached.ageMillis() <= policy.maxStaleForMillis) {
+            return Result.success(cached.toPagedResult())
+        }
+        if (cached != null) cachedCollectionDao.deleteCollection(cacheKey)
+        return Result.failure(failure)
     }
 
     private suspend fun persist(
@@ -152,8 +163,9 @@ class OfflineFirstMovieRepository @Inject constructor(
         totalResults: Int
     ) {
         try {
+            val cachedAt = System.currentTimeMillis()
             if (movies.isNotEmpty()) {
-                cachedMovieDao.upsertAll(movies.map { it.toCachedEntity(System.currentTimeMillis()) })
+                cachedMovieDao.upsertAll(movies.map { it.toCachedEntity(cachedAt) })
             }
             cachedCollectionDao.upsert(
                 CachedMovieCollectionEntity(
@@ -162,9 +174,16 @@ class OfflineFirstMovieRepository @Inject constructor(
                     page = page,
                     totalPages = totalPages,
                     totalResults = totalResults,
-                    cachedAt = System.currentTimeMillis()
+                    cachedAt = cachedAt
                 )
             )
+
+            // Prune only data older than the longest supported stale window.
+            // Movie rows are refreshed whenever a newer collection references them.
+            val retentionCutoff =
+                cachedAt - MovieCacheFreshnessPolicies.MAX_CACHE_RETENTION_MILLIS
+            cachedCollectionDao.deleteCollectionsBefore(retentionCutoff)
+            cachedMovieDao.deleteCachedBefore(retentionCutoff)
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (_: Exception) {
@@ -172,14 +191,30 @@ class OfflineFirstMovieRepository @Inject constructor(
         }
     }
 
-    private suspend fun readCachedMovies(cacheKey: String): List<Movie>? {
+    private suspend fun readCachedSnapshot(cacheKey: String): CachedMoviesSnapshot? {
         val collection = cachedCollectionDao.getCollection(cacheKey) ?: return null
-        if (collection.movieIds.isEmpty()) return emptyList()
+        if (collection.movieIds.isEmpty()) return CachedMoviesSnapshot(emptyList(), collection)
 
         val moviesById = cachedMovieDao.getMovies(collection.movieIds)
             .associateBy { it.movieId }
         if (collection.movieIds.distinct().any { it !in moviesById }) return null
 
-        return collection.movieIds.mapNotNull { moviesById[it]?.toDomain() }
+        val movies = collection.movieIds.mapNotNull { moviesById[it]?.toDomain() }
+        return CachedMoviesSnapshot(movies, collection)
+    }
+
+    private data class CachedMoviesSnapshot(
+        val movies: List<Movie>,
+        val collection: CachedMovieCollectionEntity
+    ) {
+        fun ageMillis(): Long =
+            (System.currentTimeMillis() - collection.cachedAt).coerceAtLeast(0L)
+
+        fun toPagedResult(): PagedResult<Movie> = PagedResult(
+            items = movies,
+            page = collection.page,
+            totalPages = collection.totalPages,
+            totalResults = collection.totalResults
+        )
     }
 }
