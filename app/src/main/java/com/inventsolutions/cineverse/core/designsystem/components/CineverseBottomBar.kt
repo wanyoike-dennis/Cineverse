@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -85,7 +84,7 @@ fun CineverseBottomBar(
                     onClick = { onDestinationClick(AppDestination.Search) }
                 )
 
-                Spacer(Modifier.width(64.dp).weight(1f))
+                Spacer(Modifier.weight(1f))
 
                 FutureNavigationItem(
                     label = "My List",
