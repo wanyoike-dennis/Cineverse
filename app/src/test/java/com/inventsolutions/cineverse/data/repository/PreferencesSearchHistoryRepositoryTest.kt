@@ -15,36 +15,40 @@ import java.io.File
 class PreferencesSearchHistoryRepositoryTest {
 
     @Test
-    fun savesNewestFirstDeduplicatesAndLimitsHistory() = runBlocking {
-        val file = File.createTempFile("cineverse-search", ".preferences_pb")
-        file.delete()
-        val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-        val dataStore = PreferenceDataStoreFactory.create(
-            scope = scope,
-            produceFile = { file }
-        )
-        val repository = PreferencesSearchHistoryRepository(dataStore)
+    fun savesNewestFirstDeduplicatesAndLimitsHistory() {
+        runBlocking {
+            val file = File.createTempFile("cineverse-search", ".preferences_pb")
+            file.delete()
+            val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+            val dataStore = PreferenceDataStoreFactory.create(
+                scope = scope,
+                produceFile = { file }
+            )
+            val repository = PreferencesSearchHistoryRepository(dataStore)
 
-        repository.saveSearch("Arrival")
-        repository.saveSearch("Dune")
-        repository.saveSearch("arrival")
+            try {
+                repository.saveSearch("Arrival")
+                repository.saveSearch("Dune")
+                repository.saveSearch("arrival")
 
-        val deduplicated = repository.getRecentSearches().first()
-        assertEquals("arrival", deduplicated.first())
-        assertEquals(2, deduplicated.size)
-        assertEquals(1, deduplicated.count { it.equals("arrival", ignoreCase = true) })
+                val deduplicated = repository.getRecentSearches().first()
+                assertEquals("arrival", deduplicated.first())
+                assertEquals(2, deduplicated.size)
+                assertEquals(1, deduplicated.count { it.equals("arrival", ignoreCase = true) })
 
-        (1..12).forEach { repository.saveSearch("Movie $it") }
-        val searches = repository.getRecentSearches().first()
+                (1..12).forEach { repository.saveSearch("Movie $it") }
+                val searches = repository.getRecentSearches().first()
 
-        assertEquals("Movie 12", searches.first())
-        assertEquals(10, searches.size)
-        assertTrue(searches.none { it.equals("arrival", ignoreCase = true) })
+                assertEquals("Movie 12", searches.first())
+                assertEquals(10, searches.size)
+                assertTrue(searches.none { it.equals("arrival", ignoreCase = true) })
 
-        repository.clearSearchHistory()
-        assertEquals(emptyList<String>(), repository.getRecentSearches().first())
-
-        scope.cancel()
-        file.delete()
+                repository.clearSearchHistory()
+                assertEquals(emptyList<String>(), repository.getRecentSearches().first())
+            } finally {
+                scope.cancel()
+                file.delete()
+            }
+        }
     }
 }
