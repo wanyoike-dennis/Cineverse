@@ -45,6 +45,30 @@ class RefreshCachedMovieFeedsUseCaseTest {
         assertTrue(repository.calls.isEmpty())
     }
 
+
+    @Test
+    fun retriesWhenRepositoryReturnsStaleFallbackWithoutRefreshingSnapshot() = runBlocking {
+        val repository = FakeMovieRepository()
+        val collections = FakeCachedMovieCollectionDao("popular:1")
+        val staleCachedAt = System.currentTimeMillis() -
+            com.inventsolutions.cineverse.data.repository.MovieCacheFreshnessPolicies.CATALOGUE.freshForMillis - 1_000L
+        collections.records["popular:1"] = CachedMovieCollectionEntity(
+            cacheKey = "popular:1",
+            movieIds = emptyList(),
+            page = 1,
+            totalPages = 1,
+            totalResults = 0,
+            cachedAt = staleCachedAt
+        )
+
+        // The offline-first repository can return stale cached content as success
+        // after its remote request fails. It does not update cachedAt in that case.
+        val result = RefreshCachedMovieFeedsUseCase(repository, collections)()
+
+        assertFalse(result)
+        assertEquals(listOf("popular"), repository.calls)
+    }
+
     @Test
     fun reportsFailureSoWorkManagerCanRetry() = runBlocking {
         val repository = FakeMovieRepository().apply {
@@ -62,7 +86,7 @@ class RefreshCachedMovieFeedsUseCaseTest {
     private class FakeCachedMovieCollectionDao(
         vararg keys: String
     ) : CachedMovieCollectionDao {
-        private val records = keys.associateWith { key ->
+        val records = keys.associateWith { key ->
             CachedMovieCollectionEntity(
                 cacheKey = key,
                 movieIds = emptyList(),
