@@ -14,6 +14,13 @@ import com.inventsolutions.cineverse.domain.model.MovieDetails
 import com.inventsolutions.cineverse.domain.model.MovieDiscoveryFilters
 import com.inventsolutions.cineverse.domain.model.PagedResult
 import com.inventsolutions.cineverse.domain.model.Person
+import com.inventsolutions.cineverse.domain.model.PersonProfile
+import com.inventsolutions.cineverse.domain.model.MovieCollectionEntry
+import com.inventsolutions.cineverse.domain.model.MovieCollectionState
+import com.inventsolutions.cineverse.domain.repository.FavoriteRepository
+import com.inventsolutions.cineverse.domain.usecase.GetPersonalizedRecommendationsUseCase
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import com.inventsolutions.cineverse.domain.repository.MovieRepository
 import com.inventsolutions.cineverse.domain.usecase.GetHomeDiscoveryUseCase
 import com.inventsolutions.cineverse.domain.usecase.GetMoviesByGenreUseCase
@@ -89,7 +96,9 @@ class HomeScreenTest {
     private fun FakeMovieRepository.createViewModel() = HomeViewModel(
         getHomeDiscovery = GetHomeDiscoveryUseCase(this),
         getPopularMovies = GetPopularMoviesUseCase(this),
-        getMoviesByGenre = GetMoviesByGenreUseCase(this)
+        getMoviesByGenre = GetMoviesByGenreUseCase(this),
+        favoriteRepository = FakeFavoriteRepository(),
+        getPersonalizedRecommendations = GetPersonalizedRecommendationsUseCase(this)
     )
 
     private class FakeMovieRepository : MovieRepository {
@@ -142,7 +151,39 @@ class HomeScreenTest {
         override suspend fun discoverMovies(filters: MovieDiscoveryFilters, page: Int) = Result.success(PagedResult(feed(), page, 1, feed().size))
         override suspend fun searchMovies(query: String, page: Int) = Result.success(PagedResult(feed(), page, 1, feed().size))
         override suspend fun searchPeople(query: String, page: Int) = Result.success(PagedResult(emptyList<Person>(), page, 0, 0))
+        override suspend fun getPersonProfile(personId: Int): Result<PersonProfile> =
+            Result.success(
+                PersonProfile(
+                    id = personId,
+                    name = "Test Person",
+                    biography = "",
+                    birthday = null,
+                    deathday = null,
+                    placeOfBirth = null,
+                    profilePath = null,
+                    knownForDepartment = "Acting",
+                    popularity = 0.0,
+                    actingCredits = emptyList(),
+                    directingCredits = emptyList()
+                )
+            )
 
         private fun feed() = if (showEmptyFeed) emptyList() else listOf(sampleMovie)
+    }
+    private class FakeFavoriteRepository : FavoriteRepository {
+        override fun getFavoriteMovies(): Flow<List<Movie>> = flowOf(emptyList())
+        override fun getWatchlistMovies(): Flow<List<Movie>> = flowOf(emptyList())
+        override fun getWatchedMovies(): Flow<List<Movie>> = flowOf(emptyList())
+        override fun observeCollectionEntries(): Flow<List<MovieCollectionEntry>> = flowOf(emptyList())
+        override fun observeCollectionState(movieId: Int): Flow<MovieCollectionState> =
+            flowOf(MovieCollectionState())
+        override suspend fun addToFavorites(movie: Movie) = Unit
+        override suspend fun removeFromFavorites(movieId: Int) = Unit
+        override suspend fun isFavorite(movieId: Int): Boolean = false
+        override suspend fun addToWatchlist(movie: Movie) = Unit
+        override suspend fun removeFromWatchlist(movieId: Int) = Unit
+        override suspend fun addToWatched(movie: Movie) = Unit
+        override suspend fun removeFromWatched(movieId: Int) = Unit
+        override suspend fun setPersonalRating(movie: Movie, rating: Int?) = Unit
     }
 }
