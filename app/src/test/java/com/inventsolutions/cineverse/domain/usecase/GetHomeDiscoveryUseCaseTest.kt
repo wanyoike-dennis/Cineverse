@@ -3,6 +3,9 @@ package com.inventsolutions.cineverse.domain.usecase
 import com.inventsolutions.cineverse.domain.model.Movie
 import com.inventsolutions.cineverse.domain.model.MovieDetails
 import com.inventsolutions.cineverse.domain.model.MovieGenre
+import com.inventsolutions.cineverse.domain.model.MovieDiscoveryFilters
+import com.inventsolutions.cineverse.domain.model.PagedResult
+import com.inventsolutions.cineverse.domain.model.Person
 import com.inventsolutions.cineverse.domain.repository.MovieRepository
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -74,6 +77,8 @@ class GetHomeDiscoveryUseCaseTest {
                 )
             )
 
-        override suspend fun searchMovies(query: String, page: Int) = Result.success(listOf(movie))
+        override suspend fun discoverMovies(filters: MovieDiscoveryFilters, page: Int) = Result.success(PagedResult(listOf(movie), page, 1, 1))
+        override suspend fun searchMovies(query: String, page: Int) = Result.success(PagedResult(listOf(movie), page, 1, 1))
+        override suspend fun searchPeople(query: String, page: Int) = Result.success(PagedResult(emptyList<Person>(), page, 0, 0))
     }
 }
