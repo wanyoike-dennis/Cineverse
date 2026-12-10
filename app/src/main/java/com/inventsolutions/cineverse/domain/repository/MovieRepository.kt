@@ -6,6 +6,7 @@ import com.inventsolutions.cineverse.domain.model.MovieDiscoveryFilters
 import com.inventsolutions.cineverse.domain.model.MovieGenre
 import com.inventsolutions.cineverse.domain.model.PagedResult
 import com.inventsolutions.cineverse.domain.model.Person
+import com.inventsolutions.cineverse.domain.model.PersonProfile
 
 interface MovieRepository {
     suspend fun getTrendingMovies(): Result<List<Movie>>
@@ -19,4 +20,5 @@ interface MovieRepository {
     suspend fun getMovieDetails(movieId: Int): Result<MovieDetails>
     suspend fun searchMovies(query: String, page: Int = 1): Result<PagedResult<Movie>>
     suspend fun searchPeople(query: String, page: Int = 1): Result<PagedResult<Person>>
+    suspend fun getPersonProfile(personId: Int): Result<PersonProfile>
 }
