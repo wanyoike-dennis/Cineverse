@@ -153,7 +153,7 @@ fun SearchScreen(
             }
         }
 
-        if (state.error != null && state.hasSearched) {
+        if (state.error != null && state.hasSearched && (state.movieResults.isNotEmpty() || state.peopleResults.isNotEmpty())) {
             Text(
                 text = state.error.orEmpty(),
                 color = MaterialTheme.colorScheme.error,
