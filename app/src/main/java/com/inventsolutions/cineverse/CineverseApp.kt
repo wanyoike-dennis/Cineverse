@@ -28,6 +28,8 @@ import com.inventsolutions.cineverse.feature.mylist.presentation.MyListScreen
 import com.inventsolutions.cineverse.feature.people.presentation.PersonProfileScreen
 import com.inventsolutions.cineverse.feature.search.presentation.SearchScreen
 import com.inventsolutions.cineverse.feature.settings.presentation.SettingsScreen
+import com.inventsolutions.cineverse.feature.settings.presentation.AboutScreen
+import com.inventsolutions.cineverse.feature.settings.presentation.PrivacyScreen
 
 @Composable
 fun CineverseApp(
@@ -88,8 +90,16 @@ fun CineverseApp(
             composable(route = AppDestination.Settings) {
                 SettingsScreen(
                     themeMode = themeMode,
-                    onThemeModeSelected = onThemeModeSelected
+                    onThemeModeSelected = onThemeModeSelected,
+                    onAboutClick = { navController.navigate(AppDestination.About) },
+                    onPrivacyClick = { navController.navigate(AppDestination.Privacy) }
                 )
+            }
+            composable(route = AppDestination.About) {
+                AboutScreen(onBack = { navController.popBackStack() })
+            }
+            composable(route = AppDestination.Privacy) {
+                PrivacyScreen(onBack = { navController.popBackStack() })
             }
             composable(
                 route = AppDestination.PersonProfile,
