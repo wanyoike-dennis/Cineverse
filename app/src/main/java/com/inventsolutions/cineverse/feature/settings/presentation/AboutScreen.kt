@@ -109,6 +109,11 @@ fun AboutScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Text(
+                    "TMDB data and images are subject to TMDB's terms. Commercial use may require a separate licence; check with TMDB before commercial release.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 TextButton(onClick = { uriHandler.openUri(TMDB_LOGO_GUIDELINES_URL) }) {
                     Text("TMDB logo and attribution guidelines")
                 }
