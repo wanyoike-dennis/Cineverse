@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -16,7 +17,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -36,9 +36,7 @@ class SettingsViewModelTest {
             advanceUntilIdle()
 
             assertEquals(0, viewModel.uiState.value.recentSearchCount)
-            assertTrue(history.getRecentSearches().let { flow ->
-                kotlinx.coroutines.flow.first(flow).isEmpty()
-            })
+            assertTrue(history.getRecentSearches().first().isEmpty())
         } finally {
             Dispatchers.resetMain()
         }
@@ -60,7 +58,7 @@ class SettingsViewModelTest {
                 "Cached movie data has been cleared.",
                 viewModel.uiState.value.cacheClearMessage
             )
-            assertNull(viewModel.uiState.value.takeIf { it.cacheClearIsError })
+            assertFalse(viewModel.uiState.value.cacheClearIsError)
         } finally {
             Dispatchers.resetMain()
         }
