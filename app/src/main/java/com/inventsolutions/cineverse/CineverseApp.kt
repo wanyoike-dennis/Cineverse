@@ -19,6 +19,7 @@ import androidx.navigation.navArgument
 import com.inventsolutions.cineverse.core.designsystem.components.CineverseBottomBar
 import com.inventsolutions.cineverse.core.designsystem.components.OfflineStatusBanner
 import com.inventsolutions.cineverse.core.navigation.AppDestination
+import com.inventsolutions.cineverse.core.preferences.ThemeMode
 import com.inventsolutions.cineverse.feature.connectivity.ConnectivityViewModel
 import com.inventsolutions.cineverse.feature.details.presentation.MovieDetailsScreen
 import com.inventsolutions.cineverse.feature.explore.presentation.ExploreScreen
@@ -26,9 +27,13 @@ import com.inventsolutions.cineverse.feature.home.presentation.HomeScreen
 import com.inventsolutions.cineverse.feature.mylist.presentation.MyListScreen
 import com.inventsolutions.cineverse.feature.people.presentation.PersonProfileScreen
 import com.inventsolutions.cineverse.feature.search.presentation.SearchScreen
+import com.inventsolutions.cineverse.feature.settings.presentation.SettingsScreen
 
 @Composable
-fun CineverseApp() {
+fun CineverseApp(
+    themeMode: ThemeMode,
+    onThemeModeSelected: (ThemeMode) -> Unit
+) {
     val connectivityViewModel: ConnectivityViewModel = hiltViewModel()
     val isOnline by connectivityViewModel.isOnline.collectAsStateWithLifecycle()
     val navController = rememberNavController()
@@ -78,6 +83,12 @@ fun CineverseApp() {
                 MyListScreen(
                     onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) },
                     onExploreClick = { navController.navigate(AppDestination.Explore) }
+                )
+            }
+            composable(route = AppDestination.Settings) {
+                SettingsScreen(
+                    themeMode = themeMode,
+                    onThemeModeSelected = onThemeModeSelected
                 )
             }
             composable(
