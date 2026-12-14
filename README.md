@@ -352,11 +352,34 @@ Verification completed: database migration and repository tests passed; cache fr
 
 ### Phase 9 — Settings and product polish
 
-- [ ] Implement settings.
-- [ ] Persist theme preferences.
-- [ ] Add search-history and cache controls.
-- [ ] Add About and privacy information.
-- [ ] Add required TMDB attribution.
+**Phase status:** In progress — Batch 9A complete; Batches 9B–9D remain.
+
+#### Batch 9A — Settings and theme preferences
+
+**Implementation and verification:** Implemented on `feature/settings-theme-preferences`. Settings is accessible from the bottom navigation. Theme selection supports System, Light, and Dark modes, persists through DataStore, and is applied at the app root. Missing or unrecognized stored values fall back to System. The Settings screen exposes the appearance choices.
+
+Verification completed: `clean testDebugUnitTest assembleDebug --no-daemon` passed. Manual device checks confirmed Settings navigation, immediate Light/Dark switching, System appearance following Android, persistence after closing and reopening the app, and readable screens/dialogs across themes.
+
+- [x] Add the Settings destination and screen.
+- [x] Enable Settings bottom navigation.
+- [x] Implement System, Light, and Dark theme modes.
+- [x] Persist the selected theme preference.
+- [x] Apply theme preference at the app root.
+- [x] Verify theme switching and persistence on device.
+- [x] Run clean unit tests and debug assembly.
+
+#### Remaining Phase 9 batches
+
+**Batch 9B — Search history and cache management**
+- [ ] Add controls to clear recent searches.
+- [ ] Add controls to manage cached movie data without deleting favourites, watchlists, watched movies, or personal ratings.
+
+**Batch 9C — About, privacy, and attribution**
+- [ ] Add About Cineverse information.
+- [ ] Add privacy information.
+- [ ] Add required TMDB attribution and notices.
+
+**Batch 9D — Final product polish**
 - [ ] Polish animations and transitions.
 - [ ] Review accessibility and responsive layouts.
 - [ ] Review all loading, empty, error, and offline states.
@@ -456,7 +479,8 @@ This is the authoritative high-level progress record. Update it as work is verif
 **Current phase:** Phase 9 — Settings and product polish  
 **Previous phases:** Phases 1–8 complete, including offline caching, connectivity awareness, background refresh, and offline-to-online recovery.  
 **Completed milestone:** Phase 8 is verified on SM-A155F / Android 17. The final `clean testDebugUnitTest assembleDebug connectedDebugAndroidTest --no-daemon` run passed.  
-**Next milestone:** Begin Phase 9 by implementing settings and product polish: theme preferences, search-history and cache controls, About/privacy information, TMDB attribution, accessibility, and responsive layouts.
+**Completed milestone:** Phase 9 Batch 9A — Settings navigation and persistent System/Light/Dark theme preferences; clean unit tests, debug assembly, and manual device checks passed.
+**Next milestone:** Phase 9 Batch 9B — search-history and cache-management controls. Clearing catalogue cache must never delete personal collections.
 
 Detailed checklists inside each phase must also be updated as tasks are completed. Never mark work complete based only on an intention or an unverified code change.
 
