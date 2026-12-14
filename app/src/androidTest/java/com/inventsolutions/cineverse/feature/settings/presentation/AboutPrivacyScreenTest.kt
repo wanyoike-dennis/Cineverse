@@ -1,21 +1,28 @@
 package com.inventsolutions.cineverse.feature.settings.presentation
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.inventsolutions.cineverse.core.designsystem.theme.CineverseTheme
+import com.inventsolutions.cineverse.testing.ComposeTestActivity
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
 
+@RunWith(AndroidJUnit4::class)
 class AboutPrivacyScreenTest {
 
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createAndroidComposeRule<ComposeTestActivity>()
 
     @Test
     fun aboutScreenShowsRequiredTmdbAttributionNotice() {
         composeRule.setContent {
-            AboutScreen(onBack = {})
+            CineverseTheme {
+                AboutScreen(onBack = {})
+            }
         }
 
         composeRule.onNodeWithText(
@@ -26,7 +33,9 @@ class AboutPrivacyScreenTest {
     @Test
     fun privacyScreenExplainsLocalCollectionsAndTmdbRequests() {
         composeRule.setContent {
-            PrivacyScreen(onBack = {})
+            CineverseTheme {
+                PrivacyScreen(onBack = {})
+            }
         }
 
         composeRule.onNodeWithText("No Cineverse account required").assertIsDisplayed()
