@@ -352,7 +352,7 @@ Verification completed: database migration and repository tests passed; cache fr
 
 ### Phase 9 — Settings and product polish
 
-**Phase status:** In progress — Batch 9A complete; Batches 9B–9D remain.
+**Phase status:** In progress — Batches 9A and 9B complete; Batches 9C–9D remain.
 
 #### Batch 9A — Settings and theme preferences
 
@@ -368,11 +368,19 @@ Verification completed: `clean testDebugUnitTest assembleDebug --no-daemon` pass
 - [x] Verify theme switching and persistence on device.
 - [x] Run clean unit tests and debug assembly.
 
-#### Remaining Phase 9 batches
+#### Batch 9B — Search history and cache management
 
-**Batch 9B — Search history and cache management**
-- [ ] Add controls to clear recent searches.
-- [ ] Add controls to manage cached movie data without deleting favourites, watchlists, watched movies, or personal ratings.
+**Implementation and verification:** Implemented on `feature/settings-data-management`. Settings now displays the recent-search count and provides a confirmed clear-history action. It also provides a confirmed cache-clearing action with progress and success/error feedback. Cache clearing removes cached catalogue movie records and feed snapshots in a Room transaction while preserving the separate saved-movie collection and all personal collection fields.
+
+Verification completed: `clean testDebugUnitTest assembleDebug connectedDebugAndroidTest --no-daemon` passed. Unit tests cover search-history count/clearing and cache-clear UI state. The Room instrumentation test verifies cached catalogue records and feed snapshots are removed while saved movies and their personal fields remain. Manual device checks confirmed search history is visible and can be cleared, cache clearing succeeds, favourites and watchlist remain intact, and previously marked watched state/personal ratings remain intact.
+
+- [x] Add controls to clear recent searches.
+- [x] Add controls to manage cached movie data without deleting favourites, watchlists, watched movies, or personal ratings.
+- [x] Verify search-history clearing and cache clearing on device.
+- [x] Verify personal collections and ratings survive cache clearing.
+- [x] Run unit tests, debug assembly, and connected instrumentation tests.
+
+#### Remaining Phase 9 batches
 
 **Batch 9C — About, privacy, and attribution**
 - [ ] Add About Cineverse information.
@@ -480,7 +488,8 @@ This is the authoritative high-level progress record. Update it as work is verif
 **Previous phases:** Phases 1–8 complete, including offline caching, connectivity awareness, background refresh, and offline-to-online recovery.  
 **Completed milestone:** Phase 8 is verified on SM-A155F / Android 17. The final `clean testDebugUnitTest assembleDebug connectedDebugAndroidTest --no-daemon` run passed.  
 **Completed milestone:** Phase 9 Batch 9A — Settings navigation and persistent System/Light/Dark theme preferences; clean unit tests, debug assembly, and manual device checks passed.
-**Next milestone:** Phase 9 Batch 9B — search-history and cache-management controls. Clearing catalogue cache must never delete personal collections.
+**Completed milestone:** Phase 9 Batch 9B — search-history clearing and catalogue-cache management; automated verification and manual device checks passed. Favourites, watchlist, watched state, and personal ratings were preserved.
+**Next milestone:** Phase 9 Batch 9C — About Cineverse, privacy information, and required TMDB attribution.
 
 Detailed checklists inside each phase must also be updated as tasks are completed. Never mark work complete based only on an intention or an unverified code change.
 
