@@ -334,15 +334,21 @@ Work through the phases in order. A phase is complete only when its acceptance c
 
 ### Phase 8 — Offline support and synchronization
 
-- [ ] Define local cache policies.
-- [ ] Implement local/remote data coordination.
-- [ ] Cache appropriate movie details and discovery results.
-- [ ] Implement cache expiration and refresh.
-- [ ] Handle connectivity changes.
-- [ ] Add background refresh only where it provides real value.
-- [ ] Verify offline-to-online recovery.
+**Phase status:** Complete.
 
-**Exit criteria:** The app provides a predictable experience on poor or unavailable networks without losing user collections.
+**Implementation and verification:** Implemented on `feature/offline-database-foundation`. Room now stores cached movie records and ordered feed snapshots separately from the user's saved collections. The offline-first repository coordinates remote responses with matching cached Trending, Popular, Top-rated, Upcoming, Now-playing, genre-discovery, filtered-discovery, and movie-search feeds. Cache freshness policies distinguish Trending, catalogue/discovery, and search data; expired snapshots are not served as valid fallback data. A connectivity monitor drives the global offline status banner, and a unique six-hour WorkManager job refreshes only previously cached standard feeds when the network is connected and the battery is not low. Failed refreshes preserve existing cache data and are retried. Movie detail, genre-list, and people-profile requests remain remote-only; caching those individual responses is a possible future enhancement.
+
+Verification completed: database migration and repository tests passed; cache freshness, offline fallback, cancellation, connectivity, and background-refresh use cases are covered by unit tests. Manual device checks confirmed cached Trending and Popular lists remain visible offline, the offline banner appears and clears when connectivity returns, and the refresh worker completed successfully. Final verification on SM-A155F / Android 17 passed with `clean testDebugUnitTest assembleDebug connectedDebugAndroidTest --no-daemon`.
+
+- [x] Define local cache policies.
+- [x] Implement local/remote data coordination.
+- [x] Cache catalogue, discovery, and search result lists (movie-detail responses remain remote-only).
+- [x] Implement cache expiration and refresh.
+- [x] Handle connectivity changes.
+- [x] Add background refresh for previously cached feeds.
+- [x] Verify offline-to-online recovery.
+
+**Exit criteria — satisfied:** Previously loaded movie lists remain available within their stale-cache limits when offline; locally saved collections remain separate and persistent; connectivity recovery and background refresh are verified without deleting cached data on failure.
 
 ### Phase 9 — Settings and product polish
 
@@ -443,8 +449,8 @@ This is the authoritative high-level progress record. Update it as work is verif
 | 5. Search and explore | Complete |
 | 6. Personal collections | Complete |
 | 7. People and recommendations | Complete |
-| 8. Offline support and synchronization | Not started |
-| 9. Settings and product polish | Not started |
+| 8. Offline support and synchronization | Complete |
+| 9. Settings and product polish | In progress |
 | 10. Testing and production release | Not started |
 
 **Current phase:** Phase 8 — Offline support and synchronization  
