@@ -19,4 +19,7 @@ interface CachedMovieCollectionDao {
 
     @Query("DELETE FROM cached_movie_collections WHERE cachedAt < :cutoff")
     suspend fun deleteCollectionsBefore(cutoff: Long): Int
+
+    @Query("DELETE FROM cached_movie_collections")
+    suspend fun clearAllCollections()
 }
