@@ -453,10 +453,10 @@ This is the authoritative high-level progress record. Update it as work is verif
 | 9. Settings and product polish | In progress |
 | 10. Testing and production release | Not started |
 
-**Current phase:** Phase 8 — Offline support and synchronization  
-**Previous phases:** Phase 6 — Personal collections (complete); Phase 7 — People and recommendations (complete).  
-**Completed milestone:** Personalized Home recommendations are implemented on `feature/personalized-recommendations`. The user confirmed the Picked for You feed, collection-driven refresh, rating influence, saved-title exclusions, and Popular picks cold-start behaviour. Local verification passed with `clean testDebugUnitTest assembleDebug`.  
-**Next milestone:** Define and implement offline caching and local/remote data coordination without compromising the existing locally persisted personal collections.
+**Current phase:** Phase 9 — Settings and product polish  
+**Previous phases:** Phases 1–8 complete, including offline caching, connectivity awareness, background refresh, and offline-to-online recovery.  
+**Completed milestone:** Phase 8 is verified on SM-A155F / Android 17. The final `clean testDebugUnitTest assembleDebug connectedDebugAndroidTest --no-daemon` run passed.  
+**Next milestone:** Begin Phase 9 by implementing settings and product polish: theme preferences, search-history and cache controls, About/privacy information, TMDB attribution, accessibility, and responsive layouts.
 
 Detailed checklists inside each phase must also be updated as tasks are completed. Never mark work complete based only on an intention or an unverified code change.
 
