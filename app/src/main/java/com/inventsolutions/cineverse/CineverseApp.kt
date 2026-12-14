@@ -1,0 +1,103 @@
+package com.inventsolutions.cineverse
+
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.Scaffold
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.navigation.NavType
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.inventsolutions.cineverse.core.designsystem.components.CineverseBottomBar
+import com.inventsolutions.cineverse.core.designsystem.components.OfflineStatusBanner
+import com.inventsolutions.cineverse.core.navigation.AppDestination
+import com.inventsolutions.cineverse.feature.connectivity.ConnectivityViewModel
+import com.inventsolutions.cineverse.feature.details.presentation.MovieDetailsScreen
+import com.inventsolutions.cineverse.feature.explore.presentation.ExploreScreen
+import com.inventsolutions.cineverse.feature.home.presentation.HomeScreen
+import com.inventsolutions.cineverse.feature.mylist.presentation.MyListScreen
+import com.inventsolutions.cineverse.feature.people.presentation.PersonProfileScreen
+import com.inventsolutions.cineverse.feature.search.presentation.SearchScreen
+
+@Composable
+fun CineverseApp() {
+    val connectivityViewModel: ConnectivityViewModel = hiltViewModel()
+    val isOnline by connectivityViewModel.isOnline.collectAsStateWithLifecycle()
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+
+    Scaffold(
+        topBar = {
+            if (isOnline == false) {
+                OfflineStatusBanner(modifier = Modifier.statusBarsPadding())
+            }
+        },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            if (currentRoute != AppDestination.MovieDetails && currentRoute != AppDestination.PersonProfile) {
+                CineverseBottomBar(
+                    currentRoute = currentRoute,
+                    onDestinationClick = { route ->
+                        navController.navigate(route) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                )
+            }
+        }
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = AppDestination.Home,
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            composable(route = AppDestination.Home) {
+                HomeScreen(onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) })
+            }
+            composable(route = AppDestination.Explore) {
+                ExploreScreen(onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) })
+            }
+            composable(route = AppDestination.Search) {
+                SearchScreen(
+                    onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) },
+                    onPersonClick = { personId -> navController.navigate(AppDestination.personProfile(personId)) }
+                )
+            }
+            composable(route = AppDestination.MyList) {
+                MyListScreen(
+                    onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) },
+                    onExploreClick = { navController.navigate(AppDestination.Explore) }
+                )
+            }
+            composable(
+                route = AppDestination.PersonProfile,
+                arguments = listOf(navArgument("personId") { type = NavType.IntType })
+            ) {
+                PersonProfileScreen(
+                    onBack = { navController.popBackStack() },
+                    onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) }
+                )
+            }
+            composable(
+                route = AppDestination.MovieDetails,
+                arguments = listOf(navArgument("movieId") { type = NavType.IntType })
+            ) {
+                MovieDetailsScreen(
+                    onBack = { navController.popBackStack() },
+                    onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) }
+                )
+            }
+        }
+    }
+}

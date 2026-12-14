@@ -1,0 +1,13 @@
+package com.inventsolutions.cineverse.core.navigation
+
+object AppDestination {
+    const val Home = "home"
+    const val Explore = "explore"
+    const val Search = "search"
+    const val MyList = "my-list"
+    const val MovieDetails = "movie/{movieId}"
+    const val PersonProfile = "person/{personId}"
+
+    fun movieDetails(movieId: Int) = "movie/$movieId"
+    fun personProfile(personId: Int) = "person/$personId"
+}

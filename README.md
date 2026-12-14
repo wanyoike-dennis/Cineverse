@@ -29,6 +29,9 @@ Build a production-ready Android application that makes discovering movies enjoy
 |---|---|
 | Product | Cineverse |
 | Platform | Android |
+| Application ID / namespace | `com.inventsolutions.cineverse` |
+| Minimum Android version | Android 8.0 (API 26) |
+| Compile / target SDK | API 37 |
 | Language | Kotlin |
 | UI | Jetpack Compose |
 | Design system | Material 3 |
@@ -36,8 +39,6 @@ Build a production-ready Android application that makes discovering movies enjoy
 | Initial experience | Movie discovery and personal collections |
 | Streaming | Out of scope |
 | Future expansion | TV series, anime, and further entertainment discovery |
-
-The minimum supported Android version and final application identifiers will be decided during project setup and recorded here.
 
 ## 3. Technology stack
 
@@ -171,45 +172,32 @@ The final navigation model will be validated during UI design. Layouts must adap
 
 The application will use clear feature boundaries, separation of concerns, immutable UI state, repositories, and testable business logic. Avoid both a monolithic app module and unnecessary abstraction.
 
-Proposed logical structure (the exact Gradle module boundaries will be confirmed during Phase 1):
+The initial implementation uses one Android application Gradle module with package-level feature and layer boundaries. Separate Gradle modules will be introduced only when there is a demonstrated need. Current structure:
 
 ```text
-Cineverse/
-├── app/
+app/src/main/java/com/inventsolutions/cineverse/
 ├── core/
-│   ├── common/
-│   ├── designsystem/
-│   ├── navigation/
-│   ├── network/
-│   ├── database/
-│   ├── datastore/
-│   └── ui/
-├── data/
-│   ├── remote/
-│   ├── local/
-│   ├── repository/
-│   └── mapper/
+│   ├── designsystem/components/
+│   ├── designsystem/theme/
+│   └── navigation/
 ├── domain/
 │   ├── model/
 │   ├── repository/
 │   └── usecase/
 ├── feature/
-│   ├── home/
-│   ├── discovery/
-│   ├── search/
-│   ├── moviedetails/
-│   ├── people/
-│   ├── watchlist/
-│   ├── favourites/
-│   ├── profile/
-│   └── settings/
-└── README.md
+│   └── home/presentation/
+├── CineverseApp.kt
+├── CineverseApplication.kt
+└── MainActivity.kt
 ```
+
+The project currently uses one Android application Gradle module. Feature and layer boundaries are organized through packages; separate Gradle modules are deferred until justified by project scale.
 
 ### Architecture principles
 
 - Separation of presentation, domain, and data responsibilities.
 - Repository pattern and a clear source of truth.
+- Remote movie catalogue operations and local collection operations use separate repository contracts.
 - Unidirectional data flow where appropriate.
 - Immutable UI state and lifecycle-aware collection.
 - Dependency injection.
@@ -223,108 +211,144 @@ Work through the phases in order. A phase is complete only when its acceptance c
 
 ### Phase 1 — Project foundation
 
-- [ ] Inspect and document the initial repository state.
-- [ ] Create/open the Android Studio project.
-- [ ] Configure Kotlin and Jetpack Compose.
-- [ ] Decide minimum Android SDK and application ID.
-- [ ] Establish the agreed project/module structure.
-- [ ] Configure dependency management and build conventions.
-- [ ] Configure Hilt and application startup.
-- [ ] Establish navigation foundations.
-- [ ] Create the design system and theme.
-- [ ] Configure Git ignore rules and repository conventions.
-- [ ] Verify a clean debug build.
+- [x] Inspect and document the initial repository state.
+- [x] Create/open the Android Studio project.
+- [x] Configure Kotlin and Jetpack Compose.
+- [x] Decide minimum Android SDK and application ID.
+- [x] Establish the agreed package-level project structure.
+- [x] Configure dependency management and build conventions.
+- [x] Configure Hilt and application startup.
+- [x] Establish navigation foundations.
+- [x] Create the initial Cineverse dark design system and theme.
+- [x] Configure Git ignore rules and repository conventions.
+- [x] Verify a clean debug build and unit-test task.
+- [x] Install and launch the app on a physical device.
+- [x] Verify the latest architecture and theme changes with a successful build.
 
-**Exit criteria:** The app launches, the agreed architecture is in place, the base theme/navigation work, and the project builds successfully.
+**Exit criteria — satisfied:** The app launches on the device, the agreed package-level architecture is established, the Cineverse base theme and navigation foundations are in place, and the latest project passes the clean unit-test and debug assembly tasks.
 
 ### Phase 2 — TMDB integration
 
-- [ ] Create a TMDB developer account and obtain API credentials.
-- [ ] Review current TMDB API documentation and usage requirements.
-- [ ] Configure credentials without committing secrets.
-- [ ] Implement Retrofit/OkHttp configuration.
-- [ ] Define API service interfaces and DTOs.
-- [ ] Create domain models and mapping.
-- [ ] Implement repository contracts and data sources.
-- [ ] Handle loading, HTTP, parsing, and connectivity errors.
-- [ ] Add unit tests for mapping and repository behaviour.
+- [x] Create a TMDB developer account and obtain API credentials.
+- [x] Review current TMDB API documentation and usage requirements.
+- [x] Configure credentials without committing secrets (verified locally; `local.properties` remains uncommitted).
+- [x] Implement Retrofit/OkHttp configuration.
+- [x] Define API service interfaces and DTOs.
+- [x] Create domain models and mapping.
+- [x] Implement the remote movie repository and API data source.
+- [x] Handle request failures and preserve coroutine cancellation.
+- [x] Run and verify unit tests for mapping and repository behaviour.
+- [x] Add Android instrumented smoke tests for trending, popular, movie details, and movie search endpoints.
+- [x] Run the trending endpoint smoke test on a physical device or emulator.
+- [x] Run the expanded instrumented tests for popular, movie details, and movie search endpoints (5 instrumented tests passed on the Android device).
 
-**Exit criteria:** Required movie endpoints can be called reliably, responses are mapped into domain models, errors are handled, and credentials are not exposed in Git.
+**Exit criteria:** Satisfied — the required movie endpoints were exercised through the configured Android networking stack; mapping and repository behaviour are covered by passing unit tests; request failures and coroutine cancellation are handled; API credentials remain local and are not committed to Git.
+
+**Phase status:** Complete.
 
 ### Phase 3 — Home and movie discovery
 
-- [ ] Build the home screen.
-- [ ] Implement trending and popular sections.
-- [ ] Implement top-rated, upcoming, and now-playing sections.
-- [ ] Build the featured movie area.
-- [ ] Add genre discovery.
-- [ ] Add pagination/incremental loading where appropriate.
-- [ ] Add image loading, placeholders, and failure handling.
-- [ ] Test loading, empty, error, and retry states.
+**Phase status:** Complete.
 
-**Exit criteria:** Users can browse the agreed discovery categories using live data with reliable UI states.
+**Implementation and verification:** Implemented on `feature/tmdb-integration`. The Home screen presents live trending, popular, top-rated, now-playing, and upcoming discovery sections; a featured movie area; genre-based discovery; and incremental loading for popular movies. Poster/backdrop loading and fallback states, animated shimmer placeholders, empty-feed handling, section errors, and retry actions are implemented. Verification completed: the HomeViewModel unit-test suite passed, both Compose UI tests passed (genre interaction and empty-feed recovery), the project build had previously passed, and the shimmer effect and dark-theme text visibility were visually confirmed on device.
+
+- [x] Build the home screen.
+- [x] Implement trending and popular sections.
+- [x] Implement top-rated, upcoming, and now-playing sections.
+- [x] Build the featured movie area.
+- [x] Add genre discovery.
+- [x] Add pagination/incremental loading where appropriate.
+- [x] Add image loading, placeholders, and failure handling.
+- [x] Test loading, empty, error, and retry states.
+
+**Exit criteria — satisfied:** Users can browse the agreed discovery categories using live data with reliable loading, empty, error, and retry states.
 
 ### Phase 4 — Movie details
 
-- [ ] Build the movie details screen.
-- [ ] Display artwork and core movie information.
-- [ ] Implement cast and crew sections.
-- [ ] Implement available trailers and videos.
-- [ ] Add similar movies and recommendations.
-- [ ] Connect navigation between movie details.
-- [ ] Test missing or incomplete API fields.
+**Phase status:** Complete.
 
-**Exit criteria:** Users can open a movie and explore its available details and related content.
+**Implementation and verification:** Implemented on `feature/tmdb-integration`. Movie cards on Home open a rich details screen with artwork, core movie information, genres, production information, cast and crew, and available YouTube videos. Similar and recommended movies are displayed with navigation to their own details pages. The details flow includes loading, error, retry, and missing/incomplete appended-response handling. Local verification completed successfully: the full `:app:testDebugUnitTest` task passed, `:app:connectedDebugAndroidTest` passed, and `:app:assembleDebug` passed. Manual device checks confirmed that a movie opens from Home and that a similar/recommended movie opens its own details page.
+
+- [x] Build the movie details screen.
+- [x] Display artwork and core movie information.
+- [x] Implement cast and crew sections.
+- [x] Implement available trailers and videos.
+- [x] Add similar movies and recommendations.
+- [x] Connect navigation between movie details.
+- [x] Test missing or incomplete API fields.
+
+**Exit criteria — satisfied:** Users can open a movie and explore its available details and related content, including navigating from one movie's details to another.
 
 ### Phase 5 — Search and explore
 
-- [ ] Implement movie search.
-- [ ] Implement people search where supported.
-- [ ] Add genre filters.
-- [ ] Add release-year and rating filters where supported.
-- [ ] Add sorting options.
-- [ ] Persist and manage recent searches.
-- [ ] Handle debouncing, pagination, and empty results.
-- [ ] Test search and filter combinations.
+**Phase status:** Complete.
 
-**Exit criteria:** Users can find movies and people and refine results without unstable or confusing UI behaviour.
+**Implementation and verification:** Implemented on `feature/search-and-explore`. Movie and people search, recent-search persistence, debouncing, pagination, genre/year/rating filters, sorting, and result navigation are implemented. The Search and Explore screens received the agreed cinematic UI redesign. The dedicated Compose test host resolved the Home screen test-host issue; the connected instrumentation test run passed. The latest Explore pagination UI change built successfully, and manual acceptance confirmed the Load more action's placement and append behaviour.
+
+- [x] Implement movie search.
+- [x] Implement people search where supported.
+- [x] Add genre filters.
+- [x] Add release-year and rating filters where supported.
+- [x] Add sorting options.
+- [x] Persist and manage recent searches.
+- [x] Handle debouncing, pagination, and empty results.
+- [x] Test search and filter combinations.
+
+**Exit criteria — satisfied:** Users can search for movies and people, refine results, and load additional results with stable UI behaviour.
 
 ### Phase 6 — Personal collections
 
-- [ ] Implement Room entities and database access.
-- [ ] Implement favourites.
-- [ ] Implement watchlist.
-- [ ] Implement watched movies.
-- [ ] Implement personal ratings.
-- [ ] Add and remove collection entries.
-- [ ] Persist collections across app restarts.
-- [ ] Verify offline access to saved collections.
+**Phase status:** Complete.
 
-**Exit criteria:** Collection actions persist reliably and are available without a network connection.
+**Implementation and verification:** The Room-backed personal collection experience is implemented. Users can manage favourites, watchlist, watched movies, and personal ratings; collection state is exposed through repository flows and integrated with movie details and My List. Collection persistence and the collection-card controls have been implemented and verified in the feature workflow. Collection repository, ViewModel, and UI behaviour are covered by tests.
+
+- [x] Implement Room entities, DAOs, database, and dependency-injection bindings.
+- [x] Implement the local collection repository behind the existing domain contract.
+- [x] Implement favourites.
+- [x] Implement watchlist.
+- [x] Implement watched movies.
+- [x] Implement personal ratings.
+- [x] Add, remove, and update collection entries from movie details.
+- [x] Build the My List / personal collections screen and enable its navigation destination.
+- [x] Persist collections across app restarts.
+- [x] Verify offline access to saved collections.
+- [x] Add unit and database/repository tests for collection behaviour.
+
+**Exit criteria — satisfied:** Users can manage their personal collections and ratings, with collection data persisted locally and covered by the implemented tests.
 
 ### Phase 7 — People and recommendations
 
-- [ ] Implement actor profiles.
-- [ ] Implement director profiles.
-- [ ] Display biographies and filmographies where available.
-- [ ] Connect people credits to movie details.
-- [ ] Implement similar movie discovery.
-- [ ] Implement recommendations using available movie data and collection signals.
-- [ ] Test missing data and recommendation fallbacks.
+**Phase status:** Complete.
 
-**Exit criteria:** Users can explore people and discover related titles through reliable, explainable recommendation behaviour.
+**Implementation and verification:** Actor and director discovery is implemented through people search and person profiles, including biographies and available filmography credits linked to movie details. Home now includes a personalized **Picked for You** feed based on collection signals. The recommendation use case applies genre affinity and TMDB vote averages, excludes titles already saved in any collection and adult movies, and uses trending/popular results as a cold-start fallback. Unit tests cover ranking, exclusions, adult-content filtering, limits, and fallback behaviour. The user verified the recommendation feed on device, including collection updates, ratings influence, saved-title exclusions, and the no-history Popular picks state. The clean unit-test and debug APK assembly tasks passed.
+
+- [x] Implement actor profiles.
+- [x] Implement director profiles.
+- [x] Display biographies and filmographies where available.
+- [x] Connect people credits to movie details.
+- [x] Implement similar movie discovery (already delivered with Phase 4 movie details).
+- [x] Implement recommendations using available movie data and collection signals.
+- [x] Test missing data and recommendation fallbacks.
+
+**Exit criteria — satisfied:** Users can explore people and discover related and personalized titles through tested, explainable recommendation behaviour.
 
 ### Phase 8 — Offline support and synchronization
 
-- [ ] Define local cache policies.
-- [ ] Implement local/remote data coordination.
-- [ ] Cache appropriate movie details and discovery results.
-- [ ] Implement cache expiration and refresh.
-- [ ] Handle connectivity changes.
-- [ ] Add background refresh only where it provides real value.
-- [ ] Verify offline-to-online recovery.
+**Phase status:** Complete.
 
-**Exit criteria:** The app provides a predictable experience on poor or unavailable networks without losing user collections.
+**Implementation and verification:** Implemented on `feature/offline-database-foundation`. Room now stores cached movie records and ordered feed snapshots separately from the user's saved collections. The offline-first repository coordinates remote responses with matching cached Trending, Popular, Top-rated, Upcoming, Now-playing, genre-discovery, filtered-discovery, and movie-search feeds. Cache freshness policies distinguish Trending, catalogue/discovery, and search data; expired snapshots are not served as valid fallback data. A connectivity monitor drives the global offline status banner, and a unique six-hour WorkManager job refreshes only previously cached standard feeds when the network is connected and the battery is not low. Failed refreshes preserve existing cache data and are retried. Movie detail, genre-list, and people-profile requests remain remote-only; caching those individual responses is a possible future enhancement.
+
+Verification completed: database migration and repository tests passed; cache freshness, offline fallback, cancellation, connectivity, and background-refresh use cases are covered by unit tests. Manual device checks confirmed cached Trending and Popular lists remain visible offline, the offline banner appears and clears when connectivity returns, and the refresh worker completed successfully. Final verification on SM-A155F / Android 17 passed with `clean testDebugUnitTest assembleDebug connectedDebugAndroidTest --no-daemon`.
+
+- [x] Define local cache policies.
+- [x] Implement local/remote data coordination.
+- [x] Cache catalogue, discovery, and search result lists (movie-detail responses remain remote-only).
+- [x] Implement cache expiration and refresh.
+- [x] Handle connectivity changes.
+- [x] Add background refresh for previously cached feeds.
+- [x] Verify offline-to-online recovery.
+
+**Exit criteria — satisfied:** Previously loaded movie lists remain available within their stale-cache limits when offline; locally saved collections remain separate and persistent; connectivity recovery and background refresh are verified without deleting cached data on failure.
 
 ### Phase 9 — Settings and product polish
 
@@ -418,20 +442,21 @@ This is the authoritative high-level progress record. Update it as work is verif
 
 | Phase | Status |
 |---|---|
-| 1. Project foundation | Not started |
-| 2. TMDB integration | Not started |
-| 3. Home and movie discovery | Not started |
-| 4. Movie details | Not started |
-| 5. Search and explore | Not started |
-| 6. Personal collections | Not started |
-| 7. People and recommendations | Not started |
-| 8. Offline support and synchronization | Not started |
-| 9. Settings and product polish | Not started |
+| 1. Project foundation | Complete |
+| 2. TMDB integration | Complete |
+| 3. Home and movie discovery | Complete |
+| 4. Movie details | Complete |
+| 5. Search and explore | Complete |
+| 6. Personal collections | Complete |
+| 7. People and recommendations | Complete |
+| 8. Offline support and synchronization | Complete |
+| 9. Settings and product polish | In progress |
 | 10. Testing and production release | Not started |
 
-**Current phase:** Phase 1 — Project foundation  
-**Current milestone:** Repository setup and project specification  
-**Next milestone:** Inspect the repository and establish the Android project structure.
+**Current phase:** Phase 9 — Settings and product polish  
+**Previous phases:** Phases 1–8 complete, including offline caching, connectivity awareness, background refresh, and offline-to-online recovery.  
+**Completed milestone:** Phase 8 is verified on SM-A155F / Android 17. The final `clean testDebugUnitTest assembleDebug connectedDebugAndroidTest --no-daemon` run passed.  
+**Next milestone:** Begin Phase 9 by implementing settings and product polish: theme preferences, search-history and cache controls, About/privacy information, TMDB attribution, accessibility, and responsive layouts.
 
 Detailed checklists inside each phase must also be updated as tasks are completed. Never mark work complete based only on an intention or an unverified code change.
 
@@ -456,10 +481,12 @@ These ideas must not delay the initial movie-discovery release. Revisit them aft
 - **Name:** Cineverse
 - **Category:** Movie discovery and entertainment information
 - **Platform:** Android
+- **Application ID:** `com.inventsolutions.cineverse`
+- **Minimum SDK:** API 26 (Android 8.0)
 - **Language:** Kotlin
 - **UI:** Jetpack Compose
 - **Primary data provider:** TMDB
-- **Approach:** Modular, testable, maintainable, production-oriented
+- **Approach:** Package-level modular architecture within the app module
 - **Repository:** [wanyoike-dennis/Cineverse](https://github.com/wanyoike-dennis/Cineverse)
 
 ## Our commitment
