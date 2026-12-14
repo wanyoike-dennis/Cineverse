@@ -6,6 +6,8 @@ object AppDestination {
     const val Search = "search"
     const val MyList = "my-list"
     const val Settings = "settings"
+    const val About = "about"
+    const val Privacy = "privacy"
     const val MovieDetails = "movie/{movieId}"
     const val PersonProfile = "person/{personId}"
 
