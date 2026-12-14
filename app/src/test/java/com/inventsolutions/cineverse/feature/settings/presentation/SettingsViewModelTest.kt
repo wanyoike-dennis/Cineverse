@@ -70,7 +70,7 @@ class SettingsViewModelTest {
     ) = SettingsViewModel(
         getRecentSearches = GetRecentSearchesUseCase(history),
         clearRecentSearches = ClearRecentSearchesUseCase(history),
-        clearCachedMovieData = ClearCachedMovieDataUseCase(cache)
+        clearCachedMovieDataUseCase = ClearCachedMovieDataUseCase(cache)
     )
 
     private class FakeSearchHistoryRepository(initial: List<String> = emptyList()) :
