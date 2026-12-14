@@ -7,7 +7,9 @@ import com.inventsolutions.cineverse.data.local.dao.CachedMovieDao
 import com.inventsolutions.cineverse.data.local.dao.CachedMovieCollectionDao
 import com.inventsolutions.cineverse.data.local.dao.SavedMovieDao
 import com.inventsolutions.cineverse.data.repository.RoomFavoriteRepository
+import com.inventsolutions.cineverse.data.repository.RoomMovieCacheRepository
 import com.inventsolutions.cineverse.domain.repository.FavoriteRepository
+import com.inventsolutions.cineverse.domain.repository.MovieCacheRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -48,4 +50,10 @@ object DatabaseModule {
     fun provideFavoriteRepository(
         repository: RoomFavoriteRepository
     ): FavoriteRepository = repository
+
+    @Provides
+    @Singleton
+    fun provideMovieCacheRepository(
+        repository: RoomMovieCacheRepository
+    ): MovieCacheRepository = repository
 }
