@@ -50,7 +50,12 @@ fun CineverseApp(
         },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            if (currentRoute != AppDestination.MovieDetails && currentRoute != AppDestination.PersonProfile) {
+            if (
+                currentRoute != AppDestination.MovieDetails &&
+                currentRoute != AppDestination.PersonProfile &&
+                currentRoute != AppDestination.About &&
+                currentRoute != AppDestination.Privacy
+            ) {
                 CineverseBottomBar(
                     currentRoute = currentRoute,
                     onDestinationClick = { route ->
