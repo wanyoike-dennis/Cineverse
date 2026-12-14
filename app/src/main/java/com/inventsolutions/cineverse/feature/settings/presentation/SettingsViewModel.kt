@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 class SettingsViewModel @Inject constructor(
     private val getRecentSearches: GetRecentSearchesUseCase,
     private val clearRecentSearches: ClearRecentSearchesUseCase,
-    private val clearCachedMovieData: ClearCachedMovieDataUseCase
+    private val clearCachedMovieDataUseCase: ClearCachedMovieDataUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -45,7 +45,7 @@ class SettingsViewModel @Inject constructor(
                 it.copy(isClearingCache = true, cacheClearMessage = null, cacheClearIsError = false)
             }
             try {
-                clearCachedMovieData.invoke()
+                clearCachedMovieDataUseCase()
                 _uiState.update {
                     it.copy(
                         isClearingCache = false,
