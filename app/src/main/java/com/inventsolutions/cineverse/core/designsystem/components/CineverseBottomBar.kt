@@ -27,7 +27,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -65,7 +64,7 @@ fun CineverseBottomBar(
                 ActiveNavigationItem("Search", Icons.Outlined.Search, currentRoute == AppDestination.Search, Modifier.weight(1f)) { onDestinationClick(AppDestination.Search) }
                 Spacer(Modifier.weight(1f))
                 ActiveNavigationItem("My List", Icons.Outlined.BookmarkBorder, currentRoute == AppDestination.MyList, Modifier.weight(1f)) { onDestinationClick(AppDestination.MyList) }
-                FutureNavigationItem("Settings", Icons.Outlined.Settings, Modifier.weight(1f))
+                ActiveNavigationItem("Settings", Icons.Outlined.Settings, currentRoute == AppDestination.Settings, Modifier.weight(1f)) { onDestinationClick(AppDestination.Settings) }
             }
         }
         Surface(
@@ -97,19 +96,5 @@ private fun ActiveNavigationItem(
             Icon(icon, contentDescription = null, tint = if (selected) NavigationOrange else NavigationMuted, modifier = Modifier.size(23.dp))
         }
         Box(Modifier.padding(top = 1.dp).size(width = 12.dp, height = 3.dp).background(if (selected) NavigationOrange else Color.Transparent, CircleShape))
-    }
-}
-
-@Composable
-private fun FutureNavigationItem(label: String, icon: ImageVector, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.height(62.dp).alpha(0.38f).semantics { contentDescription = "$label coming soon" },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = NavigationMuted, modifier = Modifier.size(23.dp))
-        }
-        Box(Modifier.padding(top = 1.dp).size(width = 12.dp, height = 3.dp).background(Color.Transparent, CircleShape))
     }
 }
