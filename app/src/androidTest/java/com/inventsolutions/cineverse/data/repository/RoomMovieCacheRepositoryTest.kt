@@ -1,9 +1,8 @@
 package com.inventsolutions.cineverse.data.repository
 
 import androidx.room.Room
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import android.content.Context
+import androidx.test.platform.app.InstrumentationRegistry
 import com.inventsolutions.cineverse.data.local.CineverseDatabase
 import com.inventsolutions.cineverse.data.local.entity.CachedMovieCollectionEntity
 import com.inventsolutions.cineverse.data.local.entity.CachedMovieEntity
@@ -11,7 +10,7 @@ import com.inventsolutions.cineverse.data.local.entity.SavedMovieEntity
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -26,7 +25,7 @@ class RoomMovieCacheRepositoryTest {
     @Before
     fun createDatabase() {
         database = Room.inMemoryDatabaseBuilder(
-            ApplicationProvider.getApplicationContext<Context>(),
+            InstrumentationRegistry.getInstrumentation().targetContext,
             CineverseDatabase::class.java
         ).allowMainThreadQueries().build()
     }
@@ -100,6 +99,6 @@ class RoomMovieCacheRepositoryTest {
         assertTrue(savedMovie?.isWatchlisted == true)
         assertTrue(savedMovie?.isWatched == true)
         assertEquals(5, savedMovie?.personalRating)
-        assertFalse(savedMovie == null)
+        assertNotNull(savedMovie)
     }
 }
