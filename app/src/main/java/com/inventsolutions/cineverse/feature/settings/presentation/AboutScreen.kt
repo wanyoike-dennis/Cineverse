@@ -21,13 +21,12 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.inventsolutions.cineverse.BuildConfig
 
 private const val TMDB_HOME_URL = "https://www.themoviedb.org/"
 private const val TMDB_LOGO_GUIDELINES_URL = "https://www.themoviedb.org/about/logos-attribution"
-private const val TMDB_LOGO_URL = "https://www.themoviedb.org/assets/2/v4/logos/v2/blue_square_2-d537fb228cf3ded904ef09b136fe3fec72548ebc1fea3fbbd1ad9e36364db38.svg"
+private const val TMDB_LOGO_URL = "https://www.themoviedb.org/assets/2/v4/logos/v2/blue_square_2-d537fb228cf3ded904ef09b136fe3fec72548ebc1fea3fbbd1ad9e36364db38.png"
 
 @Composable
 fun AboutScreen(
