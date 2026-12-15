@@ -300,9 +300,9 @@ private fun MovieExploreScreen(
                 ) {
                     items(state.movies, key = { it.id }) { movie ->
                         Box(
-                            modifier = Modifier.animateItem(fadeInSpec = tween(180), fadeOutSpec = tween(120)),
-                            
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .animateItem(fadeInSpec = tween(180), fadeOutSpec = tween(120)),
                             contentAlignment = Alignment.TopCenter
                         ) {
                             ExploreMovieCard(movie = movie, onClick = { onMovieClick(movie.id) })
