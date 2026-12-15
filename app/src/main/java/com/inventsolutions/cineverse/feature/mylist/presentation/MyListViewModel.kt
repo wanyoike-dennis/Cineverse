@@ -3,6 +3,7 @@ package com.inventsolutions.cineverse.feature.mylist.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inventsolutions.cineverse.domain.repository.FavoriteRepository
+import com.inventsolutions.cineverse.domain.repository.TvShowCollectionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,7 +14,8 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class MyListViewModel @Inject constructor(
-    private val favoriteRepository: FavoriteRepository
+    private val favoriteRepository: FavoriteRepository,
+    private val tvShowCollectionRepository: TvShowCollectionRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(MyListUiState())
     val uiState: StateFlow<MyListUiState> = _uiState.asStateFlow()
@@ -34,6 +36,25 @@ class MyListViewModel @Inject constructor(
                 _uiState.update { it.copy(watched = movies) }
             }
         }
+        viewModelScope.launch {
+            tvShowCollectionRepository.observeWatchlistShows().collect { shows ->
+                _uiState.update { it.copy(tvWatchlist = shows) }
+            }
+        }
+        viewModelScope.launch {
+            tvShowCollectionRepository.observeFavoriteShows().collect { shows ->
+                _uiState.update { it.copy(tvFavorites = shows) }
+            }
+        }
+        viewModelScope.launch {
+            tvShowCollectionRepository.observeWatchedShows().collect { shows ->
+                _uiState.update { it.copy(tvWatched = shows) }
+            }
+        }
+    }
+
+    fun selectMedia(media: MyListMedia) {
+        _uiState.update { it.copy(selectedMedia = media) }
     }
 
     fun selectTab(tab: MyListTab) {
@@ -46,6 +67,16 @@ class MyListViewModel @Inject constructor(
                 MyListTab.WATCHLIST -> favoriteRepository.removeFromWatchlist(movieId)
                 MyListTab.FAVORITES -> favoriteRepository.removeFromFavorites(movieId)
                 MyListTab.WATCHED -> favoriteRepository.removeFromWatched(movieId)
+            }
+        }
+    }
+
+    fun removeTvShow(tvShowId: Int) {
+        viewModelScope.launch {
+            when (_uiState.value.selectedTab) {
+                MyListTab.WATCHLIST -> tvShowCollectionRepository.removeFromWatchlist(tvShowId)
+                MyListTab.FAVORITES -> tvShowCollectionRepository.removeFromFavorites(tvShowId)
+                MyListTab.WATCHED -> tvShowCollectionRepository.removeFromWatched(tvShowId)
             }
         }
     }
