@@ -1,10 +1,8 @@
 package com.inventsolutions.cineverse.data.repository
 
 import com.inventsolutions.cineverse.data.local.dao.CachedMovieCollectionDao
-import com.inventsolutions.cineverse.data.local.dao.CachedMovieDetailsDao
 import com.inventsolutions.cineverse.data.local.dao.CachedMovieDao
 import com.inventsolutions.cineverse.data.local.entity.CachedMovieCollectionEntity
-import com.inventsolutions.cineverse.data.local.entity.CachedMovieDetailsEntity
 import com.inventsolutions.cineverse.data.local.entity.toCachedEntity
 import com.inventsolutions.cineverse.data.local.entity.toDomain
 import com.inventsolutions.cineverse.domain.model.Movie
@@ -15,7 +13,6 @@ import com.inventsolutions.cineverse.domain.model.PagedResult
 import com.inventsolutions.cineverse.domain.model.Person
 import com.inventsolutions.cineverse.domain.model.PersonProfile
 import com.inventsolutions.cineverse.domain.repository.MovieRepository
-import com.google.gson.Gson
 import kotlinx.coroutines.CancellationException
 import java.util.Locale
 import javax.inject.Inject
@@ -31,8 +28,7 @@ import javax.inject.Named
 class OfflineFirstMovieRepository @Inject constructor(
     @Named("remote") private val remote: MovieRepository,
     private val cachedMovieDao: CachedMovieDao,
-    private val cachedCollectionDao: CachedMovieCollectionDao,
-    private val cachedMovieDetailsDao: CachedMovieDetailsDao
+    private val cachedCollectionDao: CachedMovieCollectionDao
 ) : MovieRepository {
 
     override suspend fun getTrendingMovies(): Result<List<Movie>> =
@@ -79,25 +75,8 @@ class OfflineFirstMovieRepository @Inject constructor(
         return fetchPaged(key) { remote.discoverMovies(filters, page) }
     }
 
-    override suspend fun getMovieDetails(movieId: Int): Result<MovieDetails> {
-        val cached = try {
-            cachedMovieDetailsDao.getDetails(movieId)?.let { Gson().fromJson(it.detailsJson, MovieDetails::class.java) }
-        } catch (cancellation: CancellationException) { throw cancellation }
-        catch (_: Exception) { null }
-
-        val result = remote.getMovieDetails(movieId)
-        if (result.isSuccess) {
-            val details = result.getOrThrow()
-            try {
-                cachedMovieDetailsDao.upsert(CachedMovieDetailsEntity(movieId, Gson().toJson(details), System.currentTimeMillis()))
-            } catch (cancellation: CancellationException) { throw cancellation }
-            catch (_: Exception) { /* Preserve successful remote response. */ }
-            return result
-        }
-        val failure = result.exceptionOrNull() ?: IllegalStateException("Movie details request failed")
-        if (failure is CancellationException) throw failure
-        return if (cached != null) Result.success(cached) else Result.failure(failure)
-    }
+    override suspend fun getMovieDetails(movieId: Int): Result<MovieDetails> =
+        remote.getMovieDetails(movieId)
 
     override suspend fun searchMovies(
         query: String,

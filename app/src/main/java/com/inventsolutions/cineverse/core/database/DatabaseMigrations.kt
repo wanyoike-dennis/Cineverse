@@ -113,12 +113,4 @@ object DatabaseMigrations {
             )
         }
     }
- val MIGRATION_5_6 = object : Migration(5, 6) {
-  override fun migrate(database: SupportSQLiteDatabase) {
-   database.execSQL("""CREATE TABLE IF NOT EXISTS cached_movie_details (
-    movieId INTEGER NOT NULL, detailsJson TEXT NOT NULL, cachedAt INTEGER NOT NULL,
-    PRIMARY KEY(movieId))""")
-  }
- }
 }
-

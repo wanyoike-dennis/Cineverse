@@ -153,7 +153,8 @@ class OfflineFirstMovieRepositoryTest {
         val repository = OfflineFirstMovieRepository(
             remote,
             FakeCachedMovieDao(),
-            FakeCachedMovieCollectionDao()
+            FakeCachedMovieCollectionDao(),
+            FakeCachedMovieDetailsDao()
         )
 
         val result = repository.getPopularMovies()
