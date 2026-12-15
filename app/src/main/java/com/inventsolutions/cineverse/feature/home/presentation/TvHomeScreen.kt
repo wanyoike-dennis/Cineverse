@@ -1,6 +1,7 @@
 package com.inventsolutions.cineverse.feature.home.presentation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,6 +43,7 @@ import com.inventsolutions.cineverse.domain.model.TvShow
 @Composable
 fun TvHomeScreen(
     onSwitchToMovies: () -> Unit,
+    onTvShowClick: (Int) -> Unit,
     viewModel: TvHomeViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -86,7 +88,7 @@ fun TvHomeScreen(
                     }
                 }
                 state.featuredShow?.let { show ->
-                    item { FeaturedTvShow(show) }
+                    item { FeaturedTvShow(show) { onTvShowClick(show.id) } }
                 }
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -113,7 +115,8 @@ fun TvHomeScreen(
                             title = "${genre.name} series",
                             shows = state.genreShows,
                             error = state.errors["genre_results"],
-                            onRetry = viewModel::retrySelectedGenre
+                            onRetry = viewModel::retrySelectedGenre,
+                            onTvShowClick = onTvShowClick
                         )
                     }
                 }
@@ -122,7 +125,8 @@ fun TvHomeScreen(
                         title = "Trending today",
                         shows = state.trending,
                         error = state.errors["trending"],
-                        onRetry = viewModel::refresh
+                        onRetry = viewModel::refresh,
+                        onTvShowClick = onTvShowClick
                     )
                 }
                 item {
@@ -147,13 +151,13 @@ fun TvHomeScreen(
                     )
                 }
                 item {
-                    TvShowSection("Top rated", state.topRated, state.errors["top_rated"], viewModel::refresh)
+                    TvShowSection("Top rated", state.topRated, state.errors["top_rated"], viewModel::refresh, onTvShowClick)
                 }
                 item {
-                    TvShowSection("Airing today", state.airingToday, state.errors["airing_today"], viewModel::refresh)
+                    TvShowSection("Airing today", state.airingToday, state.errors["airing_today"], viewModel::refresh, onTvShowClick)
                 }
                 item {
-                    TvShowSection("Currently on air", state.onTheAir, state.errors["on_the_air"], viewModel::refresh)
+                    TvShowSection("Currently on air", state.onTheAir, state.errors["on_the_air"], viewModel::refresh, onTvShowClick)
                 }
             }
         }
@@ -161,10 +165,10 @@ fun TvHomeScreen(
 }
 
 @Composable
-private fun FeaturedTvShow(show: TvShow) {
+private fun FeaturedTvShow(show: TvShow, onClick: () -> Unit) {
     Box(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
-            .height(230.dp).clip(RoundedCornerShape(22.dp))
+            .height(230.dp).clip(RoundedCornerShape(22.dp)).clickable(onClick = onClick)
             .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
         AsyncImage(
@@ -196,6 +200,7 @@ private fun TvShowSection(
     shows: List<TvShow>,
     error: String?,
     onRetry: () -> Unit,
+    onTvShowClick: (Int) -> Unit = {},
     footer: (@Composable () -> Unit)? = null
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
@@ -206,7 +211,7 @@ private fun TvShowSection(
                     contentPadding = PaddingValues(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(shows, key = { it.id }) { show -> TvPosterCard(show) }
+                    items(shows, key = { it.id }) { show -> TvPosterCard(show) { onTvShowClick(show.id) } }
                     if (footer != null) item { footer() }
                 }
                 if (error != null) TvInlineError(error, onRetry)
@@ -220,8 +225,8 @@ private fun TvShowSection(
 }
 
 @Composable
-private fun TvPosterCard(show: TvShow) {
-    Column(modifier = Modifier.width(138.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+private fun TvPosterCard(show: TvShow, onClick: () -> Unit) {
+    Column(modifier = Modifier.width(138.dp).clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         AsyncImage(
             model = show.posterPath?.let { "https://image.tmdb.org/t/p/w342$it" },
             contentDescription = "Poster for ${show.name}",
