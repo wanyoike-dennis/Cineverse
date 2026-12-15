@@ -116,18 +116,20 @@ class MyListViewModel @Inject constructor(
                     ?: 0).coerceAtLeast(0)
 
                 tvEpisodeTrackingRepository.observeWatchedEpisodeIds(tvShowId).collect { watchedIds ->
-                    if (totalEpisodes > 0) {
-                        val watchedCount = watchedIds.size.coerceAtMost(totalEpisodes)
-                        _uiState.update { state ->
-                            state.copy(
-                                tvShowProgress = state.tvShowProgress + (
-                                    tvShowId to TvShowProgress(
-                                        watchedEpisodes = watchedCount,
-                                        totalEpisodes = totalEpisodes
-                                    )
+                    val watchedCount = if (totalEpisodes > 0) {
+                        watchedIds.size.coerceAtMost(totalEpisodes)
+                    } else {
+                        watchedIds.size
+                    }
+                    _uiState.update { state ->
+                        state.copy(
+                            tvShowProgress = state.tvShowProgress + (
+                                tvShowId to TvShowProgress(
+                                    watchedEpisodes = watchedCount,
+                                    totalEpisodes = totalEpisodes
                                 )
                             )
-                        }
+                        )
                     }
                 }
             }
