@@ -97,6 +97,7 @@ fun MyListScreen(
                 }
             }
         }
+    }
 
     movieToRemove?.let { movie ->
         AlertDialog(
