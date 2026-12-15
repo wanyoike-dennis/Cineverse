@@ -206,7 +206,7 @@ class OfflineFirstMovieRepositoryTest {
         val expected = sampleMovieDetails()
         val cache = FakeCachedMovieDetailsDao().apply {
             records[expected.movie.id] = CachedMovieDetailsEntity(
-                expected.movie.id, com.google.gson.Gson().toJson(expected), 1L
+                expected.movie.id, com.google.gson.Gson().toJson(expected), System.currentTimeMillis()
             )
         }
         val remote = FakeMovieRepository().apply {
