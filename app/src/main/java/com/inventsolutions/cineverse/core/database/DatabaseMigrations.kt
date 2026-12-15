@@ -90,4 +90,27 @@ object DatabaseMigrations {
             )
         }
     }
+
+    /**
+     * Stores watched TV episodes independently from movie and show collection records.
+     */
+    val MIGRATION_4_5 = object : Migration(4, 5) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            database.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS watched_tv_episodes (
+                    tvShowId INTEGER NOT NULL,
+                    episodeId INTEGER NOT NULL,
+                    seasonNumber INTEGER NOT NULL,
+                    episodeNumber INTEGER NOT NULL,
+                    watchedAt INTEGER NOT NULL,
+                    PRIMARY KEY(tvShowId, episodeId)
+                )
+                """.trimIndent()
+            )
+            database.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_watched_tv_episodes_tvShowId ON watched_tv_episodes(tvShowId)"
+            )
+        }
+    }
 }
