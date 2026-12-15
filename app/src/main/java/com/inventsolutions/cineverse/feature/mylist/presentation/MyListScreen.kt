@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -23,6 +24,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
@@ -45,6 +47,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.inventsolutions.cineverse.domain.model.Movie
 import com.inventsolutions.cineverse.domain.model.TvShow
+import com.inventsolutions.cineverse.domain.model.TvShowProgress
+import kotlin.math.roundToInt
 
 @Composable
 fun MyListScreen(
@@ -93,7 +97,12 @@ fun MyListScreen(
                     MyListMovieCard(movie, onClick = { onMovieClick(movie.id) }, onRemove = { movieToRemove = movie })
                 }
                 items(state.visibleTvShows, key = { "tv-${it.id}" }) { show ->
-                    MyListTvShowCard(show, onClick = { onTvShowClick(show.id) }, onRemove = { tvShowToRemove = show })
+                    MyListTvShowCard(
+                        show = show,
+                        progress = state.tvShowProgress[show.id],
+                        onClick = { onTvShowClick(show.id) },
+                        onRemove = { tvShowToRemove = show }
+                    )
                 }
             }
         }
@@ -185,7 +194,7 @@ private fun MyListMovieCard(movie: Movie, onClick: () -> Unit, onRemove: () -> U
 }
 
 @Composable
-private fun MyListTvShowCard(show: TvShow, onClick: () -> Unit, onRemove: () -> Unit) {
+private fun MyListTvShowCard(show: TvShow, progress: TvShowProgress?, onClick: () -> Unit, onRemove: () -> Unit) {
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -207,6 +216,42 @@ private fun MyListTvShowCard(show: TvShow, onClick: () -> Unit, onRemove: () -> 
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (progress != null && progress.totalEpisodes > 0) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "WATCHING PROGRESS",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                "${progress.watchedEpisodes}/${progress.totalEpisodes}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        LinearProgressIndicator(
+                            progress = { progress.progressFraction },
+                            modifier = Modifier.fillMaxWidth().height(5.dp),
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.surface
+                        )
+                        Text(
+                            "${(progress.progressFraction * 100).roundToInt()}% watched",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
                 TextButton(onClick = onRemove, contentPadding = PaddingValues(0.dp)) {
                     Text("Remove", color = MaterialTheme.colorScheme.error)
                 }
