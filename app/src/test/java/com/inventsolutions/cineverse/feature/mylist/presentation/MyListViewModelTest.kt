@@ -23,7 +23,7 @@ import org.junit.Test
 class MyListViewModelTest {
 
     @Test
-    fun observesTvCollectionsAndRemovesShowFromSelectedCollection() = runTest {
+    fun observesTvCollectionsAndRemovesShowFromCollection() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
             val show = tvShow(42)
@@ -33,7 +33,6 @@ class MyListViewModelTest {
 
             assertEquals(listOf(show), viewModel.uiState.value.tvWatchlist)
 
-            viewModel.selectMedia(MyListMedia.TV_SHOWS)
             assertEquals(listOf(show), viewModel.uiState.value.visibleTvShows)
 
             viewModel.removeTvShow(show.id)
@@ -47,7 +46,7 @@ class MyListViewModelTest {
     }
 
     @Test
-    fun switchingCollectionTabShowsTheMatchingTvCollection() = runTest {
+    fun switchingCollectionTabShowsTheMatchingTvCollectionAlongsideMovieCollections() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
             val favorite = tvShow(7)
@@ -58,7 +57,6 @@ class MyListViewModelTest {
             )
             advanceUntilIdle()
 
-            viewModel.selectMedia(MyListMedia.TV_SHOWS)
             viewModel.selectTab(MyListTab.FAVORITES)
             assertEquals(listOf(favorite), viewModel.uiState.value.visibleTvShows)
 
