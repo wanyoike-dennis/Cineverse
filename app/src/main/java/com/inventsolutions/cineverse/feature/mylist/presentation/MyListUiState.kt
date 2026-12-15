@@ -3,17 +3,11 @@ package com.inventsolutions.cineverse.feature.mylist.presentation
 import com.inventsolutions.cineverse.domain.model.Movie
 import com.inventsolutions.cineverse.domain.model.TvShow
 
-enum class MyListMedia(val label: String) {
-    MOVIES("Movies"),
-    TV_SHOWS("TV Shows")
-}
-
 enum class MyListTab(val label: String) {
     WATCHLIST("Watchlist"), FAVORITES("Favorites"), WATCHED("Watched")
 }
 
 data class MyListUiState(
-    val selectedMedia: MyListMedia = MyListMedia.MOVIES,
     val selectedTab: MyListTab = MyListTab.WATCHLIST,
     val watchlist: List<Movie> = emptyList(),
     val favorites: List<Movie> = emptyList(),
