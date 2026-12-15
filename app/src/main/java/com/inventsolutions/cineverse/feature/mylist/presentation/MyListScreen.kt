@@ -24,6 +24,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -97,55 +98,6 @@ fun MyListScreen(
             }
         }
 
-        if (state.selectedMedia == MyListMedia.MOVIES) {
-            if (state.visibleMovies.isEmpty()) {
-                val (icon, title, message) = when (state.selectedTab) {
-                    MyListTab.WATCHLIST -> Triple(Icons.Outlined.BookmarkBorder, "Your watchlist is empty", "Save movies you want to watch later.")
-                    MyListTab.FAVORITES -> Triple(Icons.Outlined.FavoriteBorder, "No favorites yet", "Add movies you love to find them here.")
-                    MyListTab.WATCHED -> Triple(Icons.Filled.Visibility, "Nothing watched yet", "Mark a movie as watched and it will appear here.")
-                }
-                EmptyCollectionState(icon, title, message, state.selectedTab == MyListTab.WATCHLIST, onExploreClick) {
-                    viewModel.selectTab(MyListTab.WATCHLIST)
-                }
-            } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 156.dp),
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(18.dp)
-                ) {
-                    items(state.visibleMovies, key = { it.id }) { movie ->
-                        MyListMovieCard(movie, onClick = { onMovieClick(movie.id) }, onRemove = { movieToRemove = movie })
-                    }
-                }
-            }
-        } else {
-            if (state.visibleTvShows.isEmpty()) {
-                val (icon, title, message) = when (state.selectedTab) {
-                    MyListTab.WATCHLIST -> Triple(Icons.Outlined.BookmarkBorder, "Your TV watchlist is empty", "Save series you want to follow later.")
-                    MyListTab.FAVORITES -> Triple(Icons.Outlined.FavoriteBorder, "No favorite shows yet", "Add series you love to find them here.")
-                    MyListTab.WATCHED -> Triple(Icons.Filled.Visibility, "No completed shows yet", "Mark a series as watched and it will appear here.")
-                }
-                EmptyCollectionState(icon, title, message, state.selectedTab == MyListTab.WATCHLIST, onExploreClick) {
-                    viewModel.selectTab(MyListTab.WATCHLIST)
-                }
-            } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 156.dp),
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(18.dp)
-                ) {
-                    items(state.visibleTvShows, key = { it.id }) { show ->
-                        MyListTvShowCard(show, onClick = { onTvShowClick(show.id) }, onRemove = { tvShowToRemove = show })
-                    }
-                }
-            }
-        }
-    }
-
     movieToRemove?.let { movie ->
         AlertDialog(
             onDismissRequest = { movieToRemove = null },
@@ -216,6 +168,7 @@ private fun MyListMovieCard(movie: Movie, onClick: () -> Unit, onRemove: () -> U
                 modifier = Modifier.fillMaxWidth().aspectRatio(0.68f).clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
             )
             Column(Modifier.padding(horizontal = 11.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("MOVIE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 Text(movie.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
                     "${movie.releaseDate?.take(4)?.ifBlank { "Year unknown" } ?: "Year unknown"}  •  ★ ${"%.1f".format(movie.voteAverage)}",
@@ -246,6 +199,7 @@ private fun MyListTvShowCard(show: TvShow, onClick: () -> Unit, onRemove: () -> 
                 modifier = Modifier.fillMaxWidth().aspectRatio(0.68f).clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
             )
             Column(Modifier.padding(horizontal = 11.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("TV SHOW", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 Text(show.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
                     "${show.firstAirDate?.take(4)?.ifBlank { "Year unknown" } ?: "Year unknown"}  •  ★ ${"%.1f".format(show.voteAverage)}",
