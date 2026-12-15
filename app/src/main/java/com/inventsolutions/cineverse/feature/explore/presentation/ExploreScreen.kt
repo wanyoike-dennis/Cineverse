@@ -61,9 +61,6 @@ import com.inventsolutions.cineverse.domain.model.MovieDiscoveryFilters
 import java.util.Calendar
 
 private val ExploreAccent = Color(0xFFF04B16)
-private val ExploreSurface = Color(0xFF151515)
-private val ExploreSurfaceRaised = Color(0xFF202020)
-private val ExploreMuted = Color(0xFF999999)
 
 @Composable
 fun ExploreScreen(
@@ -100,11 +97,11 @@ fun ExploreScreen(
                 Text(
                     "Find films worth your time",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = ExploreMuted
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Surface(
-                color = ExploreSurface,
+                color = MaterialTheme.colorScheme.surfaceVariant,
                 shape = CircleShape,
                 modifier = Modifier.size(44.dp)
             ) {
@@ -241,7 +238,7 @@ fun ExploreScreen(
                         Text(
                             "${state.totalResults} titles to explore",
                             style = MaterialTheme.typography.labelSmall,
-                            color = ExploreMuted
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     if (state.isLoading) {
@@ -263,7 +260,7 @@ fun ExploreScreen(
                 }
 
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(3),
+                    columns = GridCells.Adaptive(minSize = 112.dp),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 28.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -339,7 +336,7 @@ private fun ExploreMovieCard(
             contentDescription = "Poster for ${movie.title}",
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxWidth().aspectRatio(0.68f)
-                .clip(RoundedCornerShape(11.dp)).background(ExploreSurfaceRaised)
+                .clip(RoundedCornerShape(11.dp)).background(MaterialTheme.colorScheme.surface)
         )
         Text(
             movie.title,
@@ -351,7 +348,7 @@ private fun ExploreMovieCard(
         Text(
             "★  ${"%.1f".format(movie.voteAverage)}  •  ${movie.releaseDate?.take(4).orEmpty()}",
             style = MaterialTheme.typography.labelSmall,
-            color = ExploreMuted,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1
         )
     }
@@ -375,7 +372,7 @@ private fun FilterDropdown(
 
     Box(modifier = modifier) {
         Surface(
-            color = if (isFiltered) ExploreAccent.copy(alpha = 0.14f) else ExploreSurface,
+            color = if (isFiltered) ExploreAccent.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant,
             shape = RoundedCornerShape(13.dp),
             modifier = Modifier
                 .clip(RoundedCornerShape(13.dp))
@@ -395,7 +392,7 @@ private fun FilterDropdown(
                     Spacer(Modifier.width(7.dp))
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(label, style = MaterialTheme.typography.labelSmall, color = ExploreMuted, maxLines = 1)
+                    Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     Text(
                         selected,
                         style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
@@ -408,7 +405,7 @@ private fun FilterDropdown(
                 Icon(
                     Icons.Outlined.ExpandMore,
                     contentDescription = "Choose $label",
-                    tint = ExploreMuted,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(if (compact) 15.dp else 18.dp)
                 )
             }
@@ -451,7 +448,7 @@ private fun ExploreLoading() {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             CircularProgressIndicator(color = ExploreAccent)
             Spacer(Modifier.height(12.dp))
-            Text("Finding films for you...", color = ExploreMuted)
+            Text("Finding films for you...", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -478,7 +475,7 @@ private fun ExploreEmpty() {
             Spacer(Modifier.height(6.dp))
             Text(
                 "Try adjusting your filters to discover more titles.",
-                color = ExploreMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium
             )
         }
@@ -507,7 +504,7 @@ private fun InlineNotice(
     onAction: () -> Unit
 ) {
     Surface(
-        color = ExploreSurface,
+        color = MaterialTheme.colorScheme.surfaceVariant,
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
