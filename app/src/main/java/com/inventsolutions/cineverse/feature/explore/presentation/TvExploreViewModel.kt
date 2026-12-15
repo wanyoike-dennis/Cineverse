@@ -37,7 +37,14 @@ class TvExploreViewModel @Inject constructor(
     }
 
     fun retryGenres() = loadGenres()
-    fun retryShows() = loadShows()
+    fun retryShows() {
+        val state = _uiState.value
+        if (state.shows.isNotEmpty() && state.canLoadMore) {
+            loadShows(page = state.page + 1, append = true)
+        } else {
+            loadShows()
+        }
+    }
 
     fun loadMore() {
         val current = _uiState.value
