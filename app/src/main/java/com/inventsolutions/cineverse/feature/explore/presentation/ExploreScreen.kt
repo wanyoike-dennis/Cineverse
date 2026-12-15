@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.BrokenImage
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -361,13 +362,31 @@ private fun ExploreMovieCard(
         modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        AsyncImage(
-            model = movie.posterPath?.let { "https://image.tmdb.org/t/p/w342$it" },
-            contentDescription = "Poster for ${movie.title}",
-            contentScale = ContentScale.Crop,
+        val posterModel = movie.posterPath?.takeIf { it.isNotBlank() }
+            ?.let { "https://image.tmdb.org/t/p/w342$it" }
+        var posterFailed by remember(posterModel) { mutableStateOf(posterModel == null) }
+        Box(
             modifier = Modifier.fillMaxWidth().aspectRatio(0.68f)
-                .clip(RoundedCornerShape(11.dp)).background(MaterialTheme.colorScheme.surface)
-        )
+                .clip(RoundedCornerShape(11.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            if (!posterFailed) {
+                AsyncImage(
+                    model = posterModel,
+                    contentDescription = "Poster for ${movie.title}",
+                    contentScale = ContentScale.Crop,
+                    onError = { posterFailed = true },
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Icon(
+                    Icons.Outlined.BrokenImage,
+                    contentDescription = "Poster unavailable",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(34.dp)
+                )
+            }
+        }
         Text(
             movie.title,
             style = MaterialTheme.typography.labelLarge,
