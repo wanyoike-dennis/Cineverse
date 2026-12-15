@@ -84,6 +84,7 @@ fun TvShowDetailsScreen(
                 isLoadingSeason = state.isLoadingSeason,
                 seasonError = state.seasonError,
                 showProgress = state.showProgress,
+                isLoadingSeasonCatalog = state.isLoadingSeasonCatalog,
                 watchedEpisodeIds = state.watchedEpisodeIds,
                 onBack = onBack,
                 onSeasonSelected = viewModel::selectSeason,
@@ -158,6 +159,7 @@ private fun TvDetailsContent(
     isLoadingSeason: Boolean,
     seasonError: String?,
     showProgress: TvShowProgress,
+    isLoadingSeasonCatalog: Boolean,
     watchedEpisodeIds: Set<Int>,
     onBack: () -> Unit,
     onSeasonSelected: (Int) -> Unit,
@@ -295,18 +297,22 @@ private fun TvDetailsContent(
                             progress = showProgress.progressFraction,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        showProgress.nextEpisode?.let { next ->
-                            Text(
-                                "Next: S${next.seasonNumber} E${next.episodeNumber} • ${next.name}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        } ?: if (showProgress.totalEpisodes > 0) {
-                            Text("All available episodes watched", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                        if (isLoadingSeasonCatalog) {
+                            Text("Calculating progress across seasons…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         } else {
-                            Text("Loading episode progress…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            showProgress.nextEpisode?.let { next ->
+                                Text(
+                                    "Next: S${next.seasonNumber} E${next.episodeNumber} • ${next.name}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            } ?: if (showProgress.totalEpisodes > 0) {
+                                Text("All available episodes watched", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                            } else {
+                                Text("Episode progress is unavailable", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                     TvDetailsHeading("SEASONS & EPISODES", "Choose a season to explore its episodes", Modifier.padding(horizontal = 20.dp))
