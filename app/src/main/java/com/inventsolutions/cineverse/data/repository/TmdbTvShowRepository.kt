@@ -4,6 +4,7 @@ import com.inventsolutions.cineverse.core.network.TmdbApiService
 import com.inventsolutions.cineverse.data.mapper.toDetailsDomain
 import com.inventsolutions.cineverse.data.mapper.toDomain
 import com.inventsolutions.cineverse.domain.model.PagedResult
+import com.inventsolutions.cineverse.domain.model.TvEpisodeDetails
 import com.inventsolutions.cineverse.domain.model.TvGenre
 import com.inventsolutions.cineverse.domain.model.TvSeasonDetails
 import com.inventsolutions.cineverse.domain.model.TvShow
@@ -56,6 +57,14 @@ class TmdbTvShowRepository @Inject constructor(
         seasonNumber: Int
     ): Result<TvSeasonDetails> =
         safeApiCall { api.getTvSeasonDetails(tvShowId, seasonNumber).toDomain() }
+
+    override suspend fun getTvEpisodeDetails(
+        tvShowId: Int,
+        seasonNumber: Int,
+        episodeNumber: Int
+    ): Result<TvEpisodeDetails> = safeApiCall {
+        api.getTvEpisodeDetails(tvShowId, seasonNumber, episodeNumber).toDetailsDomain()
+    }
 
     private suspend fun <T> safeApiCall(request: suspend () -> T): Result<T> = try {
         Result.success(request())
