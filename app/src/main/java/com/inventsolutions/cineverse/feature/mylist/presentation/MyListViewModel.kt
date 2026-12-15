@@ -53,10 +53,6 @@ class MyListViewModel @Inject constructor(
         }
     }
 
-    fun selectMedia(media: MyListMedia) {
-        _uiState.update { it.copy(selectedMedia = media) }
-    }
-
     fun selectTab(tab: MyListTab) {
         _uiState.update { it.copy(selectedTab = tab) }
     }
