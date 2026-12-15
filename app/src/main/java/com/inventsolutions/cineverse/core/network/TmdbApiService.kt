@@ -5,6 +5,8 @@ import com.inventsolutions.cineverse.data.remote.dto.TmdbMovieDetailsDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbMovieListResponseDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbPersonDetailsDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbPersonSearchResponseDto
+import com.inventsolutions.cineverse.data.remote.dto.TmdbTvSeasonDetailsDto
+import com.inventsolutions.cineverse.data.remote.dto.TmdbTvShowDetailsDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbTvShowListResponseDto
 import retrofit2.http.GET
 import retrofit2.http.Path
@@ -71,39 +73,22 @@ interface TmdbApiService {
     ): TmdbPersonDetailsDto
 
     @GET("trending/tv/day")
-    suspend fun getTrendingTvShows(
-        @Query("language") language: String = "en-US",
-        @Query("page") page: Int = 1
-    ): TmdbTvShowListResponseDto
+    suspend fun getTrendingTvShows(@Query("language") language: String = "en-US", @Query("page") page: Int = 1): TmdbTvShowListResponseDto
 
     @GET("tv/popular")
-    suspend fun getPopularTvShows(
-        @Query("language") language: String = "en-US",
-        @Query("page") page: Int = 1
-    ): TmdbTvShowListResponseDto
+    suspend fun getPopularTvShows(@Query("language") language: String = "en-US", @Query("page") page: Int = 1): TmdbTvShowListResponseDto
 
     @GET("tv/top_rated")
-    suspend fun getTopRatedTvShows(
-        @Query("language") language: String = "en-US",
-        @Query("page") page: Int = 1
-    ): TmdbTvShowListResponseDto
+    suspend fun getTopRatedTvShows(@Query("language") language: String = "en-US", @Query("page") page: Int = 1): TmdbTvShowListResponseDto
 
     @GET("tv/airing_today")
-    suspend fun getAiringTodayTvShows(
-        @Query("language") language: String = "en-US",
-        @Query("page") page: Int = 1
-    ): TmdbTvShowListResponseDto
+    suspend fun getAiringTodayTvShows(@Query("language") language: String = "en-US", @Query("page") page: Int = 1): TmdbTvShowListResponseDto
 
     @GET("tv/on_the_air")
-    suspend fun getOnTheAirTvShows(
-        @Query("language") language: String = "en-US",
-        @Query("page") page: Int = 1
-    ): TmdbTvShowListResponseDto
+    suspend fun getOnTheAirTvShows(@Query("language") language: String = "en-US", @Query("page") page: Int = 1): TmdbTvShowListResponseDto
 
     @GET("genre/tv/list")
-    suspend fun getTvGenres(
-        @Query("language") language: String = "en-US"
-    ): TmdbGenreListResponseDto
+    suspend fun getTvGenres(@Query("language") language: String = "en-US"): TmdbGenreListResponseDto
 
     @GET("discover/tv")
     suspend fun discoverTvShowsByGenre(
@@ -119,6 +104,20 @@ interface TmdbApiService {
         @Query("language") language: String = "en-US",
         @Query("page") page: Int = 1
     ): TmdbTvShowListResponseDto
+
+    @GET("tv/{series_id}")
+    suspend fun getTvShowDetails(
+        @Path("series_id") tvShowId: Int,
+        @Query("language") language: String = "en-US",
+        @Query("append_to_response") appendToResponse: String = "credits,videos,similar,recommendations"
+    ): TmdbTvShowDetailsDto
+
+    @GET("tv/{series_id}/season/{season_number}")
+    suspend fun getTvSeasonDetails(
+        @Path("series_id") tvShowId: Int,
+        @Path("season_number") seasonNumber: Int,
+        @Query("language") language: String = "en-US"
+    ): TmdbTvSeasonDetailsDto
 
     @GET("movie/{movie_id}")
     suspend fun getMovieDetails(
