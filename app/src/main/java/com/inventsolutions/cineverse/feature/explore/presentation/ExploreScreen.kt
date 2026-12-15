@@ -69,6 +69,7 @@ private val ExploreAccent = Color(0xFFF04B16)
 @Composable
 fun ExploreScreen(
     onMovieClick: (Int) -> Unit,
+    onTvShowClick: (Int) -> Unit = {},
     viewModel: ExploreViewModel = hiltViewModel()
 ) {
     var selectedMedia by rememberSaveable { mutableStateOf(DiscoveryMediaType.MOVIES) }
@@ -79,7 +80,8 @@ fun ExploreScreen(
             onSwitchToTv = { selectedMedia = DiscoveryMediaType.TV_SHOWS }
         )
         DiscoveryMediaType.TV_SHOWS -> TvExploreScreen(
-            onSwitchToMovies = { selectedMedia = DiscoveryMediaType.MOVIES }
+            onSwitchToMovies = { selectedMedia = DiscoveryMediaType.MOVIES },
+            onTvShowClick = onTvShowClick
         )
     }
 }
