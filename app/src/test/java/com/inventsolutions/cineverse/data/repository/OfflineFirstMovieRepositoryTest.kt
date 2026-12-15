@@ -240,6 +240,11 @@ class OfflineFirstMovieRepositoryTest {
         val records = mutableMapOf<Int, CachedMovieDetailsEntity>()
         override suspend fun getDetails(movieId: Int) = records[movieId]
         override suspend fun upsert(details: CachedMovieDetailsEntity) { records[details.movieId] = details }
+        override suspend fun deleteDetailsBefore(cutoff: Long): Int {
+            val expiredIds = records.filterValues { it.cachedAt < cutoff }.keys.toList()
+            expiredIds.forEach(records::remove)
+            return expiredIds.size
+        }
     }
 
     private class FakeCachedMovieCollectionDao : CachedMovieCollectionDao {
