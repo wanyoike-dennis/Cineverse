@@ -97,7 +97,8 @@ fun CineverseApp(
                     themeMode = themeMode,
                     onThemeModeSelected = onThemeModeSelected,
                     onAboutClick = { navController.navigate(AppDestination.About) },
-                    onPrivacyClick = { navController.navigate(AppDestination.Privacy) }
+                    onPrivacyClick = { navController.navigate(AppDestination.Privacy) },
+                    modifier = if (isOnline == false) Modifier else Modifier.statusBarsPadding()
                 )
             }
             composable(route = AppDestination.About) {
