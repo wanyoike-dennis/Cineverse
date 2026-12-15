@@ -49,29 +49,33 @@ class TvHomeViewModel @Inject constructor(
             val onTheAir = async { getOnTheAir() }
             val genres = async { getGenres() }
 
-            val results = listOf(
-                "trending" to trending.await(),
-                "popular" to popular.await(),
-                "top_rated" to topRated.await(),
-                "airing_today" to airingToday.await(),
-                "on_the_air" to onTheAir.await(),
-                "genres" to genres.await()
-            )
+            val trendingResult = trending.await()
+            val popularResult = popular.await()
+            val topRatedResult = topRated.await()
+            val airingTodayResult = airingToday.await()
+            val onTheAirResult = onTheAir.await()
+            val genresResult = genres.await()
+
             _uiState.update { current ->
-                val errors = results.mapNotNull { (key, result) ->
-                    result.exceptionOrNull()?.let { key to it.toUserMessage() }
-                }.toMap()
+                val errors = buildMap {
+                    trendingResult.exceptionOrNull()?.let { put("trending", it.toUserMessage()) }
+                    popularResult.exceptionOrNull()?.let { put("popular", it.toUserMessage()) }
+                    topRatedResult.exceptionOrNull()?.let { put("top_rated", it.toUserMessage()) }
+                    airingTodayResult.exceptionOrNull()?.let { put("airing_today", it.toUserMessage()) }
+                    onTheAirResult.exceptionOrNull()?.let { put("on_the_air", it.toUserMessage()) }
+                    genresResult.exceptionOrNull()?.let { put("genres", it.toUserMessage()) }
+                }
                 current.copy(
                     isLoading = false,
-                    trending = results[0].second.getOrDefault(emptyList()),
-                    popular = results[1].second.getOrDefault(emptyList()),
-                    topRated = results[2].second.getOrDefault(emptyList()),
-                    airingToday = results[3].second.getOrDefault(emptyList()),
-                    onTheAir = results[4].second.getOrDefault(emptyList()),
-                    genres = results[5].second.getOrDefault(emptyList()),
+                    trending = trendingResult.getOrDefault(emptyList()),
+                    popular = popularResult.getOrDefault(emptyList()),
+                    topRated = topRatedResult.getOrDefault(emptyList()),
+                    airingToday = airingTodayResult.getOrDefault(emptyList()),
+                    onTheAir = onTheAirResult.getOrDefault(emptyList()),
+                    genres = genresResult.getOrDefault(emptyList()),
                     errors = errors,
                     popularPage = 1,
-                    canLoadMorePopular = results[1].second.getOrNull()?.size == PAGE_SIZE
+                    canLoadMorePopular = popularResult.getOrNull()?.size == PAGE_SIZE
                 )
             }
         }
