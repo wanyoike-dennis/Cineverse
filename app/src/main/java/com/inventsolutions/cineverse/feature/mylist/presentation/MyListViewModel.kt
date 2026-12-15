@@ -106,8 +106,14 @@ class MyListViewModel @Inject constructor(
 
         (savedShowIds - progressJobs.keys).forEach { tvShowId ->
             progressJobs[tvShowId] = viewModelScope.launch {
-                val totalEpisodes = getTvShowDetails(tvShowId)
-                    .getOrNull()?.numberOfEpisodes?.coerceAtLeast(0) ?: 0
+                val details = getTvShowDetails(tvShowId).getOrNull()
+                val regularSeasonEpisodeCount = details?.seasons
+                    ?.filter { it.seasonNumber > 0 }
+                    ?.sumOf { it.episodeCount }
+                    ?: 0
+                val totalEpisodes = (regularSeasonEpisodeCount.takeIf { it > 0 }
+                    ?: details?.numberOfEpisodes
+                    ?: 0).coerceAtLeast(0)
 
                 tvEpisodeTrackingRepository.observeWatchedEpisodeIds(tvShowId).collect { watchedIds ->
                     if (totalEpisodes > 0) {
