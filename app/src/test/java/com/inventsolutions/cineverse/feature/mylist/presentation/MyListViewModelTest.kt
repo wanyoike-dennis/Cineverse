@@ -43,12 +43,16 @@ class MyListViewModelTest {
             assertEquals(listOf(show), viewModel.uiState.value.tvWatchlist)
 
             assertEquals(listOf(show), viewModel.uiState.value.visibleTvShows)
+            val initialProgress = viewModel.uiState.value.tvShowProgress.getValue(show.id)
+            assertEquals(3, initialProgress.watchedEpisodes)
+            assertEquals(10, initialProgress.totalEpisodes)
 
             viewModel.removeTvShow(show.id)
             advanceUntilIdle()
 
             assertTrue(tvRepository.watchlist.value.isEmpty())
             assertTrue(viewModel.uiState.value.visibleTvShows.isEmpty())
+            assertTrue(viewModel.uiState.value.tvShowProgress.isEmpty())
         } finally {
             Dispatchers.resetMain()
         }
