@@ -6,23 +6,27 @@ import androidx.room.TypeConverters
 import com.inventsolutions.cineverse.data.local.dao.CachedMovieDao
 import com.inventsolutions.cineverse.data.local.dao.CachedMovieCollectionDao
 import com.inventsolutions.cineverse.data.local.dao.SavedMovieDao
+import com.inventsolutions.cineverse.data.local.dao.SavedTvShowDao
 import com.inventsolutions.cineverse.data.local.entity.CachedMovieEntity
 import com.inventsolutions.cineverse.data.local.entity.CachedMovieCollectionEntity
 import com.inventsolutions.cineverse.data.local.entity.MovieCollectionConverters
 import com.inventsolutions.cineverse.data.local.entity.SavedMovieEntity
+import com.inventsolutions.cineverse.data.local.entity.SavedTvShowEntity
 
 @Database(
     entities = [
         SavedMovieEntity::class,
         CachedMovieEntity::class,
-        CachedMovieCollectionEntity::class
+        CachedMovieCollectionEntity::class,
+        SavedTvShowEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 @TypeConverters(MovieCollectionConverters::class)
 abstract class CineverseDatabase : RoomDatabase() {
     abstract fun savedMovieDao(): SavedMovieDao
+    abstract fun savedTvShowDao(): SavedTvShowDao
     abstract fun cachedMovieDao(): CachedMovieDao
     abstract fun cachedMovieCollectionDao(): CachedMovieCollectionDao
 

@@ -24,6 +24,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -34,13 +37,36 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.inventsolutions.cineverse.domain.model.Movie
 import com.inventsolutions.cineverse.domain.model.MovieGenre
 import com.inventsolutions.cineverse.core.designsystem.components.ShimmerPlaceholder
+import com.inventsolutions.cineverse.core.designsystem.components.DiscoveryMediaType
+import com.inventsolutions.cineverse.core.designsystem.components.MediaTypeSelector
 import com.inventsolutions.cineverse.feature.home.presentation.components.FeaturedMovieCard
 import com.inventsolutions.cineverse.feature.home.presentation.components.MoviePosterCard
 
 @Composable
 fun HomeScreen(
     onMovieClick: (Int) -> Unit = {},
+    onTvShowClick: (Int) -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
+) {
+    var selectedMedia by rememberSaveable { mutableStateOf(DiscoveryMediaType.MOVIES) }
+    when (selectedMedia) {
+        DiscoveryMediaType.MOVIES -> MovieHomeScreen(
+            onMovieClick = onMovieClick,
+            viewModel = viewModel,
+            onSwitchToTv = { selectedMedia = DiscoveryMediaType.TV_SHOWS }
+        )
+        DiscoveryMediaType.TV_SHOWS -> TvHomeScreen(
+            onSwitchToMovies = { selectedMedia = DiscoveryMediaType.MOVIES },
+            onTvShowClick = onTvShowClick
+        )
+    }
+}
+
+@Composable
+private fun MovieHomeScreen(
+    onMovieClick: (Int) -> Unit,
+    viewModel: HomeViewModel,
+    onSwitchToTv: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -51,12 +77,13 @@ fun HomeScreen(
             .statusBarsPadding()
     ) {
         if (state.isLoading && !state.hasAnyContent) {
-            HomeLoadingState()
+            HomeLoadingState(onSwitchToTv)
         } else if (!state.isLoading && !state.hasAnyContent) {
             EmptyHomeState(
                 message = state.errors.values.firstOrNull()
                     ?: "There are no movies to show right now.",
-                onRetry = viewModel::refresh
+                onRetry = viewModel::refresh,
+                onSwitchToTv = onSwitchToTv
             )
         } else {
             LazyColumn(
@@ -64,6 +91,13 @@ fun HomeScreen(
                 contentPadding = PaddingValues(top = 18.dp, bottom = 36.dp),
                 verticalArrangement = Arrangement.spacedBy(26.dp)
             ) {
+                item {
+                    MediaTypeSelector(
+                        selected = DiscoveryMediaType.MOVIES,
+                        onSelected = { if (it == DiscoveryMediaType.TV_SHOWS) onSwitchToTv() },
+                        modifier = Modifier.padding(horizontal = 20.dp)
+                    )
+                }
                 item { HomeHeader() }
 
                 state.featuredMovie?.let { movie ->
@@ -328,13 +362,17 @@ private fun SectionLoading(title: String) {
 }
 
 @Composable
-private fun HomeLoadingState() {
+private fun HomeLoadingState(onSwitchToTv: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
+        MediaTypeSelector(
+            selected = DiscoveryMediaType.MOVIES,
+            onSelected = { if (it == DiscoveryMediaType.TV_SHOWS) onSwitchToTv() }
+        )
         Spacer(Modifier.height(8.dp))
         ShimmerPlaceholder(
             modifier = Modifier
@@ -391,7 +429,8 @@ private fun HomeLoadingState() {
 @Composable
 private fun EmptyHomeState(
     message: String,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    onSwitchToTv: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -400,6 +439,11 @@ private fun EmptyHomeState(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        MediaTypeSelector(
+            selected = DiscoveryMediaType.MOVIES,
+            onSelected = { if (it == DiscoveryMediaType.TV_SHOWS) onSwitchToTv() }
+        )
+        Spacer(Modifier.height(20.dp))
         Text(
             text = "Your discovery feed is taking a break",
             style = MaterialTheme.typography.titleLarge,

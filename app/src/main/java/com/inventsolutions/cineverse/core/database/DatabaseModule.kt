@@ -6,8 +6,13 @@ import com.inventsolutions.cineverse.data.local.CineverseDatabase
 import com.inventsolutions.cineverse.data.local.dao.CachedMovieDao
 import com.inventsolutions.cineverse.data.local.dao.CachedMovieCollectionDao
 import com.inventsolutions.cineverse.data.local.dao.SavedMovieDao
+import com.inventsolutions.cineverse.data.local.dao.SavedTvShowDao
 import com.inventsolutions.cineverse.data.repository.RoomFavoriteRepository
+import com.inventsolutions.cineverse.data.repository.RoomMovieCacheRepository
+import com.inventsolutions.cineverse.data.repository.RoomTvShowCollectionRepository
 import com.inventsolutions.cineverse.domain.repository.FavoriteRepository
+import com.inventsolutions.cineverse.domain.repository.MovieCacheRepository
+import com.inventsolutions.cineverse.domain.repository.TvShowCollectionRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -28,12 +33,20 @@ object DatabaseModule {
             CineverseDatabase::class.java,
             CineverseDatabase.DATABASE_NAME
         )
-            .addMigrations(DatabaseMigrations.MIGRATION_1_2, DatabaseMigrations.MIGRATION_2_3)
+            .addMigrations(
+                DatabaseMigrations.MIGRATION_1_2,
+                DatabaseMigrations.MIGRATION_2_3,
+                DatabaseMigrations.MIGRATION_3_4
+            )
             .build()
 
     @Provides
     fun provideSavedMovieDao(database: CineverseDatabase): SavedMovieDao =
         database.savedMovieDao()
+
+    @Provides
+    fun provideSavedTvShowDao(database: CineverseDatabase): SavedTvShowDao =
+        database.savedTvShowDao()
 
     @Provides
     fun provideCachedMovieDao(database: CineverseDatabase): CachedMovieDao =
@@ -48,4 +61,16 @@ object DatabaseModule {
     fun provideFavoriteRepository(
         repository: RoomFavoriteRepository
     ): FavoriteRepository = repository
+
+    @Provides
+    @Singleton
+    fun provideMovieCacheRepository(
+        repository: RoomMovieCacheRepository
+    ): MovieCacheRepository = repository
+
+    @Provides
+    @Singleton
+    fun provideTvShowCollectionRepository(
+        repository: RoomTvShowCollectionRepository
+    ): TvShowCollectionRepository = repository
 }

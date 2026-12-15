@@ -207,6 +207,7 @@ class OfflineFirstMovieRepositoryTest {
             records.remove(cacheKey)
         }
         override suspend fun deleteCollectionsBefore(cutoff: Long): Int = 0
+        override suspend fun clearAllCollections() { records.clear() }
     }
 
     private class FakeMovieRepository : MovieRepository {

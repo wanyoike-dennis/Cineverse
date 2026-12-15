@@ -36,7 +36,7 @@ object DatabaseMigrations {
             )
         }
     }
-    
+
     /**
      * Adds request membership and ordering for offline catalogue responses.
      */
@@ -52,6 +52,39 @@ object DatabaseMigrations {
                     totalResults INTEGER NOT NULL,
                     cachedAt INTEGER NOT NULL,
                     PRIMARY KEY(cacheKey)
+                )
+                """.trimIndent()
+            )
+        }
+    }
+
+    /**
+     * Adds an independent TV collection table. Movie collection data is untouched.
+     */
+    val MIGRATION_3_4 = object : Migration(3, 4) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            database.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS saved_tv_shows (
+                    tvShowId INTEGER NOT NULL,
+                    name TEXT NOT NULL,
+                    overview TEXT NOT NULL,
+                    posterPath TEXT,
+                    backdropPath TEXT,
+                    firstAirDate TEXT,
+                    voteAverage REAL NOT NULL,
+                    voteCount INTEGER NOT NULL,
+                    genreIds TEXT NOT NULL,
+                    originalLanguage TEXT NOT NULL,
+                    originCountry TEXT NOT NULL,
+                    popularity REAL NOT NULL,
+                    isFavorite INTEGER NOT NULL,
+                    isWatchlisted INTEGER NOT NULL,
+                    isWatched INTEGER NOT NULL,
+                    personalRating INTEGER,
+                    savedAt INTEGER NOT NULL,
+                    updatedAt INTEGER NOT NULL,
+                    PRIMARY KEY(tvShowId)
                 )
                 """.trimIndent()
             )

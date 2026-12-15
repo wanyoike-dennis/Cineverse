@@ -352,11 +352,48 @@ Verification completed: database migration and repository tests passed; cache fr
 
 ### Phase 9 — Settings and product polish
 
-- [ ] Implement settings.
-- [ ] Persist theme preferences.
-- [ ] Add search-history and cache controls.
-- [ ] Add About and privacy information.
-- [ ] Add required TMDB attribution.
+**Phase status:** In progress — Batches 9A, 9B, and 9C complete; Batch 9D remains.
+
+#### Batch 9A — Settings and theme preferences
+
+**Implementation and verification:** Implemented on `feature/settings-theme-preferences`. Settings is accessible from the bottom navigation. Theme selection supports System, Light, and Dark modes, persists through DataStore, and is applied at the app root. Missing or unrecognized stored values fall back to System. The Settings screen exposes the appearance choices.
+
+Verification completed: `clean testDebugUnitTest assembleDebug --no-daemon` passed. Manual device checks confirmed Settings navigation, immediate Light/Dark switching, System appearance following Android, persistence after closing and reopening the app, and readable screens/dialogs across themes.
+
+- [x] Add the Settings destination and screen.
+- [x] Enable Settings bottom navigation.
+- [x] Implement System, Light, and Dark theme modes.
+- [x] Persist the selected theme preference.
+- [x] Apply theme preference at the app root.
+- [x] Verify theme switching and persistence on device.
+- [x] Run clean unit tests and debug assembly.
+
+#### Batch 9B — Search history and cache management
+
+**Implementation and verification:** Implemented on `feature/settings-data-management`. Settings now displays the recent-search count and provides a confirmed clear-history action. It also provides a confirmed cache-clearing action with progress and success/error feedback. Cache clearing removes cached catalogue movie records and feed snapshots in a Room transaction while preserving the separate saved-movie collection and all personal collection fields.
+
+Verification completed: `clean testDebugUnitTest assembleDebug connectedDebugAndroidTest --no-daemon` passed. Unit tests cover search-history count/clearing and cache-clear UI state. The Room instrumentation test verifies cached catalogue records and feed snapshots are removed while saved movies and their personal fields remain. Manual device checks confirmed search history is visible and can be cleared, cache clearing succeeds, favourites and watchlist remain intact, and previously marked watched state/personal ratings remain intact.
+
+- [x] Add controls to clear recent searches.
+- [x] Add controls to manage cached movie data without deleting favourites, watchlists, watched movies, or personal ratings.
+- [x] Verify search-history clearing and cache clearing on device.
+- [x] Verify personal collections and ratings survive cache clearing.
+- [x] Run unit tests, debug assembly, and connected instrumentation tests.
+
+#### Batch 9C — About, privacy, and attribution
+
+**Implementation and verification:** Implemented on `feature/about-privacy-attribution`. Settings now links to dedicated About Cineverse and Privacy screens. About displays the app version, Invent Solutions developer attribution, the TMDB logo, links to TMDB and its attribution guidelines, and the required notice: “This product uses the TMDB API but is not endorsed or certified by TMDB.” Privacy information explains the app's current local-data practices, recent searches and personal collections, cached movie data, TMDB requests, and available data-removal controls.
+
+Verification completed: `clean testDebugUnitTest assembleDebug connectedDebugAndroidTest --no-daemon` passed. Manual device checks confirmed the About screen and TMDB logo load, the required notice is visible, the Privacy screen opens and is readable in Light and Dark themes, and Back to Settings and bottom navigation work while existing theme, search-history, and cache-management settings remain available.
+
+- [x] Add About Cineverse information.
+- [x] Add privacy information.
+- [x] Add required TMDB attribution and notices.
+- [x] Verify About and Privacy screens on device in Light and Dark themes.
+- [x] Verify navigation back to Settings and existing Settings features.
+- [x] Run unit tests, debug assembly, and connected instrumentation tests.
+
+#### Batch 9D — Final product polish
 - [ ] Polish animations and transitions.
 - [ ] Review accessibility and responsive layouts.
 - [ ] Review all loading, empty, error, and offline states.
@@ -456,7 +493,10 @@ This is the authoritative high-level progress record. Update it as work is verif
 **Current phase:** Phase 9 — Settings and product polish  
 **Previous phases:** Phases 1–8 complete, including offline caching, connectivity awareness, background refresh, and offline-to-online recovery.  
 **Completed milestone:** Phase 8 is verified on SM-A155F / Android 17. The final `clean testDebugUnitTest assembleDebug connectedDebugAndroidTest --no-daemon` run passed.  
-**Next milestone:** Begin Phase 9 by implementing settings and product polish: theme preferences, search-history and cache controls, About/privacy information, TMDB attribution, accessibility, and responsive layouts.
+**Completed milestone:** Phase 9 Batch 9A — Settings navigation and persistent System/Light/Dark theme preferences; clean unit tests, debug assembly, and manual device checks passed.
+**Completed milestone:** Phase 9 Batch 9B — search-history clearing and catalogue-cache management; automated verification and manual device checks passed. Favourites, watchlist, watched state, and personal ratings were preserved.
+**Completed milestone:** Phase 9 Batch 9C — About Cineverse, privacy information, and required TMDB attribution; automated verification and manual device checks passed, including Light/Dark theme readability and navigation.
+**Next milestone:** Phase 9 Batch 9D — accessibility, responsive layouts, animations, and final UI polish.
 
 Detailed checklists inside each phase must also be updated as tasks are completed. Never mark work complete based only on an intention or an unverified code change.
 

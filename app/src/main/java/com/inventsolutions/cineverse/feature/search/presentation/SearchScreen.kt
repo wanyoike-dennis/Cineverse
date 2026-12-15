@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -55,9 +56,6 @@ import com.inventsolutions.cineverse.domain.model.Movie
 import com.inventsolutions.cineverse.domain.model.Person
 
 private val SearchAccent = Color(0xFFF04B16)
-private val SearchSurface = Color(0xFF151515)
-private val SearchSurfaceRaised = Color(0xFF202020)
-private val SearchMuted = Color(0xFF9A9A9A)
 
 @Composable
 fun SearchScreen(
@@ -85,7 +83,7 @@ fun SearchScreen(
         Text(
             text = "Search movies, actors and filmmakers",
             style = MaterialTheme.typography.bodyMedium,
-            color = SearchMuted
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(20.dp))
 
@@ -206,7 +204,7 @@ private fun SearchInput(
     onSearch: () -> Unit
 ) {
     Surface(
-        color = SearchSurfaceRaised,
+        color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(17.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -225,7 +223,7 @@ private fun SearchInput(
                 if (query.isEmpty()) {
                     Text(
                         "What do you want to watch?",
-                        color = SearchMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
@@ -245,11 +243,11 @@ private fun SearchInput(
                 Icon(
                     imageVector = Icons.Outlined.Close,
                     contentDescription = "Clear search",
-                    tint = SearchMuted,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .padding(start = 8.dp)
                         .size(21.dp)
-                        .clickable(onClick = onClear)
+                        .clickable(role = Role.Button, onClick = onClear)
                 )
             }
         }
@@ -262,7 +260,7 @@ private fun SearchTypeSelector(
     onSelect: (SearchTab) -> Unit
 ) {
     Surface(
-        color = SearchSurface,
+        color = MaterialTheme.colorScheme.surfaceVariant,
         shape = RoundedCornerShape(15.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -290,7 +288,7 @@ private fun SearchTypeSelector(
                     ) {
                         Text(
                             text = if (tab == SearchTab.MOVIES) "Movies" else "People",
-                            color = if (selected) Color.White else SearchMuted,
+                            color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                         )
@@ -315,7 +313,7 @@ private fun RecentSearches(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Surface(
-                color = SearchSurface,
+                color = MaterialTheme.colorScheme.surfaceVariant,
                 shape = CircleShape,
                 modifier = Modifier.size(66.dp)
             ) {
@@ -338,7 +336,7 @@ private fun RecentSearches(
             Text(
                 "Search for a movie, actor or director.",
                 style = MaterialTheme.typography.bodySmall,
-                color = SearchMuted
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     } else {
@@ -361,11 +359,11 @@ private fun RecentSearches(
             }
             searches.forEach { query ->
                 Surface(
-                    color = SearchSurface,
+                    color = MaterialTheme.colorScheme.surfaceVariant,
                     shape = RoundedCornerShape(13.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onSelect(query) }
+                        .clickable(role = Role.Button) { onSelect(query) }
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
@@ -374,7 +372,7 @@ private fun RecentSearches(
                         Icon(
                             Icons.Outlined.AccessTime,
                             contentDescription = null,
-                            tint = SearchMuted,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(19.dp)
                         )
                         Spacer(Modifier.width(12.dp))
@@ -388,7 +386,7 @@ private fun RecentSearches(
                         Icon(
                             Icons.Outlined.Search,
                             contentDescription = null,
-                            tint = SearchMuted,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -411,7 +409,7 @@ private fun ResultsHeading(title: String, count: Int) {
         Text(
             "$count found",
             style = MaterialTheme.typography.labelMedium,
-            color = SearchMuted
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -419,11 +417,11 @@ private fun ResultsHeading(title: String, count: Int) {
 @Composable
 private fun MovieSearchResult(movie: Movie, onClick: () -> Unit) {
     Surface(
-        color = SearchSurface,
+        color = MaterialTheme.colorScheme.surfaceVariant,
         shape = RoundedCornerShape(15.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
     ) {
         Row(
             modifier = Modifier.padding(10.dp),
@@ -436,7 +434,7 @@ private fun MovieSearchResult(movie: Movie, onClick: () -> Unit) {
                 modifier = Modifier
                     .size(width = 82.dp, height = 116.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(SearchSurfaceRaised),
+                    .background(MaterialTheme.colorScheme.surface),
                 contentScale = ContentScale.Crop
             )
             Column(
@@ -453,7 +451,7 @@ private fun MovieSearchResult(movie: Movie, onClick: () -> Unit) {
                 Text(
                     movie.releaseDate?.take(4).orEmpty().ifBlank { "Release date unavailable" },
                     style = MaterialTheme.typography.labelMedium,
-                    color = SearchMuted
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
@@ -483,9 +481,9 @@ private fun MovieSearchResult(movie: Movie, onClick: () -> Unit) {
 @Composable
 private fun PersonSearchResult(person: Person, onClick: () -> Unit) {
     Surface(
-        color = SearchSurface,
+        color = MaterialTheme.colorScheme.surfaceVariant,
         shape = RoundedCornerShape(15.dp),
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
     ) {
         Row(
             modifier = Modifier.padding(10.dp),
@@ -498,7 +496,7 @@ private fun PersonSearchResult(person: Person, onClick: () -> Unit) {
                 modifier = Modifier
                     .size(width = 82.dp, height = 104.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(SearchSurfaceRaised),
+                    .background(MaterialTheme.colorScheme.surface),
                 contentScale = ContentScale.Crop
             )
             Column(
@@ -521,7 +519,7 @@ private fun PersonSearchResult(person: Person, onClick: () -> Unit) {
                     Text(
                         text = "Known for",
                         style = MaterialTheme.typography.labelSmall,
-                        color = SearchMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
@@ -559,7 +557,7 @@ private fun SearchEmptyState(
             Spacer(Modifier.height(6.dp))
             Text(
                 message,
-                color = SearchMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium
             )
         }
@@ -572,7 +570,7 @@ private fun SearchLoading() {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             CircularProgressIndicator(color = SearchAccent)
             Spacer(Modifier.height(12.dp))
-            Text("Finding matches...", color = SearchMuted)
+            Text("Finding matches...", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

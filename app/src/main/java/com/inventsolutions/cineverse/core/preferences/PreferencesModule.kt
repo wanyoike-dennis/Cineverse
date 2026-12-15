@@ -5,7 +5,9 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import com.inventsolutions.cineverse.data.repository.PreferencesSearchHistoryRepository
+import com.inventsolutions.cineverse.data.repository.PreferencesThemeRepository
 import com.inventsolutions.cineverse.domain.repository.SearchHistoryRepository
+import com.inventsolutions.cineverse.domain.repository.ThemePreferencesRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -32,4 +34,10 @@ object PreferencesModule {
     fun provideSearchHistoryRepository(
         repository: PreferencesSearchHistoryRepository
     ): SearchHistoryRepository = repository
+
+    @Provides
+    @Singleton
+    fun provideThemePreferencesRepository(
+        repository: PreferencesThemeRepository
+    ): ThemePreferencesRepository = repository
 }
