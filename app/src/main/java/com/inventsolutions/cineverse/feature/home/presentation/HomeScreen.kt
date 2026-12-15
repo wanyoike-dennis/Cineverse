@@ -75,12 +75,13 @@ private fun MovieHomeScreen(
             .statusBarsPadding()
     ) {
         if (state.isLoading && !state.hasAnyContent) {
-            HomeLoadingState()
+            HomeLoadingState(onSwitchToTv)
         } else if (!state.isLoading && !state.hasAnyContent) {
             EmptyHomeState(
                 message = state.errors.values.firstOrNull()
                     ?: "There are no movies to show right now.",
-                onRetry = viewModel::refresh
+                onRetry = viewModel::refresh,
+                onSwitchToTv = onSwitchToTv
             )
         } else {
             LazyColumn(
@@ -359,13 +360,17 @@ private fun SectionLoading(title: String) {
 }
 
 @Composable
-private fun HomeLoadingState() {
+private fun HomeLoadingState(onSwitchToTv: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
+        MediaTypeSelector(
+            selected = DiscoveryMediaType.MOVIES,
+            onSelected = { if (it == DiscoveryMediaType.TV_SHOWS) onSwitchToTv() }
+        )
         Spacer(Modifier.height(8.dp))
         ShimmerPlaceholder(
             modifier = Modifier
@@ -422,7 +427,8 @@ private fun HomeLoadingState() {
 @Composable
 private fun EmptyHomeState(
     message: String,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    onSwitchToTv: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -431,6 +437,11 @@ private fun EmptyHomeState(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        MediaTypeSelector(
+            selected = DiscoveryMediaType.MOVIES,
+            onSelected = { if (it == DiscoveryMediaType.TV_SHOWS) onSwitchToTv() }
+        )
+        Spacer(Modifier.height(20.dp))
         Text(
             text = "Your discovery feed is taking a break",
             style = MaterialTheme.typography.titleLarge,
