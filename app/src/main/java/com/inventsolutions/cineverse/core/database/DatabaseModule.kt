@@ -2,7 +2,8 @@ package com.inventsolutions.cineverse.core.database
 
 import android.content.Context
 import androidx.room.Room
-import com.inventsolutions.cineverse.data.local.CineverseDatabase
+import com.inventsolutions.cineverse.data.local.CacheDatabase
+import com.inventsolutions.cineverse.data.local.PersonalDatabase
 import com.inventsolutions.cineverse.data.local.dao.CachedMovieDao
 import com.inventsolutions.cineverse.data.local.dao.CachedMovieDetailsDao
 import com.inventsolutions.cineverse.data.local.dao.CachedTvDetailsDao
@@ -29,29 +30,53 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
+
     @Provides
     @Singleton
-    fun provideCineverseDatabase(@ApplicationContext context: Context): CineverseDatabase =
-        Room.databaseBuilder(context, CineverseDatabase::class.java, CineverseDatabase.DATABASE_NAME)
-            .addMigrations(
-                DatabaseMigrations.MIGRATION_1_2,
-                DatabaseMigrations.MIGRATION_2_3,
-                DatabaseMigrations.MIGRATION_3_4,
-                DatabaseMigrations.MIGRATION_4_5,
-                DatabaseMigrations.MIGRATION_5_6,
-                DatabaseMigrations.MIGRATION_6_7,
-                DatabaseMigrations.MIGRATION_7_8
-            )
-            .build()
+    fun providePersonalDatabase(@ApplicationContext context: Context): PersonalDatabase {
+        val database = Room.databaseBuilder(
+            context,
+            PersonalDatabase::class.java,
+            PersonalDatabase.DATABASE_NAME
+        ).build()
 
-    @Provides fun provideSavedMovieDao(database: CineverseDatabase): SavedMovieDao = database.savedMovieDao()
-    @Provides fun provideSavedTvShowDao(database: CineverseDatabase): SavedTvShowDao = database.savedTvShowDao()
-    @Provides fun provideWatchedTvEpisodeDao(database: CineverseDatabase): WatchedTvEpisodeDao = database.watchedTvEpisodeDao()
-    @Provides fun provideCachedMovieDao(database: CineverseDatabase): CachedMovieDao = database.cachedMovieDao()
-    @Provides fun provideCachedMovieCollectionDao(database: CineverseDatabase): CachedMovieCollectionDao = database.cachedMovieCollectionDao()
-    @Provides fun provideCachedMovieDetailsDao(database: CineverseDatabase): CachedMovieDetailsDao = database.cachedMovieDetailsDao()
-    @Provides fun provideCachedTvDetailsDao(database: CineverseDatabase): CachedTvDetailsDao = database.cachedTvDetailsDao()
-    @Provides fun provideCachedTvCollectionDao(database: CineverseDatabase): CachedTvCollectionDao = database.cachedTvCollectionDao()
+        // Complete the legacy transfer before any personal-data DAO is exposed.
+        LegacyPersonalDataMigration.migrateIfNeeded(context, database)
+        return database
+    }
+
+    @Provides
+    @Singleton
+    fun provideCacheDatabase(@ApplicationContext context: Context): CacheDatabase =
+        Room.databaseBuilder(
+            context,
+            CacheDatabase::class.java,
+            CacheDatabase.DATABASE_NAME
+        ).build()
+
+    @Provides fun provideSavedMovieDao(database: PersonalDatabase): SavedMovieDao =
+        database.savedMovieDao()
+
+    @Provides fun provideSavedTvShowDao(database: PersonalDatabase): SavedTvShowDao =
+        database.savedTvShowDao()
+
+    @Provides fun provideWatchedTvEpisodeDao(database: PersonalDatabase): WatchedTvEpisodeDao =
+        database.watchedTvEpisodeDao()
+
+    @Provides fun provideCachedMovieDao(database: CacheDatabase): CachedMovieDao =
+        database.cachedMovieDao()
+
+    @Provides fun provideCachedMovieCollectionDao(database: CacheDatabase): CachedMovieCollectionDao =
+        database.cachedMovieCollectionDao()
+
+    @Provides fun provideCachedMovieDetailsDao(database: CacheDatabase): CachedMovieDetailsDao =
+        database.cachedMovieDetailsDao()
+
+    @Provides fun provideCachedTvDetailsDao(database: CacheDatabase): CachedTvDetailsDao =
+        database.cachedTvDetailsDao()
+
+    @Provides fun provideCachedTvCollectionDao(database: CacheDatabase): CachedTvCollectionDao =
+        database.cachedTvCollectionDao()
 
     @Provides
     @Singleton
