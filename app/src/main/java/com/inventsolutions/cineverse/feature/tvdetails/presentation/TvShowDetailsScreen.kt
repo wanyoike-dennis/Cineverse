@@ -550,16 +550,14 @@ private fun TvEpisodeDetailsDialog(
                     Text("EPISODE CREDITS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     keyCrew.forEach { person -> Text(person.job + ": " + person.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = onPrevious, enabled = canNavigatePrevious) { Text("Previous") }
+                    TextButton(onClick = onNext, enabled = canNavigateNext) { Text("Next") }
+                }
             }
         },
         confirmButton = { TextButton(onClick = { onWatchedChange(!isWatched) }) { Text(if (isWatched) "Mark unwatched" else "Mark watched") } },
-        dismissButton = {
-            Row {
-                TextButton(onClick = onPrevious, enabled = canNavigatePrevious) { Text("Previous") }
-                TextButton(onClick = onNext, enabled = canNavigateNext) { Text("Next") }
-                TextButton(onClick = onDismiss) { Text("Close") }
-            }
-        }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } }
     )
 }
 
