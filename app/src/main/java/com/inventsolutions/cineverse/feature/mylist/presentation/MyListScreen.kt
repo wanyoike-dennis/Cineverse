@@ -24,8 +24,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -63,21 +61,38 @@ fun MyListScreen(
             Text("Your movies and TV shows, all in one place.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         PrimaryTabRow(
-            selectedTabIndex = state.selectedMedia.ordinal,
-            containerColor = MaterialTheme.colorScheme.background,
-            contentColor = MaterialTheme.colorScheme.primary
-        ) {
-            MyListMedia.entries.forEach { media ->
-                Tab(selected = state.selectedMedia == media, onClick = { viewModel.selectMedia(media) }, text = { Text(media.label) })
-            }
-        }
-        PrimaryTabRow(
             selectedTabIndex = state.selectedTab.ordinal,
             containerColor = MaterialTheme.colorScheme.background,
             contentColor = MaterialTheme.colorScheme.primary
         ) {
             MyListTab.entries.forEach { tab ->
                 Tab(selected = state.selectedTab == tab, onClick = { viewModel.selectTab(tab) }, text = { Text(tab.label) })
+            }
+        }
+
+        if (state.visibleMovies.isEmpty() && state.visibleTvShows.isEmpty()) {
+            val (icon, title, message) = when (state.selectedTab) {
+                MyListTab.WATCHLIST -> Triple(Icons.Outlined.BookmarkBorder, "Your watchlist is empty", "Save movies and TV shows to find them here.")
+                MyListTab.FAVORITES -> Triple(Icons.Outlined.FavoriteBorder, "No favorites yet", "Add movies and TV shows you love to find them here.")
+                MyListTab.WATCHED -> Triple(Icons.Filled.Visibility, "Nothing watched yet", "Mark movies and TV shows as watched and they will appear here.")
+            }
+            EmptyCollectionState(icon, title, message, state.selectedTab == MyListTab.WATCHLIST, onExploreClick) {
+                viewModel.selectTab(MyListTab.WATCHLIST)
+            }
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 156.dp),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                items(state.visibleMovies, key = { "movie-${it.id}" }) { movie ->
+                    MyListMovieCard(movie, onClick = { onMovieClick(movie.id) }, onRemove = { movieToRemove = movie })
+                }
+                items(state.visibleTvShows, key = { "tv-${it.id}" }) { show ->
+                    MyListTvShowCard(show, onClick = { onTvShowClick(show.id) }, onRemove = { tvShowToRemove = show })
+                }
             }
         }
 
