@@ -3,9 +3,12 @@ package com.inventsolutions.cineverse.feature.tvdetails.presentation
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.inventsolutions.cineverse.domain.model.TvEpisode
 import com.inventsolutions.cineverse.domain.model.TvShow
 import com.inventsolutions.cineverse.domain.model.TvShowCollectionState
+import com.inventsolutions.cineverse.domain.repository.TvEpisodeTrackingRepository
 import com.inventsolutions.cineverse.domain.repository.TvShowCollectionRepository
+import com.inventsolutions.cineverse.domain.usecase.CalculateTvShowProgressUseCase
 import com.inventsolutions.cineverse.domain.usecase.GetTvSeasonDetailsUseCase
 import com.inventsolutions.cineverse.domain.usecase.GetTvShowDetailsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -20,7 +23,9 @@ class TvShowDetailsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val getTvShowDetails: GetTvShowDetailsUseCase,
     private val getTvSeasonDetails: GetTvSeasonDetailsUseCase,
-    private val tvShowCollectionRepository: TvShowCollectionRepository
+    private val tvShowCollectionRepository: TvShowCollectionRepository,
+    private val tvEpisodeTrackingRepository: TvEpisodeTrackingRepository,
+    private val calculateTvShowProgress: CalculateTvShowProgressUseCase
 ) : ViewModel() {
     private val tvShowId: Int = checkNotNull(savedStateHandle["tvShowId"])
     private val _uiState = MutableStateFlow(TvShowDetailsUiState())
@@ -28,6 +33,7 @@ class TvShowDetailsViewModel @Inject constructor(
 
     init {
         observeCollection()
+        observeEpisodeTracking()
         load()
     }
 
@@ -52,17 +58,61 @@ class TvShowDetailsViewModel @Inject constructor(
         tvShowCollectionRepository.setPersonalRating(show, rating)
     }
 
+    fun setEpisodeWatched(episode: TvEpisode, watched: Boolean) {
+        viewModelScope.launch {
+            tvEpisodeTrackingRepository.setEpisodeWatched(tvShowId, episode, watched)
+        }
+    }
+
     fun selectSeason(seasonNumber: Int) {
-        if (_uiState.value.selectedSeasonNumber == seasonNumber &&
-            (_uiState.value.seasonDetails != null || _uiState.value.isLoadingSeason)
+        val state = _uiState.value
+        if (state.selectedSeasonNumber == seasonNumber &&
+            (state.seasonDetails != null || state.isLoadingSeason)
         ) return
-        loadSeason(seasonNumber)
+
+        val cachedSeason = state.seasonDetailsByNumber[seasonNumber]
+        if (cachedSeason != null) {
+            _uiState.update {
+                it.copy(
+                    selectedSeasonNumber = seasonNumber,
+                    seasonDetails = cachedSeason,
+                    isLoadingSeason = false,
+                    seasonError = null
+                )
+            }
+        } else {
+            _uiState.update {
+                it.copy(
+                    selectedSeasonNumber = seasonNumber,
+                    seasonDetails = null,
+                    isLoadingSeason = it.isLoadingSeasonCatalog,
+                    seasonError = null
+                )
+            }
+            if (!state.isLoadingSeasonCatalog) loadSeason(seasonNumber)
+        }
     }
 
     private fun observeCollection() {
         viewModelScope.launch {
             tvShowCollectionRepository.observeCollectionState(tvShowId).collect { collection ->
                 _uiState.update { it.copy(collection = collection) }
+            }
+        }
+    }
+
+    private fun observeEpisodeTracking() {
+        viewModelScope.launch {
+            tvEpisodeTrackingRepository.observeWatchedEpisodeIds(tvShowId).collect { watchedIds ->
+                _uiState.update { state ->
+                    state.copy(
+                        watchedEpisodeIds = watchedIds,
+                        showProgress = calculateTvShowProgress(
+                            state.seasonDetailsByNumber.values,
+                            watchedIds
+                        )
+                    )
+                }
             }
         }
     }
@@ -79,19 +129,34 @@ class TvShowDetailsViewModel @Inject constructor(
     private fun load() {
         viewModelScope.launch {
             _uiState.update {
-                it.copy(isLoading = true, details = null, error = null, selectedSeasonNumber = null, seasonDetails = null, seasonError = null)
+                it.copy(
+                    isLoading = true,
+                    details = null,
+                    error = null,
+                    selectedSeasonNumber = null,
+                    seasonDetails = null,
+                    seasonDetailsByNumber = emptyMap(),
+                    isLoadingSeason = false,
+                    isLoadingSeasonCatalog = false,
+                    seasonError = null,
+                    showProgress = calculateTvShowProgress(emptyList(), it.watchedEpisodeIds)
+                )
             }
             getTvShowDetails(tvShowId).fold(
                 onSuccess = { details ->
-                    val firstSeason = details.seasons.firstOrNull { it.seasonNumber > 0 }
+                    val firstSeason = details.seasons
+                        .filter { it.seasonNumber > 0 }
+                        .minByOrNull { it.seasonNumber }
                     _uiState.update { state ->
                         state.copy(
                             isLoading = false,
                             details = details,
-                            selectedSeasonNumber = firstSeason?.seasonNumber
+                            selectedSeasonNumber = firstSeason?.seasonNumber,
+                            isLoadingSeason = firstSeason != null,
+                            isLoadingSeasonCatalog = firstSeason != null
                         )
                     }
-                    firstSeason?.let { loadSeason(it.seasonNumber) }
+                    if (firstSeason != null) loadSeasonCatalog(details)
                 },
                 onFailure = { failure ->
                     _uiState.update {
@@ -101,6 +166,58 @@ class TvShowDetailsViewModel @Inject constructor(
                         )
                     }
                 }
+            )
+        }
+    }
+
+    /**
+     * Loads regular seasons one at a time to avoid a burst of TMDB requests.
+     * The selected season becomes visible as soon as its response arrives.
+     */
+    private suspend fun loadSeasonCatalog(details: com.inventsolutions.cineverse.domain.model.TvShowDetails) {
+        val seasons = details.seasons
+            .filter { it.seasonNumber > 0 }
+            .distinctBy { it.seasonNumber }
+            .sortedBy { it.seasonNumber }
+
+        seasons.forEach { season ->
+            getTvSeasonDetails(tvShowId, season.seasonNumber).fold(
+                onSuccess = { seasonDetails ->
+                    _uiState.update { state ->
+                        val catalog = state.seasonDetailsByNumber + (season.seasonNumber to seasonDetails)
+                        state.copy(
+                            seasonDetailsByNumber = catalog,
+                            seasonDetails = if (state.selectedSeasonNumber == season.seasonNumber) seasonDetails else state.seasonDetails,
+                            isLoadingSeason = if (state.selectedSeasonNumber == season.seasonNumber) false else state.isLoadingSeason,
+                            seasonError = if (state.selectedSeasonNumber == season.seasonNumber) null else state.seasonError,
+                            showProgress = calculateTvShowProgress(catalog.values, state.watchedEpisodeIds)
+                        )
+                    }
+                },
+                onFailure = { failure ->
+                    _uiState.update { state ->
+                        if (state.selectedSeasonNumber == season.seasonNumber &&
+                            state.seasonDetailsByNumber[season.seasonNumber] == null
+                        ) {
+                            state.copy(
+                                isLoadingSeason = false,
+                                seasonError = failure.message ?: "Unable to load this season."
+                            )
+                        } else state
+                    }
+                }
+            )
+        }
+
+        _uiState.update { state ->
+            state.copy(
+                isLoadingSeasonCatalog = false,
+                isLoadingSeason = if (state.seasonDetailsByNumber[state.selectedSeasonNumber] != null) false else state.isLoadingSeason,
+                seasonError = if (
+                    state.selectedSeasonNumber != null &&
+                    state.seasonDetailsByNumber[state.selectedSeasonNumber] == null &&
+                    state.seasonError == null
+                ) "Unable to load this season. Please try again." else state.seasonError
             )
         }
     }
@@ -117,10 +234,15 @@ class TvShowDetailsViewModel @Inject constructor(
             }
             getTvSeasonDetails(tvShowId, seasonNumber).fold(
                 onSuccess = { season ->
-                    _uiState.update {
-                        if (it.selectedSeasonNumber == seasonNumber) {
-                            it.copy(isLoadingSeason = false, seasonDetails = season)
-                        } else it
+                    _uiState.update { state ->
+                        val catalog = state.seasonDetailsByNumber + (seasonNumber to season)
+                        state.copy(
+                            seasonDetailsByNumber = catalog,
+                            seasonDetails = if (state.selectedSeasonNumber == seasonNumber) season else state.seasonDetails,
+                            isLoadingSeason = if (state.selectedSeasonNumber == seasonNumber) false else state.isLoadingSeason,
+                            seasonError = if (state.selectedSeasonNumber == seasonNumber) null else state.seasonError,
+                            showProgress = calculateTvShowProgress(catalog.values, state.watchedEpisodeIds)
+                        )
                     }
                 },
                 onFailure = { failure ->
