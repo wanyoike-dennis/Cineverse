@@ -24,8 +24,15 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.BookmarkAdd
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.CheckCircleOutline
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -53,6 +60,7 @@ import coil.compose.AsyncImage
 import com.inventsolutions.cineverse.core.designsystem.components.ShimmerPlaceholder
 import com.inventsolutions.cineverse.domain.model.TvEpisode
 import com.inventsolutions.cineverse.domain.model.TvShow
+import com.inventsolutions.cineverse.domain.model.TvShowCollectionState
 import com.inventsolutions.cineverse.domain.model.TvShowDetails
 import com.inventsolutions.cineverse.domain.model.TvVideo
 
@@ -68,6 +76,7 @@ fun TvShowDetailsScreen(
             state.isLoading -> TvDetailsLoadingState()
             state.details != null -> TvDetailsContent(
                 details = state.details!!,
+                collection = state.collection,
                 selectedSeasonNumber = state.selectedSeasonNumber,
                 seasonDetails = state.seasonDetails,
                 isLoadingSeason = state.isLoadingSeason,
@@ -75,6 +84,10 @@ fun TvShowDetailsScreen(
                 onBack = onBack,
                 onSeasonSelected = viewModel::selectSeason,
                 onRetrySeason = { state.selectedSeasonNumber?.let(viewModel::selectSeason) },
+                onFavoriteClick = viewModel::toggleFavorite,
+                onWatchlistClick = viewModel::toggleWatchlist,
+                onWatchedClick = viewModel::toggleWatched,
+                onRatingChange = viewModel::setPersonalRating,
                 onTvShowClick = onTvShowClick
             )
             else -> Column(
@@ -134,6 +147,7 @@ private fun TvDetailsLoadingState() {
 @Composable
 private fun TvDetailsContent(
     details: TvShowDetails,
+    collection: TvShowCollectionState,
     selectedSeasonNumber: Int?,
     seasonDetails: com.inventsolutions.cineverse.domain.model.TvSeasonDetails?,
     isLoadingSeason: Boolean,
@@ -141,6 +155,10 @@ private fun TvDetailsContent(
     onBack: () -> Unit,
     onSeasonSelected: (Int) -> Unit,
     onRetrySeason: () -> Unit,
+    onFavoriteClick: () -> Unit,
+    onWatchlistClick: () -> Unit,
+    onWatchedClick: () -> Unit,
+    onRatingChange: (Int?) -> Unit,
     onTvShowClick: (Int) -> Unit
 ) {
     val uriHandler = LocalUriHandler.current
@@ -176,6 +194,33 @@ private fun TvDetailsContent(
                 }
                 TvDetailsHeading("THE STORY", "A little about this series")
                 Text(details.show.overview.ifBlank { "No overview is available for this series yet." }, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        item {
+            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                TvDetailsHeading("YOUR COLLECTION", "Keep track of this series")
+                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    TvCollectionAction("Favorite", "Favorited", collection.isFavorite, Icons.Filled.Favorite, Icons.Outlined.FavoriteBorder, onFavoriteClick, Modifier.weight(1f))
+                    TvCollectionAction("Watchlist", "In watchlist", collection.isWatchlisted, Icons.Filled.BookmarkAdd, Icons.Outlined.BookmarkBorder, onWatchlistClick, Modifier.weight(1f))
+                    TvCollectionAction("Watched", "Watched", collection.isWatched, Icons.Filled.CheckCircle, Icons.Outlined.CheckCircleOutline, onWatchedClick, Modifier.weight(1f))
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("YOUR RATING", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        (1..5).forEach { rating ->
+                            IconButton(onClick = { onRatingChange(if (collection.personalRating == rating) null else rating) }) {
+                                Icon(
+                                    imageVector = if (collection.personalRating != null && rating <= collection.personalRating) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                                    contentDescription = "Rate $rating out of 5",
+                                    tint = if (collection.personalRating != null && rating <= collection.personalRating) Color(0xFFFFC247) else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        if (collection.personalRating != null) {
+                            TextButton(onClick = { onRatingChange(null) }) { Text("Clear") }
+                        }
+                    }
+                }
             }
         }
         item {
@@ -277,6 +322,34 @@ private fun TvDetailsContent(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TvCollectionAction(
+    label: String,
+    selectedLabel: String,
+    selected: Boolean,
+    selectedIcon: androidx.compose.ui.graphics.vector.ImageVector,
+    unselectedIcon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier.clickable(onClick = onClick),
+        shape = RoundedCornerShape(15.dp),
+        color = if (selected) colors.primaryContainer else colors.surface,
+        tonalElevation = if (selected) 2.dp else 0.dp
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Icon(if (selected) selectedIcon else unselectedIcon, contentDescription = null, tint = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            Text(if (selected) selectedLabel else label, style = MaterialTheme.typography.labelSmall, color = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
