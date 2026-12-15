@@ -45,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +60,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.inventsolutions.cineverse.domain.model.MovieDiscoveryFilters
+import com.inventsolutions.cineverse.core.designsystem.components.DiscoveryMediaType
+import com.inventsolutions.cineverse.core.designsystem.components.MediaTypeSelector
 import java.util.Calendar
 
 private val ExploreAccent = Color(0xFFF04B16)
@@ -67,6 +70,25 @@ private val ExploreAccent = Color(0xFFF04B16)
 fun ExploreScreen(
     onMovieClick: (Int) -> Unit,
     viewModel: ExploreViewModel = hiltViewModel()
+) {
+    var selectedMedia by rememberSaveable { mutableStateOf(DiscoveryMediaType.MOVIES) }
+    when (selectedMedia) {
+        DiscoveryMediaType.MOVIES -> MovieExploreScreen(
+            onMovieClick = onMovieClick,
+            viewModel = viewModel,
+            onSwitchToTv = { selectedMedia = DiscoveryMediaType.TV_SHOWS }
+        )
+        DiscoveryMediaType.TV_SHOWS -> TvExploreScreen(
+            onSwitchToMovies = { selectedMedia = DiscoveryMediaType.MOVIES }
+        )
+    }
+}
+
+@Composable
+private fun MovieExploreScreen(
+    onMovieClick: (Int) -> Unit,
+    viewModel: ExploreViewModel,
+    onSwitchToTv: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val currentYear = remember { Calendar.getInstance().get(Calendar.YEAR) }
@@ -83,6 +105,11 @@ fun ExploreScreen(
             .padding(horizontal = 18.dp)
             .padding(top = 18.dp)
     ) {
+        MediaTypeSelector(
+            selected = DiscoveryMediaType.MOVIES,
+            onSelected = { if (it == DiscoveryMediaType.TV_SHOWS) onSwitchToTv() }
+        )
+        Spacer(Modifier.height(16.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
