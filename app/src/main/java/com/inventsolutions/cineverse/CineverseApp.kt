@@ -22,6 +22,7 @@ import com.inventsolutions.cineverse.core.navigation.AppDestination
 import com.inventsolutions.cineverse.core.preferences.ThemeMode
 import com.inventsolutions.cineverse.feature.connectivity.ConnectivityViewModel
 import com.inventsolutions.cineverse.feature.details.presentation.MovieDetailsScreen
+import com.inventsolutions.cineverse.feature.tvdetails.presentation.TvShowDetailsScreen
 import com.inventsolutions.cineverse.feature.explore.presentation.ExploreScreen
 import com.inventsolutions.cineverse.feature.home.presentation.HomeScreen
 import com.inventsolutions.cineverse.feature.mylist.presentation.MyListScreen
@@ -52,6 +53,7 @@ fun CineverseApp(
         bottomBar = {
             if (
                 currentRoute != AppDestination.MovieDetails &&
+                currentRoute != AppDestination.TvShowDetails &&
                 currentRoute != AppDestination.PersonProfile &&
                 currentRoute != AppDestination.About &&
                 currentRoute != AppDestination.Privacy
@@ -75,10 +77,16 @@ fun CineverseApp(
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(route = AppDestination.Home) {
-                HomeScreen(onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) })
+                HomeScreen(
+                    onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) },
+                    onTvShowClick = { tvShowId -> navController.navigate(AppDestination.tvShowDetails(tvShowId)) }
+                )
             }
             composable(route = AppDestination.Explore) {
-                ExploreScreen(onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) })
+                ExploreScreen(
+                    onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) },
+                    onTvShowClick = { tvShowId -> navController.navigate(AppDestination.tvShowDetails(tvShowId)) }
+                )
             }
             composable(route = AppDestination.Search) {
                 SearchScreen(
@@ -123,6 +131,16 @@ fun CineverseApp(
                 MovieDetailsScreen(
                     onBack = { navController.popBackStack() },
                     onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) }
+                )
+            }
+
+            composable(
+                route = AppDestination.TvShowDetails,
+                arguments = listOf(navArgument("tvShowId") { type = NavType.IntType })
+            ) {
+                TvShowDetailsScreen(
+                    onBack = { navController.popBackStack() },
+                    onTvShowClick = { tvShowId -> navController.navigate(AppDestination.tvShowDetails(tvShowId)) }
                 )
             }
         }
