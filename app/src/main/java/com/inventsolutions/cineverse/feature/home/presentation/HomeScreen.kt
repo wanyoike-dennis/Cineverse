@@ -45,6 +45,7 @@ import com.inventsolutions.cineverse.feature.home.presentation.components.MovieP
 @Composable
 fun HomeScreen(
     onMovieClick: (Int) -> Unit = {},
+    onTvShowClick: (Int) -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     var selectedMedia by rememberSaveable { mutableStateOf(DiscoveryMediaType.MOVIES) }
@@ -55,7 +56,8 @@ fun HomeScreen(
             onSwitchToTv = { selectedMedia = DiscoveryMediaType.TV_SHOWS }
         )
         DiscoveryMediaType.TV_SHOWS -> TvHomeScreen(
-            onSwitchToMovies = { selectedMedia = DiscoveryMediaType.MOVIES }
+            onSwitchToMovies = { selectedMedia = DiscoveryMediaType.MOVIES },
+            onTvShowClick = onTvShowClick
         )
     }
 }
