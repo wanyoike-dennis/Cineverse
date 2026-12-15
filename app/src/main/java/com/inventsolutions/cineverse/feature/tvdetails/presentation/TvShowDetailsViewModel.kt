@@ -86,6 +86,16 @@ class TvShowDetailsViewModel @Inject constructor(
         _uiState.value.selectedEpisode?.let(::openEpisode)
     }
 
+    fun canNavigateEpisode(direction: Int): Boolean {
+        val state = _uiState.value
+        val current = state.selectedEpisode ?: return false
+        val episodes = state.seasonDetailsByNumber.values.flatMap { it.episodes }
+            .distinctBy { it.id }
+            .sortedWith(compareBy<TvEpisode> { it.seasonNumber }.thenBy { it.episodeNumber })
+        val index = episodes.indexOfFirst { it.id == current.id }
+        return index >= 0 && episodes.getOrNull(index + direction) != null
+    }
+
     fun navigateEpisode(direction: Int) {
         val state = _uiState.value
         val current = state.selectedEpisode ?: return
@@ -93,6 +103,7 @@ class TvShowDetailsViewModel @Inject constructor(
             .distinctBy { it.id }
             .sortedWith(compareBy<TvEpisode> { it.seasonNumber }.thenBy { it.episodeNumber })
         val index = episodes.indexOfFirst { it.id == current.id }
+        if (index < 0) return
         val target = episodes.getOrNull(index + direction) ?: return
         openEpisode(target)
     }
