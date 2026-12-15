@@ -86,6 +86,8 @@ class LegacyPersonalDataMigrationTest {
 
         try {
             LegacyPersonalDataMigration.migrateIfNeeded(context, personal)
+            // A second startup must not duplicate or erase already migrated records.
+            LegacyPersonalDataMigration.migrateIfNeeded(context, personal)
 
             val movie = personal.savedMovieDao().getAllForMigration().single()
             assertEquals(42, movie.movieId)
