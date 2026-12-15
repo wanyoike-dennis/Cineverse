@@ -11,6 +11,7 @@ import com.inventsolutions.cineverse.data.remote.dto.TmdbPersonDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbPersonMovieCreditDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbPersonMovieCreditsDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbPersonSearchResponseDto
+import com.inventsolutions.cineverse.data.remote.dto.TmdbTvShowListResponseDto
 import com.inventsolutions.cineverse.domain.model.MovieDiscoveryFilters
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -186,6 +187,35 @@ class TmdbMovieRepositoryTest {
             totalPages = 1,
             totalResults = 1
         )
+
+        private fun tvResponse(page: Int = 1) = TmdbTvShowListResponseDto(
+            page = page,
+            results = emptyList(),
+            totalPages = 1,
+            totalResults = 0
+        )
+
+        override suspend fun getTrendingTvShows(language: String, page: Int) = tvResponse(page)
+        override suspend fun getPopularTvShows(language: String, page: Int) = tvResponse(page)
+        override suspend fun getTopRatedTvShows(language: String, page: Int) = tvResponse(page)
+        override suspend fun getAiringTodayTvShows(language: String, page: Int) = tvResponse(page)
+        override suspend fun getOnTheAirTvShows(language: String, page: Int) = tvResponse(page)
+
+        override suspend fun getTvGenres(language: String) =
+            TmdbGenreListResponseDto(genres = emptyList())
+
+        override suspend fun discoverTvShowsByGenre(
+            genreId: Int,
+            language: String,
+            page: Int,
+            sortBy: String
+        ) = tvResponse(page)
+
+        override suspend fun searchTvShows(
+            query: String,
+            language: String,
+            page: Int
+        ) = tvResponse(page)
 
         override suspend fun getPersonDetails(
             personId: Int,
