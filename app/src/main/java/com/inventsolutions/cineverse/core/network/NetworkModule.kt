@@ -73,8 +73,15 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideTvShowRepository(
+    @Named("remote")
+    fun provideRemoteTvShowRepository(
         repository: TmdbTvShowRepository
+    ): TvShowRepository = repository
+
+    @Provides
+    @Singleton
+    fun provideTvShowRepository(
+        repository: OfflineFirstTvShowRepository
     ): TvShowRepository = repository
 
     @Provides
