@@ -23,21 +23,20 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.inventsolutions.cineverse.core.navigation.AppDestination
 
-private val NavigationBlack = Color(0xFF050505)
-private val NavigationOrange = Color(0xFFF04B16)
-private val NavigationMuted = Color(0xFF858585)
+private val NavigationOrange = androidx.compose.ui.graphics.Color(0xFFF04B16)
 
 @Composable
 fun CineverseBottomBar(
@@ -52,7 +51,7 @@ fun CineverseBottomBar(
         Surface(
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(62.dp)
                 .shadow(elevation = 12.dp, shape = RoundedCornerShape(20.dp)),
-            color = NavigationBlack,
+            color = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(20.dp)
         ) {
             Row(
@@ -73,7 +72,7 @@ fun CineverseBottomBar(
                 .semantics { contentDescription = "Explore" },
             shape = CircleShape,
             color = NavigationOrange,
-            border = BorderStroke(4.dp, Color.White),
+            border = BorderStroke(4.dp, MaterialTheme.colorScheme.surface),
             shadowElevation = 10.dp
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -93,8 +92,13 @@ private fun ActiveNavigationItem(
 ) {
     Column(modifier = modifier.height(62.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         IconButton(onClick = onClick, modifier = Modifier.size(44.dp).semantics { contentDescription = label }) {
-            Icon(icon, contentDescription = null, tint = if (selected) NavigationOrange else NavigationMuted, modifier = Modifier.size(23.dp))
+            Icon(icon, contentDescription = null, tint = if (selected) NavigationOrange else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(23.dp))
         }
-        Box(Modifier.padding(top = 1.dp).size(width = 12.dp, height = 3.dp).background(if (selected) NavigationOrange else Color.Transparent, CircleShape))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (selected) NavigationOrange else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
     }
 }
