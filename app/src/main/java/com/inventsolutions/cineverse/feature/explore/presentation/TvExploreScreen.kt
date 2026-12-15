@@ -57,6 +57,7 @@ fun TvExploreScreen(
     viewModel: TvExploreViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val selectedGenre = state.selectedGenre
 
     Column(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
@@ -84,7 +85,7 @@ fun TvExploreScreen(
         }
         Spacer(Modifier.height(18.dp))
         TvGenreDropdown(
-            selected = state.selectedGenre?.name ?: "All genres",
+            selected = selectedGenre?.name ?: "All genres",
             genres = state.genres.map { it.name },
             onSelected = { name ->
                 viewModel.selectGenre(state.genres.firstOrNull { it.name == name })
@@ -114,7 +115,7 @@ fun TvExploreScreen(
                 Row(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Column {
-                        Text(if (state.selectedGenre == null) "Popular TV shows" else state.selectedGenre.name,
+                        Text(if (selectedGenre == null) "Popular TV shows" else selectedGenre.name,
                             style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text("${state.shows.size} shows loaded", style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
