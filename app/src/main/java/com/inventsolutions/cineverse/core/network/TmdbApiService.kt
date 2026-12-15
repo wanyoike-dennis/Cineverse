@@ -5,6 +5,7 @@ import com.inventsolutions.cineverse.data.remote.dto.TmdbMovieDetailsDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbMovieListResponseDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbPersonDetailsDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbPersonSearchResponseDto
+import com.inventsolutions.cineverse.data.remote.dto.TmdbTvEpisodeDetailsDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbTvSeasonDetailsDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbTvShowDetailsDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbTvShowListResponseDto
@@ -118,6 +119,14 @@ interface TmdbApiService {
         @Path("season_number") seasonNumber: Int,
         @Query("language") language: String = "en-US"
     ): TmdbTvSeasonDetailsDto
+
+    @GET("tv/{series_id}/season/{season_number}/episode/{episode_number}")
+    suspend fun getTvEpisodeDetails(
+        @Path("series_id") tvShowId: Int,
+        @Path("season_number") seasonNumber: Int,
+        @Path("episode_number") episodeNumber: Int,
+        @Query("language") language: String = "en-US"
+    ): TmdbTvEpisodeDetailsDto
 
     @GET("movie/{movie_id}")
     suspend fun getMovieDetails(
