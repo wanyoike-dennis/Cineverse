@@ -5,8 +5,17 @@ import com.inventsolutions.cineverse.domain.model.MovieCollectionEntry
 import com.inventsolutions.cineverse.domain.model.MovieCollectionState
 import com.inventsolutions.cineverse.domain.model.TvShow
 import com.inventsolutions.cineverse.domain.model.TvShowCollectionState
+import com.inventsolutions.cineverse.domain.model.TvEpisode
+import com.inventsolutions.cineverse.domain.model.TvEpisodeDetails
+import com.inventsolutions.cineverse.domain.model.TvGenre
+import com.inventsolutions.cineverse.domain.model.TvSeasonDetails
+import com.inventsolutions.cineverse.domain.model.TvShowDetails
+import com.inventsolutions.cineverse.domain.model.PagedResult
 import com.inventsolutions.cineverse.domain.repository.FavoriteRepository
 import com.inventsolutions.cineverse.domain.repository.TvShowCollectionRepository
+import com.inventsolutions.cineverse.domain.repository.TvEpisodeTrackingRepository
+import com.inventsolutions.cineverse.domain.repository.TvShowRepository
+import com.inventsolutions.cineverse.domain.usecase.GetTvShowDetailsUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,7 +37,7 @@ class MyListViewModelTest {
         try {
             val show = tvShow(42)
             val tvRepository = FakeTvShowCollectionRepository(watchlist = listOf(show))
-            val viewModel = MyListViewModel(FakeFavoriteRepository(), tvRepository)
+            val viewModel = createViewModel(tvRepository, listOf(show), watchedIds = setOf(100, 101, 102))
             advanceUntilIdle()
 
             assertEquals(listOf(show), viewModel.uiState.value.tvWatchlist)
@@ -51,9 +60,9 @@ class MyListViewModelTest {
         try {
             val favorite = tvShow(7)
             val watched = tvShow(8)
-            val viewModel = MyListViewModel(
-                FakeFavoriteRepository(),
-                FakeTvShowCollectionRepository(favorites = listOf(favorite), watched = listOf(watched))
+            val viewModel = createViewModel(
+                FakeTvShowCollectionRepository(favorites = listOf(favorite), watched = listOf(watched)),
+                listOf(favorite, watched)
             )
             advanceUntilIdle()
 
@@ -65,6 +74,69 @@ class MyListViewModelTest {
         } finally {
             Dispatchers.resetMain()
         }
+    }
+
+
+    @Test
+    fun progressObserverUpdatesWhenWatchedEpisodesChange() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val show = tvShow(99)
+            val tracking = FakeTvEpisodeTrackingRepository()
+            val viewModel = createViewModel(
+                FakeTvShowCollectionRepository(watchlist = listOf(show)),
+                listOf(show),
+                trackingRepository = tracking
+            )
+            advanceUntilIdle()
+
+            tracking.setWatchedIds(show.id, setOf(1, 2, 3, 4))
+            advanceUntilIdle()
+
+            val progress = viewModel.uiState.value.tvShowProgress.getValue(show.id)
+            assertEquals(4, progress.watchedEpisodes)
+            assertEquals(10, progress.totalEpisodes)
+            assertEquals(0.4f, progress.progressFraction, 0.001f)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    private fun createViewModel(
+        tvRepository: FakeTvShowCollectionRepository,
+        shows: List<TvShow>,
+        watchedIds: Set<Int> = emptySet(),
+        trackingRepository: FakeTvEpisodeTrackingRepository = FakeTvEpisodeTrackingRepository(
+            shows.associate { it.id to watchedIds }
+        )
+    ): MyListViewModel {
+        val details = shows.associate { show ->
+            show.id to TvShowDetails(
+                show = show,
+                originalName = show.name,
+                tagline = "",
+                status = "Returning Series",
+                type = "Scripted",
+                lastAirDate = null,
+                episodeRunTimeMinutes = emptyList(),
+                numberOfSeasons = 1,
+                numberOfEpisodes = 10,
+                inProduction = true,
+                genres = emptyList(),
+                seasons = emptyList(),
+                cast = emptyList(),
+                crew = emptyList(),
+                trailers = emptyList(),
+                similarShows = emptyList(),
+                recommendedShows = emptyList()
+            )
+        }
+        return MyListViewModel(
+            FakeFavoriteRepository(),
+            tvRepository,
+            GetTvShowDetailsUseCase(FakeTvShowRepository(details)),
+            trackingRepository
+        )
     }
 
     private fun tvShow(id: Int) = TvShow(
@@ -127,4 +199,43 @@ class MyListViewModelTest {
         }
         override suspend fun setPersonalRating(show: TvShow, rating: Int?) = Unit
     }
+    private class FakeTvEpisodeTrackingRepository(
+        initial: Map<Int, Set<Int>> = emptyMap()
+    ) : TvEpisodeTrackingRepository {
+        private val states = initial.mapValues { MutableStateFlow(it.value) }.toMutableMap()
+
+        override fun observeWatchedEpisodeIds(tvShowId: Int): Flow<Set<Int>> =
+            states.getOrPut(tvShowId) { MutableStateFlow(emptySet()) }
+
+        override suspend fun setEpisodeWatched(tvShowId: Int, episode: TvEpisode, watched: Boolean) {
+            val state = states.getOrPut(tvShowId) { MutableStateFlow(emptySet()) }
+            state.value = if (watched) state.value + episode.id else state.value - episode.id
+        }
+
+        fun setWatchedIds(tvShowId: Int, ids: Set<Int>) {
+            states.getOrPut(tvShowId) { MutableStateFlow(emptySet()) }.value = ids
+        }
+    }
+
+    private class FakeTvShowRepository(
+        private val details: Map<Int, TvShowDetails>
+    ) : TvShowRepository {
+        override suspend fun getTrendingTvShows() = Result.success(emptyList<TvShow>())
+        override suspend fun getPopularTvShows(page: Int) = Result.success(emptyList<TvShow>())
+        override suspend fun getTopRatedTvShows(page: Int) = Result.success(emptyList<TvShow>())
+        override suspend fun getAiringTodayTvShows(page: Int) = Result.success(emptyList<TvShow>())
+        override suspend fun getOnTheAirTvShows(page: Int) = Result.success(emptyList<TvShow>())
+        override suspend fun getTvGenres() = Result.success(emptyList<TvGenre>())
+        override suspend fun discoverTvShowsByGenre(genreId: Int, page: Int) = Result.success(emptyList<TvShow>())
+        override suspend fun searchTvShows(query: String, page: Int) =
+            Result.success(PagedResult(emptyList<TvShow>(), page, 0, 0))
+        override suspend fun getTvShowDetails(tvShowId: Int) =
+            details[tvShowId]?.let { Result.success(it) }
+                ?: Result.failure(IllegalArgumentException("Unknown show"))
+        override suspend fun getTvSeasonDetails(tvShowId: Int, seasonNumber: Int) =
+            Result.failure<TvSeasonDetails>(UnsupportedOperationException())
+        override suspend fun getTvEpisodeDetails(tvShowId: Int, seasonNumber: Int, episodeNumber: Int) =
+            Result.failure<TvEpisodeDetails>(UnsupportedOperationException())
+    }
+
 }
