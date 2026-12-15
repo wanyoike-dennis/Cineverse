@@ -1,0 +1,10 @@
+package com.inventsolutions.cineverse.domain.usecase
+
+import com.inventsolutions.cineverse.domain.repository.TvShowRepository
+import javax.inject.Inject
+
+class GetTvShowDetailsUseCase @Inject constructor(
+    private val repository: TvShowRepository
+) {
+    suspend operator fun invoke(tvShowId: Int) = repository.getTvShowDetails(tvShowId)
+}
