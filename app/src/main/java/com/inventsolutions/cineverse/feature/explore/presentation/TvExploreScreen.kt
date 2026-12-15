@@ -54,6 +54,7 @@ import com.inventsolutions.cineverse.domain.model.TvShow
 @Composable
 fun TvExploreScreen(
     onSwitchToMovies: () -> Unit,
+    onTvShowClick: (Int) -> Unit,
     viewModel: TvExploreViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -131,7 +132,7 @@ fun TvExploreScreen(
                 ) {
                     items(state.shows, key = { it.id }) { show ->
                         Column(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().clickable { onTvShowClick(show.id) },
                             verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             AsyncImage(
