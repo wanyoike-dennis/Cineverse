@@ -1,37 +1,63 @@
 package com.inventsolutions.cineverse.data.repository
 
 import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+import com.inventsolutions.cineverse.data.local.dao.CachedTvCollectionDao
 import com.inventsolutions.cineverse.data.local.dao.CachedTvDetailsDao
+import com.inventsolutions.cineverse.data.local.entity.CachedTvCollectionEntity
 import com.inventsolutions.cineverse.data.local.entity.CachedTvDetailsEntity
 import com.inventsolutions.cineverse.domain.model.*
 import com.inventsolutions.cineverse.domain.repository.TvShowRepository
 import kotlinx.coroutines.CancellationException
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Named
 
 class OfflineFirstTvShowRepository @Inject constructor(
     @Named("remote") private val remote: TvShowRepository,
-    private val cache: CachedTvDetailsDao
+    private val cache: CachedTvDetailsDao,
+    private val collectionCache: CachedTvCollectionDao
 ) : TvShowRepository {
-    override suspend fun getTrendingTvShows() = remote.getTrendingTvShows()
-    override suspend fun getPopularTvShows(page: Int) = remote.getPopularTvShows(page)
-    override suspend fun getTopRatedTvShows(page: Int) = remote.getTopRatedTvShows(page)
-    override suspend fun getAiringTodayTvShows(page: Int) = remote.getAiringTodayTvShows(page)
-    override suspend fun getOnTheAirTvShows(page: Int) = remote.getOnTheAirTvShows(page)
-    override suspend fun getTvGenres() = remote.getTvGenres()
-    override suspend fun discoverTvShowsByGenre(genreId: Int, page: Int) =
-        remote.discoverTvShowsByGenre(genreId, page)
-    override suspend fun searchTvShows(query: String, page: Int) =
-        remote.searchTvShows(query, page)
+    private val gson = Gson()
+
+    override suspend fun getTrendingTvShows(): Result<List<TvShow>> =
+        fetchList("trending:1") { remote.getTrendingTvShows() }
+
+    override suspend fun getPopularTvShows(page: Int): Result<List<TvShow>> =
+        fetchList("popular:$page") { remote.getPopularTvShows(page) }
+
+    override suspend fun getTopRatedTvShows(page: Int): Result<List<TvShow>> =
+        fetchList("top-rated:$page") { remote.getTopRatedTvShows(page) }
+
+    override suspend fun getAiringTodayTvShows(page: Int): Result<List<TvShow>> =
+        fetchList("airing-today:$page") { remote.getAiringTodayTvShows(page) }
+
+    override suspend fun getOnTheAirTvShows(page: Int): Result<List<TvShow>> =
+        fetchList("on-the-air:$page") { remote.getOnTheAirTvShows(page) }
+
+    override suspend fun getTvGenres(): Result<List<TvGenre>> =
+        fetchJson("genres", object : TypeToken<List<TvGenre>>() {}.type) {
+            remote.getTvGenres()
+        }
+
+    override suspend fun discoverTvShowsByGenre(genreId: Int, page: Int): Result<List<TvShow>> =
+        fetchList("genre:$genreId:$page") { remote.discoverTvShowsByGenre(genreId, page) }
+
+    override suspend fun searchTvShows(query: String, page: Int): Result<PagedResult<TvShow>> {
+        val normalized = query.trim().lowercase(Locale.ROOT)
+        if (normalized.isBlank()) return remote.searchTvShows(query, page)
+        return fetchJson("search:$normalized:$page", object : TypeToken<PagedResult<TvShow>>() {}.type) {
+            remote.searchTvShows(query, page)
+        }
+    }
 
     override suspend fun getTvShowDetails(tvShowId: Int): Result<TvShowDetails> =
-        fetch("show:$tvShowId", TvShowDetails::class.java) { remote.getTvShowDetails(tvShowId) }
+        fetchDetails("show:$tvShowId", TvShowDetails::class.java) {
+            remote.getTvShowDetails(tvShowId)
+        }
 
-    override suspend fun getTvSeasonDetails(
-        tvShowId: Int,
-        seasonNumber: Int
-    ): Result<TvSeasonDetails> =
-        fetch("season:$tvShowId:$seasonNumber", TvSeasonDetails::class.java) {
+    override suspend fun getTvSeasonDetails(tvShowId: Int, seasonNumber: Int): Result<TvSeasonDetails> =
+        fetchDetails("season:$tvShowId:$seasonNumber", TvSeasonDetails::class.java) {
             remote.getTvSeasonDetails(tvShowId, seasonNumber)
         }
 
@@ -40,38 +66,106 @@ class OfflineFirstTvShowRepository @Inject constructor(
         seasonNumber: Int,
         episodeNumber: Int
     ): Result<TvEpisodeDetails> =
-        fetch("episode:$tvShowId:$seasonNumber:$episodeNumber", TvEpisodeDetails::class.java) {
+        fetchDetails("episode:$tvShowId:$seasonNumber:$episodeNumber", TvEpisodeDetails::class.java) {
             remote.getTvEpisodeDetails(tvShowId, seasonNumber, episodeNumber)
         }
 
-    private suspend fun <T : Any> fetch(
+    private suspend fun fetchList(
         key: String,
-        type: Class<T>,
+        request: suspend () -> Result<List<TvShow>>
+    ): Result<List<TvShow>> =
+        fetchJson(key, object : TypeToken<List<TvShow>>() {}.type, request)
+
+    private suspend fun <T> fetchJson(
+        key: String,
+        type: java.lang.reflect.Type,
         request: suspend () -> Result<T>
     ): Result<T> {
-        val cached = try {
-            cache.getDetails(key)?.let { Gson().fromJson(it.detailsJson, type) }
+        val cached = readCollection(key, type)
+        if (cached != null && cached.ageMillis() <= FRESH_FOR_MILLIS) {
+            @Suppress("UNCHECKED_CAST")
+            return Result.success(cached.value as T)
+        }
+
+        val result = request()
+        if (result.isSuccess) {
+            val value = result.getOrThrow()
+            try {
+                val paged = value as? PagedResult<*>
+                collectionCache.upsert(
+                    CachedTvCollectionEntity(
+                        cacheKey = key,
+                        responseJson = gson.toJson(value),
+                        page = paged?.page ?: 1,
+                        totalPages = paged?.totalPages ?: 1,
+                        totalResults = paged?.totalResults ?: ((value as? List<*>)?.size ?: 0),
+                        cachedAt = System.currentTimeMillis()
+                    )
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // A cache failure must not hide a successful network response.
+            }
+            return result
+        }
+
+        val failure = result.exceptionOrNull() ?: IllegalStateException("TV catalogue request failed")
+        if (failure is CancellationException) throw failure
+        if (cached != null && cached.ageMillis() <= MAX_STALE_MILLIS) {
+            @Suppress("UNCHECKED_CAST")
+            return Result.success(cached.value as T)
+        }
+        return Result.failure(failure)
+    }
+
+    private suspend fun <T> readCollection(key: String, type: java.lang.reflect.Type): CachedValue<T>? =
+        try {
+            val row = collectionCache.getCollection(key) ?: return null
+            val value = gson.fromJson<T>(row.responseJson, type) ?: return null
+            CachedValue(value, row.cachedAt)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
             null
         }
 
-        val remoteResult = request()
-        if (remoteResult.isSuccess) {
-            val value = remoteResult.getOrThrow()
+    private suspend fun <T : Any> fetchDetails(
+        key: String,
+        type: Class<T>,
+        request: suspend () -> Result<T>
+    ): Result<T> {
+        val cached = try {
+            cache.getDetails(key)?.let { gson.fromJson(it.detailsJson, type) }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+        val result = request()
+        if (result.isSuccess) {
             try {
-                cache.upsert(CachedTvDetailsEntity(key, Gson().toJson(value), System.currentTimeMillis()))
+                cache.upsert(
+                    CachedTvDetailsEntity(key, gson.toJson(result.getOrThrow()), System.currentTimeMillis())
+                )
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                // Keep a successful network response usable if local persistence fails.
+                // Keep a successful remote response usable.
             }
-            return remoteResult
+            return result
         }
-
-        val failure = remoteResult.exceptionOrNull() ?: IllegalStateException("TV details request failed")
+        val failure = result.exceptionOrNull() ?: IllegalStateException("TV details request failed")
         if (failure is CancellationException) throw failure
         return if (cached != null) Result.success(cached) else Result.failure(failure)
+    }
+
+    private data class CachedValue<T>(val value: T, val cachedAt: Long) {
+        fun ageMillis() = (System.currentTimeMillis() - cachedAt).coerceAtLeast(0L)
+    }
+
+    private companion object {
+        const val FRESH_FOR_MILLIS = 6 * 60 * 60 * 1000L
+        const val MAX_STALE_MILLIS = 30L * 24 * 60 * 60 * 1000
     }
 }
