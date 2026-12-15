@@ -11,6 +11,8 @@ import com.inventsolutions.cineverse.data.remote.dto.TmdbPersonDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbPersonMovieCreditDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbPersonMovieCreditsDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbPersonSearchResponseDto
+import com.inventsolutions.cineverse.data.remote.dto.TmdbTvShowDetailsDto
+import com.inventsolutions.cineverse.data.remote.dto.TmdbTvSeasonDetailsDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbTvShowListResponseDto
 import com.inventsolutions.cineverse.domain.model.MovieDiscoveryFilters
 import kotlinx.coroutines.runBlocking
@@ -216,6 +218,18 @@ class TmdbMovieRepositoryTest {
             language: String,
             page: Int
         ) = tvResponse(page)
+
+        override suspend fun getTvShowDetails(
+            tvShowId: Int,
+            language: String,
+            appendToResponse: String
+        ) = TmdbTvShowDetailsDto(id = tvShowId, name = "Test Series")
+
+        override suspend fun getTvSeasonDetails(
+            tvShowId: Int,
+            seasonNumber: Int,
+            language: String
+        ) = TmdbTvSeasonDetailsDto(id = tvShowId, seasonNumber = seasonNumber)
 
         override suspend fun getPersonDetails(
             personId: Int,
