@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Tv
+import androidx.compose.material.icons.outlined.BrokenImage
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -123,6 +124,28 @@ fun TvExploreScreen(
                     }
                     if (state.isLoadingMore) CircularProgressIndicator(modifier = Modifier.size(18.dp))
                 }
+                if (state.error != null) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                state.error.orEmpty(),
+                                modifier = Modifier.weight(1f),
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            TextButton(onClick = viewModel::retryShows) { Text("Retry") }
+                        }
+                    }
+                }
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = 112.dp),
                     modifier = Modifier.fillMaxSize(),
@@ -135,13 +158,31 @@ fun TvExploreScreen(
                             modifier = Modifier.fillMaxWidth().clickable { onTvShowClick(show.id) },
                             verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            AsyncImage(
-                                model = show.posterPath?.let { "https://image.tmdb.org/t/p/w342$it" },
-                                contentDescription = "Poster for ${show.name}",
-                                contentScale = ContentScale.Crop,
+                            val posterModel = show.posterPath?.takeIf { it.isNotBlank() }
+                                ?.let { "https://image.tmdb.org/t/p/w342$it" }
+                            var posterFailed by remember(posterModel) { mutableStateOf(posterModel == null) }
+                            Box(
                                 modifier = Modifier.fillMaxWidth().aspectRatio(0.68f)
-                                    .clip(RoundedCornerShape(11.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
-                            )
+                                    .clip(RoundedCornerShape(11.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (!posterFailed) {
+                                    AsyncImage(
+                                        model = posterModel,
+                                        contentDescription = "Poster for ${show.name}",
+                                        contentScale = ContentScale.Crop,
+                                        onError = { posterFailed = true },
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                } else {
+                                    Icon(
+                                        Icons.Outlined.BrokenImage,
+                                        contentDescription = "Poster unavailable",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(34.dp)
+                                    )
+                                }
+                            }
                             Text(show.name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
                                 maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text("★  ${"%.1f".format(show.voteAverage)}  •  ${show.firstAirDate?.take(4).orEmpty()}",
@@ -158,7 +199,9 @@ fun TvExploreScreen(
                     } else if (state.canLoadMore) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             Box(Modifier.fillMaxWidth().padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
-                                TextButton(onClick = viewModel::loadMore) { Text("Load more TV shows") }
+                                TextButton(onClick = viewModel::loadMore) {
+                                    Text(if (state.error != null) "Retry loading more" else "Load more TV shows")
+                                }
                             }
                         }
                     }
