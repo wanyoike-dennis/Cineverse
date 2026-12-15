@@ -1,10 +1,13 @@
 package com.inventsolutions.cineverse.data.repository
 
 import com.inventsolutions.cineverse.core.network.TmdbApiService
+import com.inventsolutions.cineverse.data.mapper.toDetailsDomain
 import com.inventsolutions.cineverse.data.mapper.toDomain
 import com.inventsolutions.cineverse.domain.model.PagedResult
 import com.inventsolutions.cineverse.domain.model.TvGenre
+import com.inventsolutions.cineverse.domain.model.TvSeasonDetails
 import com.inventsolutions.cineverse.domain.model.TvShow
+import com.inventsolutions.cineverse.domain.model.TvShowDetails
 import com.inventsolutions.cineverse.domain.repository.TvShowRepository
 import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
@@ -29,14 +32,10 @@ class TmdbTvShowRepository @Inject constructor(
         safeApiCall { api.getOnTheAirTvShows(page = page).results.map { it.toDomain() } }
 
     override suspend fun getTvGenres(): Result<List<TvGenre>> =
-        safeApiCall {
-            api.getTvGenres().genres.map { TvGenre(id = it.id, name = it.name) }
-        }
+        safeApiCall { api.getTvGenres().genres.map { TvGenre(id = it.id, name = it.name) } }
 
     override suspend fun discoverTvShowsByGenre(genreId: Int, page: Int): Result<List<TvShow>> =
-        safeApiCall {
-            api.discoverTvShowsByGenre(genreId = genreId, page = page).results.map { it.toDomain() }
-        }
+        safeApiCall { api.discoverTvShowsByGenre(genreId = genreId, page = page).results.map { it.toDomain() } }
 
     override suspend fun searchTvShows(query: String, page: Int): Result<PagedResult<TvShow>> =
         safeApiCall {
@@ -48,6 +47,15 @@ class TmdbTvShowRepository @Inject constructor(
                 totalResults = response.totalResults
             )
         }
+
+    override suspend fun getTvShowDetails(tvShowId: Int): Result<TvShowDetails> =
+        safeApiCall { api.getTvShowDetails(tvShowId).toDetailsDomain() }
+
+    override suspend fun getTvSeasonDetails(
+        tvShowId: Int,
+        seasonNumber: Int
+    ): Result<TvSeasonDetails> =
+        safeApiCall { api.getTvSeasonDetails(tvShowId, seasonNumber).toDomain() }
 
     private suspend fun <T> safeApiCall(request: suspend () -> T): Result<T> = try {
         Result.success(request())
