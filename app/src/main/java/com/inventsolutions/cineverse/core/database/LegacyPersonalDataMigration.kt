@@ -9,7 +9,6 @@ import com.inventsolutions.cineverse.data.local.entity.SavedMovieEntity
 import com.inventsolutions.cineverse.data.local.entity.SavedTvShowEntity
 import com.inventsolutions.cineverse.data.local.entity.WatchedTvEpisodeEntity
 import kotlinx.coroutines.runBlocking
-import java.io.File
 
 /**
  * One-time, idempotent transfer from the former combined v8 Room database.
@@ -66,9 +65,8 @@ internal object LegacyPersonalDataMigration {
         }
 
         // Only discard the old combined database after the personal-data copy succeeds.
-        if (!context.deleteDatabase(LEGACY_DATABASE_NAME)) {
-            throw IllegalStateException("Personal data migrated, but the legacy database could not be removed.")
-        }
+        // A failed cleanup is non-fatal: the upsert-based transfer is safe to retry.
+        context.deleteDatabase(LEGACY_DATABASE_NAME)
     }
 
     private fun SQLiteDatabase.hasTable(tableName: String): Boolean =
