@@ -1,6 +1,7 @@
 package com.inventsolutions.cineverse.feature.explore.presentation
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -299,7 +300,9 @@ private fun MovieExploreScreen(
                 ) {
                     items(state.movies, key = { it.id }) { movie ->
                         Box(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .animateItem(fadeInSpec = tween(180), fadeOutSpec = tween(120)),
                             contentAlignment = Alignment.TopCenter
                         ) {
                             ExploreMovieCard(movie = movie, onClick = { onMovieClick(movie.id) })

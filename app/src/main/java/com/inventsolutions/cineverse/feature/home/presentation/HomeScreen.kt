@@ -1,5 +1,11 @@
 package com.inventsolutions.cineverse.feature.home.presentation
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,16 +82,32 @@ private fun MovieHomeScreen(
             .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
     ) {
-        if (state.isLoading && !state.hasAnyContent) {
+        AnimatedVisibility(
+            visible = state.isLoading && !state.hasAnyContent,
+            enter = fadeIn(tween(180)) + expandVertically(tween(220)),
+            exit = fadeOut(tween(120)) + shrinkVertically(tween(160))
+        ) {
             HomeLoadingState(onSwitchToTv)
-        } else if (!state.isLoading && !state.hasAnyContent) {
+        }
+
+        AnimatedVisibility(
+            visible = !state.isLoading && !state.hasAnyContent,
+            enter = fadeIn(tween(180)) + expandVertically(tween(220)),
+            exit = fadeOut(tween(120)) + shrinkVertically(tween(160))
+        ) {
             EmptyHomeState(
                 message = state.errors.values.firstOrNull()
                     ?: "There are no movies to show right now.",
                 onRetry = viewModel::refresh,
                 onSwitchToTv = onSwitchToTv
             )
-        } else {
+        }
+
+        AnimatedVisibility(
+            visible = state.hasAnyContent,
+            enter = fadeIn(tween(220)),
+            exit = fadeOut(tween(120))
+        ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(top = 18.dp, bottom = 36.dp),

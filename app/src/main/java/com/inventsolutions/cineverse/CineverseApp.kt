@@ -1,5 +1,10 @@
 package com.inventsolutions.cineverse
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -74,7 +79,35 @@ fun CineverseApp(
         NavHost(
             navController = navController,
             startDestination = AppDestination.Home,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier.padding(innerPadding),
+            enterTransition = {
+                fadeIn(animationSpec = tween(180)) +
+                    slideInHorizontally(
+                        initialOffsetX = { fullWidth -> fullWidth / 16 },
+                        animationSpec = tween(220)
+                    )
+            },
+            exitTransition = {
+                fadeOut(animationSpec = tween(120)) +
+                    slideOutHorizontally(
+                        targetOffsetX = { fullWidth -> -fullWidth / 24 },
+                        animationSpec = tween(160)
+                    )
+            },
+            popEnterTransition = {
+                fadeIn(animationSpec = tween(180)) +
+                    slideInHorizontally(
+                        initialOffsetX = { fullWidth -> -fullWidth / 24 },
+                        animationSpec = tween(220)
+                    )
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(120)) +
+                    slideOutHorizontally(
+                        targetOffsetX = { fullWidth -> fullWidth / 16 },
+                        animationSpec = tween(160)
+                    )
+            }
         ) {
             composable(route = AppDestination.Home) {
                 HomeScreen(
@@ -134,7 +167,6 @@ fun CineverseApp(
                     onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) }
                 )
             }
-
             composable(
                 route = AppDestination.TvShowDetails,
                 arguments = listOf(navArgument("tvShowId") { type = NavType.IntType })

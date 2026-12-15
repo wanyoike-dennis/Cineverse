@@ -1,5 +1,11 @@
 package com.inventsolutions.cineverse.feature.mylist.presentation
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -83,27 +89,37 @@ fun MyListScreen(
                 MyListTab.FAVORITES -> Triple(Icons.Outlined.FavoriteBorder, "No favorites yet", "Add movies and TV shows you love to find them here.")
                 MyListTab.WATCHED -> Triple(Icons.Filled.Visibility, "Nothing watched yet", "Mark movies and TV shows as watched and they will appear here.")
             }
-            EmptyCollectionState(icon, title, message, state.selectedTab == MyListTab.WATCHLIST, onExploreClick) {
-                viewModel.selectTab(MyListTab.WATCHLIST)
+            AnimatedVisibility(
+                visible = true,
+                enter = fadeIn(tween(180)) + expandVertically(tween(220)),
+                exit = fadeOut(tween(120)) + shrinkVertically(tween(160))
+            ) {
+                EmptyCollectionState(icon, title, message, state.selectedTab == MyListTab.WATCHLIST, onExploreClick) {
+                    viewModel.selectTab(MyListTab.WATCHLIST)
+                }
             }
         } else {
             LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
+                columns = GridCells.Adaptive(minSize = 148.dp),
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 items(state.visibleMovies, key = { "movie-${it.id}" }) { movie ->
+                    Box(modifier = Modifier.animateItem(fadeInSpec = tween(180), fadeOutSpec = tween(120))) {
                     MyListMovieCard(movie, onClick = { onMovieClick(movie.id) }, onRemove = { movieToRemove = movie })
+                    }
                 }
                 items(state.visibleTvShows, key = { "tv-${it.id}" }) { show ->
+                    Box(modifier = Modifier.animateItem(fadeInSpec = tween(180), fadeOutSpec = tween(120))) {
                     MyListTvShowCard(
                         show = show,
                         progress = state.tvShowProgress[show.id],
                         onClick = { onTvShowClick(show.id) },
                         onRemove = { tvShowToRemove = show }
                     )
+                    }
                 }
             }
         }
