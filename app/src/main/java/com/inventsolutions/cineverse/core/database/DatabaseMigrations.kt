@@ -130,5 +130,22 @@ object DatabaseMigrations {
             )
         }
     }
+    /**
+     * Adds persistent TV show, season and episode detail caching.
+     */
+    val MIGRATION_6_7 = object : Migration(6, 7) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            database.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS cached_tv_details (
+                    cacheKey TEXT NOT NULL,
+                    detailsJson TEXT NOT NULL,
+                    cachedAt INTEGER NOT NULL,
+                    PRIMARY KEY(cacheKey)
+                )
+                """.trimIndent()
+            )
+        }
+    }
 }
 
