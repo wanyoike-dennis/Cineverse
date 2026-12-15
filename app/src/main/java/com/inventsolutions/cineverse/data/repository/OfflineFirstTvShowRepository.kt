@@ -81,7 +81,7 @@ class OfflineFirstTvShowRepository @Inject constructor(
         type: java.lang.reflect.Type,
         request: suspend () -> Result<T>
     ): Result<T> {
-        val cached = readCollection(key, type)
+        val cached: CachedValue<T>? = readCollection<T>(key, type)
         if (cached != null && cached.ageMillis() <= FRESH_FOR_MILLIS) {
             @Suppress("UNCHECKED_CAST")
             return Result.success(cached.value as T)
