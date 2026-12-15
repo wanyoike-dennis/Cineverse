@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -59,8 +60,8 @@ fun FeaturedMovieCard(movie: Movie, onClick: () -> Unit = {}) {
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            MaterialTheme.colorScheme.scrim.copy(alpha = 0.08f),
-                            MaterialTheme.colorScheme.scrim.copy(alpha = 0.92f)
+                            Color.Black.copy(alpha = 0.18f),
+                            Color.Black.copy(alpha = 0.94f)
                         )
                     )
                 )
@@ -75,14 +76,14 @@ fun FeaturedMovieCard(movie: Movie, onClick: () -> Unit = {}) {
             Text(
                 text = "FEATURED TODAY",
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.tertiary,
+                color = Color.White,
                 fontWeight = FontWeight.Bold
             )
             Text(
                 text = movie.title,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = Color.White,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -101,7 +102,7 @@ fun FeaturedMovieCard(movie: Movie, onClick: () -> Unit = {}) {
                 Text(
                     text = movie.overview,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f),
+                    color = Color.White.copy(alpha = 0.9f),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
