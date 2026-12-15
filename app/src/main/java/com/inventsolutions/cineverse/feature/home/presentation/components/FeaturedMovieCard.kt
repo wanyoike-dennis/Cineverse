@@ -2,6 +2,7 @@ package com.inventsolutions.cineverse.feature.home.presentation.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,7 +33,7 @@ fun FeaturedMovieCard(movie: Movie, onClick: () -> Unit = {}) {
             .fillMaxWidth()
             .height(310.dp)
             .clip(RoundedCornerShape(22.dp))
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
         val backdropUrl = movie.backdropPath?.let {
