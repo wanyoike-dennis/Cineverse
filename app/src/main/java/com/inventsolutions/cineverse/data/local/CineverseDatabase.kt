@@ -5,11 +5,13 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.inventsolutions.cineverse.data.local.dao.CachedMovieDao
 import com.inventsolutions.cineverse.data.local.dao.CachedMovieCollectionDao
+import com.inventsolutions.cineverse.data.local.dao.CachedMovieDetailsDao
 import com.inventsolutions.cineverse.data.local.dao.SavedMovieDao
 import com.inventsolutions.cineverse.data.local.dao.SavedTvShowDao
 import com.inventsolutions.cineverse.data.local.dao.WatchedTvEpisodeDao
 import com.inventsolutions.cineverse.data.local.entity.CachedMovieEntity
 import com.inventsolutions.cineverse.data.local.entity.CachedMovieCollectionEntity
+import com.inventsolutions.cineverse.data.local.entity.CachedMovieDetailsEntity
 import com.inventsolutions.cineverse.data.local.entity.MovieCollectionConverters
 import com.inventsolutions.cineverse.data.local.entity.SavedMovieEntity
 import com.inventsolutions.cineverse.data.local.entity.SavedTvShowEntity
@@ -21,9 +23,10 @@ import com.inventsolutions.cineverse.data.local.entity.WatchedTvEpisodeEntity
         CachedMovieEntity::class,
         CachedMovieCollectionEntity::class,
         SavedTvShowEntity::class,
-        WatchedTvEpisodeEntity::class
+        WatchedTvEpisodeEntity::class,
+        CachedMovieDetailsEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = true
 )
 @TypeConverters(MovieCollectionConverters::class)
@@ -33,6 +36,7 @@ abstract class CineverseDatabase : RoomDatabase() {
     abstract fun watchedTvEpisodeDao(): WatchedTvEpisodeDao
     abstract fun cachedMovieDao(): CachedMovieDao
     abstract fun cachedMovieCollectionDao(): CachedMovieCollectionDao
+    abstract fun cachedMovieDetailsDao(): CachedMovieDetailsDao
 
     companion object {
         const val DATABASE_NAME = "cineverse_local.db"

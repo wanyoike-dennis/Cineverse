@@ -2,8 +2,10 @@ package com.inventsolutions.cineverse.data.repository
 
 import com.inventsolutions.cineverse.data.local.dao.CachedMovieCollectionDao
 import com.inventsolutions.cineverse.data.local.dao.CachedMovieDao
+import com.inventsolutions.cineverse.data.local.dao.CachedMovieDetailsDao
 import com.inventsolutions.cineverse.data.local.entity.CachedMovieCollectionEntity
 import com.inventsolutions.cineverse.data.local.entity.CachedMovieEntity
+import com.inventsolutions.cineverse.data.local.entity.CachedMovieDetailsEntity
 import com.inventsolutions.cineverse.domain.model.Movie
 import com.inventsolutions.cineverse.domain.model.MovieDetails
 import com.inventsolutions.cineverse.domain.model.MovieDiscoveryFilters
@@ -31,7 +33,7 @@ class OfflineFirstMovieRepositoryTest {
         }
         val movies = FakeCachedMovieDao()
         val collections = FakeCachedMovieCollectionDao()
-        val repository = OfflineFirstMovieRepository(remote, movies, collections)
+        val repository = OfflineFirstMovieRepository(remote, movies, collections, FakeCachedMovieDetailsDao())
 
         val result = repository.getPopularMovies()
 
@@ -53,7 +55,7 @@ class OfflineFirstMovieRepositoryTest {
         val collections = FakeCachedMovieCollectionDao().apply {
             records["popular:1"] = collection("popular:1", listOf(7))
         }
-        val repository = OfflineFirstMovieRepository(remote, movies, collections)
+        val repository = OfflineFirstMovieRepository(remote, movies, collections, FakeCachedMovieDetailsDao())
 
         val result = repository.getPopularMovies()
 
@@ -77,7 +79,7 @@ class OfflineFirstMovieRepositoryTest {
             records["popular:1"] = collection("popular:1", listOf(2, 1), cachedAt = staleAt)
             records["trending:day:1"] = collection("trending:day:1", listOf(1))
         }
-        val repository = OfflineFirstMovieRepository(remote, movies, collections)
+        val repository = OfflineFirstMovieRepository(remote, movies, collections, FakeCachedMovieDetailsDao())
 
         val result = repository.getPopularMovies()
 
@@ -103,7 +105,7 @@ class OfflineFirstMovieRepositoryTest {
                 cachedAt = expiredAt
             )
         }
-        val repository = OfflineFirstMovieRepository(remote, movies, collections)
+        val repository = OfflineFirstMovieRepository(remote, movies, collections, FakeCachedMovieDetailsDao())
 
         val result = repository.getPopularMovies()
 
@@ -132,7 +134,7 @@ class OfflineFirstMovieRepositoryTest {
                 cachedAt = staleAt
             )
         }
-        val repository = OfflineFirstMovieRepository(remote, movies, collections)
+        val repository = OfflineFirstMovieRepository(remote, movies, collections, FakeCachedMovieDetailsDao())
 
         val result = repository.searchMovies("Alien", 2)
 
@@ -178,7 +180,7 @@ class OfflineFirstMovieRepositoryTest {
                     cachedAt = staleAt
                 )
             }
-            OfflineFirstMovieRepository(remote, movies, collections).getPopularMovies()
+            OfflineFirstMovieRepository(remote, movies, collections, FakeCachedMovieDetailsDao()).getPopularMovies()
         }
     }
 
@@ -194,6 +196,12 @@ class OfflineFirstMovieRepositoryTest {
         }
         override suspend fun deleteCachedBefore(cutoff: Long): Int = 0
         override suspend fun clearCache() { records.clear() }
+    }
+
+    private class FakeCachedMovieDetailsDao : CachedMovieDetailsDao {
+        val records = mutableMapOf<Int, CachedMovieDetailsEntity>()
+        override suspend fun getDetails(movieId: Int) = records[movieId]
+        override suspend fun upsert(details: CachedMovieDetailsEntity) { records[details.movieId] = details }
     }
 
     private class FakeCachedMovieCollectionDao : CachedMovieCollectionDao {
