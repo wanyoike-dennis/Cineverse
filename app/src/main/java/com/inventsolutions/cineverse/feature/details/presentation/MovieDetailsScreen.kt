@@ -39,7 +39,6 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -192,8 +191,11 @@ private fun MovieDetailsLoadingState() {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     ShimmerPlaceholder(Modifier.width(86.dp).height(12.dp), 6.dp)
                     ShimmerPlaceholder(Modifier.fillMaxWidth(0.55f).height(21.dp), 8.dp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(13.dp)) {
-                        repeat(4) {
+                    LazyRow(
+                        contentPadding = PaddingValues(end = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(13.dp)
+                    ) {
+                        items(4) {
                             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                 ShimmerPlaceholder(
                                     Modifier.width(116.dp).height(146.dp),
