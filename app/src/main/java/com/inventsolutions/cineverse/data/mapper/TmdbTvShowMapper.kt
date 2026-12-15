@@ -1,5 +1,6 @@
 package com.inventsolutions.cineverse.data.mapper
 
+import com.inventsolutions.cineverse.data.remote.dto.TmdbTvEpisodeDetailsDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbTvEpisodeDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbTvSeasonDetailsDto
 import com.inventsolutions.cineverse.data.remote.dto.TmdbTvSeasonDto
@@ -8,6 +9,7 @@ import com.inventsolutions.cineverse.data.remote.dto.TmdbTvShowDto
 import com.inventsolutions.cineverse.domain.model.TvCastMember
 import com.inventsolutions.cineverse.domain.model.TvCrewMember
 import com.inventsolutions.cineverse.domain.model.TvEpisode
+import com.inventsolutions.cineverse.domain.model.TvEpisodeDetails
 import com.inventsolutions.cineverse.domain.model.TvGenre
 import com.inventsolutions.cineverse.domain.model.TvSeason
 import com.inventsolutions.cineverse.domain.model.TvSeasonDetails
@@ -100,4 +102,23 @@ fun TmdbTvEpisodeDto.toDomain(): TvEpisode = TvEpisode(
     runtimeMinutes = runtime?.takeIf { it > 0 },
     stillPath = stillPath,
     voteAverage = voteAverage
+)
+
+fun TmdbTvEpisodeDetailsDto.toDetailsDomain(): TvEpisodeDetails = TvEpisodeDetails(
+    episode = TvEpisode(
+        id = id,
+        name = name.orEmpty(),
+        overview = overview.orEmpty(),
+        airDate = airDate,
+        episodeNumber = episodeNumber,
+        seasonNumber = seasonNumber,
+        runtimeMinutes = runtime?.takeIf { it > 0 },
+        stillPath = stillPath,
+        voteAverage = voteAverage
+    ),
+    voteCount = voteCount,
+    guestStars = guestStars.sortedBy { it.order }.map {
+        TvCastMember(it.id, it.name, it.character, it.profilePath)
+    },
+    crew = crew.map { TvCrewMember(it.id, it.name, it.job, it.department, it.profilePath) }
 )
