@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.inventsolutions.cineverse.data.local.CineverseDatabase
 import com.inventsolutions.cineverse.data.local.dao.CachedMovieDao
+import com.inventsolutions.cineverse.data.local.dao.CachedMovieDetailsDao
 import com.inventsolutions.cineverse.data.local.dao.CachedMovieCollectionDao
 import com.inventsolutions.cineverse.data.local.dao.SavedMovieDao
 import com.inventsolutions.cineverse.data.local.dao.SavedTvShowDao
@@ -40,7 +41,8 @@ object DatabaseModule {
                 DatabaseMigrations.MIGRATION_1_2,
                 DatabaseMigrations.MIGRATION_2_3,
                 DatabaseMigrations.MIGRATION_3_4,
-                DatabaseMigrations.MIGRATION_4_5
+                DatabaseMigrations.MIGRATION_4_5,
+                DatabaseMigrations.MIGRATION_5_6
             )
             .build()
 
@@ -63,6 +65,10 @@ object DatabaseModule {
     @Provides
     fun provideCachedMovieCollectionDao(database: CineverseDatabase): CachedMovieCollectionDao =
         database.cachedMovieCollectionDao()
+
+    @Provides
+    fun provideCachedMovieDetailsDao(database: CineverseDatabase): CachedMovieDetailsDao =
+        database.cachedMovieDetailsDao()
 
     @Provides
     @Singleton

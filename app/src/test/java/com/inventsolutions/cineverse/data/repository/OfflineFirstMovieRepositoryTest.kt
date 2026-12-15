@@ -185,6 +185,43 @@ class OfflineFirstMovieRepositoryTest {
         }
     }
 
+    @Test
+    fun movieDetailsAreCachedAfterSuccessfulRemoteResponse() = runBlocking {
+        val expected = sampleMovieDetails()
+        val remote = FakeMovieRepository().apply { movieDetailsResult = Result.success(expected) }
+        val cache = FakeCachedMovieDetailsDao()
+        val repository = OfflineFirstMovieRepository(
+            remote, FakeCachedMovieDao(), FakeCachedMovieCollectionDao(), cache
+        )
+
+        val result = repository.getMovieDetails(expected.movie.id)
+
+        assertTrue(result.isSuccess)
+        assertEquals(expected, result.getOrThrow())
+        assertTrue(cache.records.containsKey(expected.movie.id))
+    }
+
+    @Test
+    fun cachedMovieDetailsAreReturnedWhenRemoteRequestFails() = runBlocking {
+        val expected = sampleMovieDetails()
+        val cache = FakeCachedMovieDetailsDao().apply {
+            records[expected.movie.id] = CachedMovieDetailsEntity(
+                expected.movie.id, com.google.gson.Gson().toJson(expected), 1L
+            )
+        }
+        val remote = FakeMovieRepository().apply {
+            movieDetailsResult = Result.failure(IOException("Unable to resolve host"))
+        }
+        val repository = OfflineFirstMovieRepository(
+            remote, FakeCachedMovieDao(), FakeCachedMovieCollectionDao(), cache
+        )
+
+        val result = repository.getMovieDetails(expected.movie.id)
+
+        assertTrue(result.isSuccess)
+        assertEquals(expected, result.getOrThrow())
+    }
+
     private class FakeCachedMovieDao : CachedMovieDao {
         val records = mutableMapOf<Int, CachedMovieEntity>()
 
@@ -224,6 +261,7 @@ class OfflineFirstMovieRepositoryTest {
         var searchMoviesResult: Result<PagedResult<Movie>> =
             Result.success(PagedResult(emptyList(), 1, 1, 0))
         var popularCalls = 0
+        var movieDetailsResult: Result<MovieDetails> = Result.failure(UnsupportedOperationException())
 
         override suspend fun getTrendingMovies() = Result.success(emptyList<Movie>())
         override suspend fun getPopularMovies(page: Int): Result<List<Movie>> {
@@ -237,14 +275,35 @@ class OfflineFirstMovieRepositoryTest {
         override suspend fun discoverMoviesByGenre(genreId: Int, page: Int) = Result.success(emptyList<Movie>())
         override suspend fun discoverMovies(filters: MovieDiscoveryFilters, page: Int) =
             Result.success(PagedResult<Movie>(emptyList(), page, page, 0))
-        override suspend fun getMovieDetails(movieId: Int): Result<MovieDetails> =
-            Result.failure(UnsupportedOperationException())
+        override suspend fun getMovieDetails(movieId: Int): Result<MovieDetails> = movieDetailsResult
         override suspend fun searchMovies(query: String, page: Int): Result<PagedResult<Movie>> =
             searchMoviesResult
         override suspend fun searchPeople(query: String, page: Int): Result<PagedResult<Person>> =
             Result.success(PagedResult(emptyList(), page, page, 0))
         override suspend fun getPersonProfile(personId: Int): Result<PersonProfile> =
             Result.failure(UnsupportedOperationException())
+    }
+
+    private fun sampleMovieDetails(): MovieDetails {
+        val movie = movie(99, "Offline test movie")
+        return MovieDetails(
+            movie = movie,
+            originalTitle = movie.title,
+            tagline = "",
+            status = "Released",
+            runtimeMinutes = 100,
+            budget = 0L,
+            revenue = 0L,
+            genres = emptyList(),
+            productionCompanies = emptyList(),
+            productionCountries = emptyList(),
+            spokenLanguages = emptyList(),
+            cast = emptyList(),
+            crew = emptyList(),
+            trailers = emptyList(),
+            similarMovies = emptyList(),
+            recommendedMovies = emptyList()
+        )
     }
 
     private fun movie(id: Int, title: String) = Movie(
