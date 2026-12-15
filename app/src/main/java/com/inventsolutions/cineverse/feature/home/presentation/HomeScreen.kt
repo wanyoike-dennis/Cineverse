@@ -235,7 +235,6 @@ private fun MovieHomeScreen(
                     )
                 }
             }
-            }
         }
     }
 }
