@@ -38,6 +38,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -62,6 +63,7 @@ import com.inventsolutions.cineverse.domain.model.TvEpisode
 import com.inventsolutions.cineverse.domain.model.TvShow
 import com.inventsolutions.cineverse.domain.model.TvShowCollectionState
 import com.inventsolutions.cineverse.domain.model.TvShowDetails
+import com.inventsolutions.cineverse.domain.model.TvShowProgress
 import com.inventsolutions.cineverse.domain.model.TvVideo
 
 @Composable
@@ -81,6 +83,8 @@ fun TvShowDetailsScreen(
                 seasonDetails = state.seasonDetails,
                 isLoadingSeason = state.isLoadingSeason,
                 seasonError = state.seasonError,
+                showProgress = state.showProgress,
+                watchedEpisodeIds = state.watchedEpisodeIds,
                 onBack = onBack,
                 onSeasonSelected = viewModel::selectSeason,
                 onRetrySeason = { state.selectedSeasonNumber?.let(viewModel::selectSeason) },
@@ -88,6 +92,7 @@ fun TvShowDetailsScreen(
                 onWatchlistClick = viewModel::toggleWatchlist,
                 onWatchedClick = viewModel::toggleWatched,
                 onRatingChange = viewModel::setPersonalRating,
+                onEpisodeWatchedChange = viewModel::setEpisodeWatched,
                 onTvShowClick = onTvShowClick
             )
             else -> Column(
@@ -152,6 +157,8 @@ private fun TvDetailsContent(
     seasonDetails: com.inventsolutions.cineverse.domain.model.TvSeasonDetails?,
     isLoadingSeason: Boolean,
     seasonError: String?,
+    showProgress: TvShowProgress,
+    watchedEpisodeIds: Set<Int>,
     onBack: () -> Unit,
     onSeasonSelected: (Int) -> Unit,
     onRetrySeason: () -> Unit,
@@ -159,6 +166,7 @@ private fun TvDetailsContent(
     onWatchlistClick: () -> Unit,
     onWatchedClick: () -> Unit,
     onRatingChange: (Int?) -> Unit,
+    onEpisodeWatchedChange: (TvEpisode, Boolean) -> Unit,
     onTvShowClick: (Int) -> Unit
 ) {
     val uriHandler = LocalUriHandler.current
@@ -278,6 +286,29 @@ private fun TvDetailsContent(
         if (details.seasons.isNotEmpty()) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("Overall progress", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text("${showProgress.watchedEpisodes} / ${showProgress.totalEpisodes} episodes", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        LinearProgressIndicator(
+                            progress = showProgress.progressFraction,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        showProgress.nextEpisode?.let { next ->
+                            Text(
+                                "Next: S${next.seasonNumber} E${next.episodeNumber} • ${next.name}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        } ?: if (showProgress.totalEpisodes > 0) {
+                            Text("All available episodes watched", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                        } else {
+                            Text("Loading episode progress…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                     TvDetailsHeading("SEASONS & EPISODES", "Choose a season to explore its episodes", Modifier.padding(horizontal = 20.dp))
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         details.seasons.filter { it.seasonNumber > 0 }.forEach { season ->
@@ -293,8 +324,25 @@ private fun TvDetailsContent(
                             TextButton(onClick = onRetrySeason) { Text("Retry season") }
                         }
                         seasonDetails != null -> Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            val seasonProgress = showProgress.seasonProgress[selectedSeasonNumber]
+                            if (seasonProgress != null) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Season ${seasonProgress.seasonNumber} progress", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                    Text("${seasonProgress.watchedEpisodes} / ${seasonProgress.totalEpisodes}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                LinearProgressIndicator(
+                                    progress = seasonProgress.progressFraction,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
                             seasonDetails.overview.takeIf { it.isNotBlank() }?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
-                            seasonDetails.episodes.forEach { episode -> TvEpisodeCard(episode) }
+                            seasonDetails.episodes.forEach { episode ->
+                                TvEpisodeCard(
+                                    episode = episode,
+                                    isWatched = episode.id in watchedEpisodeIds,
+                                    onWatchedChange = { watched -> onEpisodeWatchedChange(episode, watched) }
+                                )
+                            }
                         }
                     }
                 }
@@ -384,7 +432,7 @@ private fun TvShowHero(details: TvShowDetails, onBack: () -> Unit, onTrailerClic
 }
 
 @Composable
-private fun TvEpisodeCard(episode: TvEpisode) {
+private fun TvEpisodeCard(episode: TvEpisode, isWatched: Boolean, onWatchedChange: (Boolean) -> Unit) {
     Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
         Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
             AsyncImage(model = episode.stillPath?.let { "https://image.tmdb.org/t/p/w342" + it }, contentDescription = "Still from " + episode.name, contentScale = ContentScale.Crop, modifier = Modifier.size(width = 112.dp, height = 78.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant))
@@ -392,6 +440,13 @@ private fun TvEpisodeCard(episode: TvEpisode) {
                 Text("EP " + episode.episodeNumber + "  •  " + episode.name.ifBlank { "Untitled episode" }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(listOfNotNull(episode.airDate, episode.runtimeMinutes?.let { "$it min" }).joinToString("  •  "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (episode.overview.isNotBlank()) Text(episode.overview, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            IconButton(onClick = { onWatchedChange(!isWatched) }) {
+                Icon(
+                    imageVector = if (isWatched) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircleOutline,
+                    contentDescription = if (isWatched) "Mark episode unwatched" else "Mark episode watched",
+                    tint = if (isWatched) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
