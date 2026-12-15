@@ -12,11 +12,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
@@ -34,6 +36,7 @@ import androidx.compose.material.icons.outlined.CheckCircleOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -86,6 +89,10 @@ fun TvShowDetailsScreen(
                 showProgress = state.showProgress,
                 isLoadingSeasonCatalog = state.isLoadingSeasonCatalog,
                 watchedEpisodeIds = state.watchedEpisodeIds,
+                selectedEpisode = state.selectedEpisode,
+                episodeDetails = state.episodeDetails,
+                isLoadingEpisodeDetails = state.isLoadingEpisodeDetails,
+                episodeDetailsError = state.episodeDetailsError,
                 onBack = onBack,
                 onSeasonSelected = viewModel::selectSeason,
                 onRetrySeason = { state.selectedSeasonNumber?.let(viewModel::selectSeason) },
@@ -94,6 +101,11 @@ fun TvShowDetailsScreen(
                 onWatchedClick = viewModel::toggleWatched,
                 onRatingChange = viewModel::setPersonalRating,
                 onEpisodeWatchedChange = viewModel::setEpisodeWatched,
+                onEpisodeClick = viewModel::openEpisode,
+                onEpisodeDialogDismiss = viewModel::closeEpisode,
+                onRetryEpisodeDetails = viewModel::retryEpisodeDetails,
+                onPreviousEpisode = { viewModel.navigateEpisode(-1) },
+                onNextEpisode = { viewModel.navigateEpisode(1) },
                 onTvShowClick = onTvShowClick
             )
             else -> Column(
@@ -161,6 +173,10 @@ private fun TvDetailsContent(
     showProgress: TvShowProgress,
     isLoadingSeasonCatalog: Boolean,
     watchedEpisodeIds: Set<Int>,
+    selectedEpisode: TvEpisode?,
+    episodeDetails: com.inventsolutions.cineverse.domain.model.TvEpisodeDetails?,
+    isLoadingEpisodeDetails: Boolean,
+    episodeDetailsError: String?,
     onBack: () -> Unit,
     onSeasonSelected: (Int) -> Unit,
     onRetrySeason: () -> Unit,
@@ -169,6 +185,11 @@ private fun TvDetailsContent(
     onWatchedClick: () -> Unit,
     onRatingChange: (Int?) -> Unit,
     onEpisodeWatchedChange: (TvEpisode, Boolean) -> Unit,
+    onEpisodeClick: (TvEpisode) -> Unit,
+    onEpisodeDialogDismiss: () -> Unit,
+    onRetryEpisodeDetails: () -> Unit,
+    onPreviousEpisode: () -> Unit,
+    onNextEpisode: () -> Unit,
     onTvShowClick: (Int) -> Unit
 ) {
     val uriHandler = LocalUriHandler.current
@@ -346,7 +367,8 @@ private fun TvDetailsContent(
                                 TvEpisodeCard(
                                     episode = episode,
                                     isWatched = episode.id in watchedEpisodeIds,
-                                    onWatchedChange = { watched -> onEpisodeWatchedChange(episode, watched) }
+                                    onWatchedChange = { watched -> onEpisodeWatchedChange(episode, watched) },
+                                    onClick = { onEpisodeClick(episode) }
                                 )
                             }
                         }
@@ -377,6 +399,9 @@ private fun TvDetailsContent(
                 }
             }
         }
+    }
+    selectedEpisode?.let { episode ->
+        TvEpisodeDetailsDialog(episode, episodeDetails, isLoadingEpisodeDetails, episodeDetailsError, episode.id in watchedEpisodeIds, { watched -> onEpisodeWatchedChange(episode, watched) }, onEpisodeDialogDismiss, onRetryEpisodeDetails, onPreviousEpisode, onNextEpisode)
     }
 }
 
@@ -438,8 +463,8 @@ private fun TvShowHero(details: TvShowDetails, onBack: () -> Unit, onTrailerClic
 }
 
 @Composable
-private fun TvEpisodeCard(episode: TvEpisode, isWatched: Boolean, onWatchedChange: (Boolean) -> Unit) {
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
+private fun TvEpisodeCard(episode: TvEpisode, isWatched: Boolean, onWatchedChange: (Boolean) -> Unit, onClick: () -> Unit) {
+    Surface(modifier = Modifier.clickable(onClick = onClick), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
         Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
             AsyncImage(model = episode.stillPath?.let { "https://image.tmdb.org/t/p/w342" + it }, contentDescription = "Still from " + episode.name, contentScale = ContentScale.Crop, modifier = Modifier.size(width = 112.dp, height = 78.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -456,6 +481,80 @@ private fun TvEpisodeCard(episode: TvEpisode, isWatched: Boolean, onWatchedChang
             }
         }
     }
+}
+
+@Composable
+private fun TvEpisodeDetailsDialog(
+    episode: TvEpisode,
+    details: com.inventsolutions.cineverse.domain.model.TvEpisodeDetails?,
+    isLoading: Boolean,
+    error: String?,
+    isWatched: Boolean,
+    onWatchedChange: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+    onRetry: () -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(episode.name.ifBlank { "Untitled episode" }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Season " + episode.seasonNumber + " • Episode " + episode.episodeNumber, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        text = {
+            Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                AsyncImage(
+                    model = (details?.episode?.stillPath ?: episode.stillPath)?.let { "https://image.tmdb.org/t/p/w780" + it },
+                    contentDescription = "Still from " + episode.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("★ %.1f".format(details?.episode?.voteAverage ?: episode.voteAverage), color = Color(0xFFFFC247), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    (details?.episode?.runtimeMinutes ?: episode.runtimeMinutes)?.let { Text(it.toString() + " min", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    (details?.episode?.airDate ?: episode.airDate)?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
+                if (isLoading) {
+                    ShimmerPlaceholder(Modifier.fillMaxWidth().height(72.dp), 10.dp)
+                    Text("Loading episode credits…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else if (error != null) {
+                    Text(error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = onRetry) { Text("Retry") }
+                }
+                Text("EPISODE OVERVIEW", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                Text(details?.episode?.overview?.takeIf { it.isNotBlank() } ?: episode.overview.ifBlank { "No episode overview is available." }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val guestStars = details?.guestStars.orEmpty()
+                if (guestStars.isNotEmpty()) {
+                    Text("GUEST STARS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    guestStars.take(12).forEach { person ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            AsyncImage(model = person.profilePath?.let { "https://image.tmdb.org/t/p/w185" + it }, contentDescription = "Portrait of " + person.name, contentScale = ContentScale.Crop, modifier = Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant))
+                            Column {
+                                Text(person.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                Text(person.character, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+                val keyCrew = details?.crew.orEmpty().filter { it.job.isNotBlank() }.distinctBy { it.id to it.job }.take(8)
+                if (keyCrew.isNotEmpty()) {
+                    Text("EPISODE CREDITS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    keyCrew.forEach { person -> Text(person.job + ": " + person.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onWatchedChange(!isWatched) }) { Text(if (isWatched) "Mark unwatched" else "Mark watched") } },
+        dismissButton = {
+            Row {
+                TextButton(onClick = onPrevious) { Text("Previous") }
+                TextButton(onClick = onNext) { Text("Next") }
+                TextButton(onClick = onDismiss) { Text("Close") }
+            }
+        }
+    )
 }
 
 @Composable
