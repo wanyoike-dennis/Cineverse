@@ -252,6 +252,12 @@ private fun MyListTvShowCard(show: TvShow, progress: TvShowProgress?, onClick: (
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                } else if (progress != null && progress.watchedEpisodes > 0) {
+                    Text(
+                        "${progress.watchedEpisodes} episodes watched",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 TextButton(onClick = onRemove, contentPadding = PaddingValues(0.dp)) {
                     Text("Remove", color = MaterialTheme.colorScheme.error)
