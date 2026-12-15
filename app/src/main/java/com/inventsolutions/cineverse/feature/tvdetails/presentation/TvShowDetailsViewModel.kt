@@ -9,6 +9,7 @@ import com.inventsolutions.cineverse.domain.model.TvShowCollectionState
 import com.inventsolutions.cineverse.domain.repository.TvEpisodeTrackingRepository
 import com.inventsolutions.cineverse.domain.repository.TvShowCollectionRepository
 import com.inventsolutions.cineverse.domain.usecase.CalculateTvShowProgressUseCase
+import com.inventsolutions.cineverse.domain.usecase.GetTvEpisodeDetailsUseCase
 import com.inventsolutions.cineverse.domain.usecase.GetTvSeasonDetailsUseCase
 import com.inventsolutions.cineverse.domain.usecase.GetTvShowDetailsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -23,6 +24,7 @@ class TvShowDetailsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val getTvShowDetails: GetTvShowDetailsUseCase,
     private val getTvSeasonDetails: GetTvSeasonDetailsUseCase,
+    private val getTvEpisodeDetails: GetTvEpisodeDetailsUseCase,
     private val tvShowCollectionRepository: TvShowCollectionRepository,
     private val tvEpisodeTrackingRepository: TvEpisodeTrackingRepository,
     private val calculateTvShowProgress: CalculateTvShowProgressUseCase
@@ -56,6 +58,43 @@ class TvShowDetailsViewModel @Inject constructor(
 
     fun setPersonalRating(rating: Int?) = updateCollection { show, _ ->
         tvShowCollectionRepository.setPersonalRating(show, rating)
+    }
+
+    fun openEpisode(episode: TvEpisode) {
+        _uiState.update { it.copy(selectedEpisode = episode, episodeDetails = null, isLoadingEpisodeDetails = true, episodeDetailsError = null) }
+        viewModelScope.launch {
+            getTvEpisodeDetails(tvShowId, episode.seasonNumber, episode.episodeNumber).fold(
+                onSuccess = { result ->
+                    _uiState.update { state ->
+                        if (state.selectedEpisode?.id == episode.id) state.copy(episodeDetails = result, isLoadingEpisodeDetails = false) else state
+                    }
+                },
+                onFailure = { failure ->
+                    _uiState.update { state ->
+                        if (state.selectedEpisode?.id == episode.id) state.copy(isLoadingEpisodeDetails = false, episodeDetailsError = failure.message ?: "Episode details are unavailable. Check your connection and try again.") else state
+                    }
+                }
+            )
+        }
+    }
+
+    fun closeEpisode() {
+        _uiState.update { it.copy(selectedEpisode = null, episodeDetails = null, isLoadingEpisodeDetails = false, episodeDetailsError = null) }
+    }
+
+    fun retryEpisodeDetails() {
+        _uiState.value.selectedEpisode?.let(::openEpisode)
+    }
+
+    fun navigateEpisode(direction: Int) {
+        val state = _uiState.value
+        val current = state.selectedEpisode ?: return
+        val episodes = state.seasonDetailsByNumber.values.flatMap { it.episodes }
+            .distinctBy { it.id }
+            .sortedWith(compareBy<TvEpisode> { it.seasonNumber }.thenBy { it.episodeNumber })
+        val index = episodes.indexOfFirst { it.id == current.id }
+        val target = episodes.getOrNull(index + direction) ?: return
+        openEpisode(target)
     }
 
     fun setEpisodeWatched(episode: TvEpisode, watched: Boolean) {
