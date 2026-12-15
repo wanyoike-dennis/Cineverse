@@ -219,8 +219,8 @@ private fun MyListTvShowCard(show: TvShow, progress: TvShowProgress?, onClick: (
                 )
                 if (progress != null && progress.totalEpisodes > 0) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -228,28 +228,22 @@ private fun MyListTvShowCard(show: TvShow, progress: TvShowProgress?, onClick: (
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                "WATCHING PROGRESS",
+                                "${progress.watchedEpisodes} of ${progress.totalEpisodes} episodes",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                "${progress.watchedEpisodes}/${progress.totalEpisodes}",
+                                "${(progress.progressFraction * 100).roundToInt()}%",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
                         LinearProgressIndicator(
                             progress = progress.progressFraction,
-                            modifier = Modifier.fillMaxWidth().height(5.dp),
+                            modifier = Modifier.fillMaxWidth().height(3.dp),
                             color = MaterialTheme.colorScheme.primary,
                             trackColor = MaterialTheme.colorScheme.surface
-                        )
-                        Text(
-                            "${(progress.progressFraction * 100).roundToInt()}% watched",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 } else if (progress != null && progress.watchedEpisodes > 0) {
