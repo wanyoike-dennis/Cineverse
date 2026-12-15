@@ -135,6 +135,7 @@ fun TvHomeScreen(
                         shows = state.popular,
                         error = state.errors["popular"],
                         onRetry = viewModel::refresh,
+                        onTvShowClick = onTvShowClick,
                         footer = {
                             if (state.canLoadMorePopular) {
                                 Button(
