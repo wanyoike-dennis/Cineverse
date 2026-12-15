@@ -352,7 +352,7 @@ Verification completed: database migration and repository tests passed; cache fr
 
 ### Phase 9 — Settings and product polish
 
-**Phase status:** In progress — Batches 9A and 9B complete; Batches 9C–9D remain.
+**Phase status:** In progress — Batches 9A, 9B, and 9C complete; Batch 9D remains.
 
 #### Batch 9A — Settings and theme preferences
 
@@ -380,14 +380,20 @@ Verification completed: `clean testDebugUnitTest assembleDebug connectedDebugAnd
 - [x] Verify personal collections and ratings survive cache clearing.
 - [x] Run unit tests, debug assembly, and connected instrumentation tests.
 
-#### Remaining Phase 9 batches
+#### Batch 9C — About, privacy, and attribution
 
-**Batch 9C — About, privacy, and attribution**
-- [ ] Add About Cineverse information.
-- [ ] Add privacy information.
-- [ ] Add required TMDB attribution and notices.
+**Implementation and verification:** Implemented on `feature/about-privacy-attribution`. Settings now links to dedicated About Cineverse and Privacy screens. About displays the app version, Invent Solutions developer attribution, the TMDB logo, links to TMDB and its attribution guidelines, and the required notice: “This product uses the TMDB API but is not endorsed or certified by TMDB.” Privacy information explains the app's current local-data practices, recent searches and personal collections, cached movie data, TMDB requests, and available data-removal controls.
 
-**Batch 9D — Final product polish**
+Verification completed: `clean testDebugUnitTest assembleDebug connectedDebugAndroidTest --no-daemon` passed. Manual device checks confirmed the About screen and TMDB logo load, the required notice is visible, the Privacy screen opens and is readable in Light and Dark themes, and Back to Settings and bottom navigation work while existing theme, search-history, and cache-management settings remain available.
+
+- [x] Add About Cineverse information.
+- [x] Add privacy information.
+- [x] Add required TMDB attribution and notices.
+- [x] Verify About and Privacy screens on device in Light and Dark themes.
+- [x] Verify navigation back to Settings and existing Settings features.
+- [x] Run unit tests, debug assembly, and connected instrumentation tests.
+
+#### Batch 9D — Final product polish
 - [ ] Polish animations and transitions.
 - [ ] Review accessibility and responsive layouts.
 - [ ] Review all loading, empty, error, and offline states.
@@ -489,7 +495,8 @@ This is the authoritative high-level progress record. Update it as work is verif
 **Completed milestone:** Phase 8 is verified on SM-A155F / Android 17. The final `clean testDebugUnitTest assembleDebug connectedDebugAndroidTest --no-daemon` run passed.  
 **Completed milestone:** Phase 9 Batch 9A — Settings navigation and persistent System/Light/Dark theme preferences; clean unit tests, debug assembly, and manual device checks passed.
 **Completed milestone:** Phase 9 Batch 9B — search-history clearing and catalogue-cache management; automated verification and manual device checks passed. Favourites, watchlist, watched state, and personal ratings were preserved.
-**Next milestone:** Phase 9 Batch 9C — About Cineverse, privacy information, and required TMDB attribution.
+**Completed milestone:** Phase 9 Batch 9C — About Cineverse, privacy information, and required TMDB attribution; automated verification and manual device checks passed, including Light/Dark theme readability and navigation.
+**Next milestone:** Phase 9 Batch 9D — accessibility, responsive layouts, animations, and final UI polish.
 
 Detailed checklists inside each phase must also be updated as tasks are completed. Never mark work complete based only on an intention or an unverified code change.
 
