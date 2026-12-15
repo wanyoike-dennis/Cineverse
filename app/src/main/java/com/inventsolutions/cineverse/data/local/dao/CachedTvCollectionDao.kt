@@ -15,5 +15,8 @@ interface CachedTvCollectionDao {
     suspend fun upsert(collection: CachedTvCollectionEntity)
 
     @Query("DELETE FROM cached_tv_collections WHERE cacheKey = :cacheKey")
-    suspend fun deleteCollection(cacheKey: String)
+    suspend fun deleteCollection(cacheKey: String): Int
+
+    @Query("DELETE FROM cached_tv_collections WHERE cachedAt < :cutoff")
+    suspend fun deleteCollectionsBefore(cutoff: Long): Int
 }

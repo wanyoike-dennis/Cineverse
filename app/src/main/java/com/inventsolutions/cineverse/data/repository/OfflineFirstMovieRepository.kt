@@ -80,22 +80,50 @@ class OfflineFirstMovieRepository @Inject constructor(
     }
 
     override suspend fun getMovieDetails(movieId: Int): Result<MovieDetails> {
-        val cached = try {
-            cachedMovieDetailsDao.getDetails(movieId)?.let {
-                Gson().fromJson(it.detailsJson, MovieDetails::class.java)
-            }
+        val cachedRow = try {
+            cachedMovieDetailsDao.getDetails(movieId)
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (_: Exception) {
             null
+        }
+        val now = System.currentTimeMillis()
+        val cached = if (cachedRow != null &&
+            (now - cachedRow.cachedAt).coerceAtLeast(0L) <=
+            MovieCacheFreshnessPolicies.DETAILS_MAX_STALE_MILLIS
+        ) {
+            try {
+                Gson().fromJson(cachedRow.detailsJson, MovieDetails::class.java)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
+        }
+        if (cachedRow != null && cached == null) {
+            try {
+                cachedMovieDetailsDao.deleteDetailsBefore(
+                    now - MovieCacheFreshnessPolicies.DETAILS_MAX_STALE_MILLIS
+                )
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                // Cache cleanup must not block a network request.
+            }
         }
 
         val remoteResult = remote.getMovieDetails(movieId)
         if (remoteResult.isSuccess) {
             val details = remoteResult.getOrThrow()
             try {
+                val cachedAt = System.currentTimeMillis()
                 cachedMovieDetailsDao.upsert(
-                    CachedMovieDetailsEntity(movieId, Gson().toJson(details), System.currentTimeMillis())
+                    CachedMovieDetailsEntity(movieId, Gson().toJson(details), cachedAt)
+                )
+                cachedMovieDetailsDao.deleteDetailsBefore(
+                    cachedAt - MovieCacheFreshnessPolicies.DETAILS_MAX_STALE_MILLIS
                 )
             } catch (cancellation: CancellationException) {
                 throw cancellation

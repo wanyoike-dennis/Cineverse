@@ -91,6 +91,7 @@ class OfflineFirstTvShowRepository @Inject constructor(
         if (result.isSuccess) {
             val value = result.getOrThrow()
             try {
+                val cachedAt = System.currentTimeMillis()
                 val paged = value as? PagedResult<*>
                 collectionCache.upsert(
                     CachedTvCollectionEntity(
@@ -99,9 +100,10 @@ class OfflineFirstTvShowRepository @Inject constructor(
                         page = paged?.page ?: 1,
                         totalPages = paged?.totalPages ?: 1,
                         totalResults = paged?.totalResults ?: ((value as? List<*>)?.size ?: 0),
-                        cachedAt = System.currentTimeMillis()
+                        cachedAt = cachedAt
                     )
                 )
+                collectionCache.deleteCollectionsBefore(cachedAt - MAX_STALE_MILLIS)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -115,6 +117,15 @@ class OfflineFirstTvShowRepository @Inject constructor(
         if (cached != null && cached.ageMillis() <= MAX_STALE_MILLIS) {
             @Suppress("UNCHECKED_CAST")
             return Result.success(cached.value as T)
+        }
+        if (cached != null) {
+            try {
+                collectionCache.deleteCollection(key)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Expired cache cleanup is best effort.
+            }
         }
         return Result.failure(failure)
     }
@@ -135,19 +146,44 @@ class OfflineFirstTvShowRepository @Inject constructor(
         type: Class<T>,
         request: suspend () -> Result<T>
     ): Result<T> {
-        val cached = try {
-            cache.getDetails(key)?.let { gson.fromJson(it.detailsJson, type) }
+        val cachedRow = try {
+            cache.getDetails(key)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
             null
         }
+        val now = System.currentTimeMillis()
+        val cached = if (cachedRow != null &&
+            (now - cachedRow.cachedAt).coerceAtLeast(0L) <= MAX_STALE_MILLIS
+        ) {
+            try {
+                gson.fromJson(cachedRow.detailsJson, type)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
+        }
+        if (cachedRow != null && cached == null) {
+            try {
+                cache.deleteDetails(key)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Expired or unreadable cache cleanup is best effort.
+            }
+        }
         val result = request()
         if (result.isSuccess) {
             try {
+                val cachedAt = System.currentTimeMillis()
                 cache.upsert(
-                    CachedTvDetailsEntity(key, gson.toJson(result.getOrThrow()), System.currentTimeMillis())
+                    CachedTvDetailsEntity(key, gson.toJson(result.getOrThrow()), cachedAt)
                 )
+                cache.deleteDetailsBefore(cachedAt - MAX_STALE_MILLIS)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -165,7 +201,7 @@ class OfflineFirstTvShowRepository @Inject constructor(
     }
 
     private companion object {
-        const val FRESH_FOR_MILLIS = 6 * 60 * 60 * 1000L
-        const val MAX_STALE_MILLIS = 30L * 24 * 60 * 60 * 1000
+        const val FRESH_FOR_MILLIS = 6L * 60 * 60 * 1_000
+        const val MAX_STALE_MILLIS = 30L * 24 * 60 * 60 * 1_000
     }
 }

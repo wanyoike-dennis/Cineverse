@@ -13,4 +13,7 @@ interface CachedMovieDetailsDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(details: CachedMovieDetailsEntity)
+
+    @Query("DELETE FROM cached_movie_details WHERE cachedAt < :cutoff")
+    suspend fun deleteDetailsBefore(cutoff: Long): Int
 }
