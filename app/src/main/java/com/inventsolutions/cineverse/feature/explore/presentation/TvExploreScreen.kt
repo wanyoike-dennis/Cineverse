@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -58,7 +59,7 @@ fun TvExploreScreen(
 
     Column(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 18.dp).padding(top = 18.dp)
+            .statusBarsPadding().padding(horizontal = 18.dp).padding(top = 18.dp)
     ) {
         MediaTypeSelector(
             selected = DiscoveryMediaType.TV_SHOWS,
