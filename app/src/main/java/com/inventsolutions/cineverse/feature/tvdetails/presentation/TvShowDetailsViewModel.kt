@@ -38,7 +38,7 @@ class TvShowDetailsViewModel @Inject constructor(
     private fun load() {
         viewModelScope.launch {
             _uiState.update {
-                it.copy(isLoading = true, error = null, seasonDetails = null, seasonError = null)
+                it.copy(isLoading = true, details = null, error = null, selectedSeasonNumber = null, seasonDetails = null, seasonError = null)
             }
             getTvShowDetails(tvShowId).fold(
                 onSuccess = { details ->
