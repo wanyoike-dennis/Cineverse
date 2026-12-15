@@ -67,7 +67,12 @@ class ExploreViewModel @Inject constructor(
     }
 
     fun retryMovies() {
-        loadMovies()
+        val state = _uiState.value
+        if (state.movies.isNotEmpty() && state.hasNextPage) {
+            loadMovies(page = state.page + 1, append = true)
+        } else {
+            loadMovies()
+        }
     }
 
     fun loadMore() {
