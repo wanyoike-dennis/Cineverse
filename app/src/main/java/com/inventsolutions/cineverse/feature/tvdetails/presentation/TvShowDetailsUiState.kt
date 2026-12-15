@@ -3,6 +3,7 @@ package com.inventsolutions.cineverse.feature.tvdetails.presentation
 import com.inventsolutions.cineverse.domain.model.TvSeasonDetails
 import com.inventsolutions.cineverse.domain.model.TvShowCollectionState
 import com.inventsolutions.cineverse.domain.model.TvShowDetails
+import com.inventsolutions.cineverse.domain.model.TvShowProgress
 
 data class TvShowDetailsUiState(
     val isLoading: Boolean = true,
@@ -10,7 +11,11 @@ data class TvShowDetailsUiState(
     val error: String? = null,
     val selectedSeasonNumber: Int? = null,
     val seasonDetails: TvSeasonDetails? = null,
+    val seasonDetailsByNumber: Map<Int, TvSeasonDetails> = emptyMap(),
     val isLoadingSeason: Boolean = false,
+    val isLoadingSeasonCatalog: Boolean = false,
     val seasonError: String? = null,
+    val watchedEpisodeIds: Set<Int> = emptySet(),
+    val showProgress: TvShowProgress = TvShowProgress(),
     val collection: TvShowCollectionState = TvShowCollectionState()
 )
