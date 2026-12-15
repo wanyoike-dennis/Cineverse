@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -246,7 +247,7 @@ private fun SearchInput(
                     modifier = Modifier
                         .padding(start = 8.dp)
                         .size(21.dp)
-                        .clickable(onClick = onClear)
+                        .clickable(role = Role.Button, onClick = onClear)
                 )
             }
         }
@@ -362,7 +363,7 @@ private fun RecentSearches(
                     shape = RoundedCornerShape(13.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onSelect(query) }
+                        .clickable(role = Role.Button) { onSelect(query) }
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
@@ -420,7 +421,7 @@ private fun MovieSearchResult(movie: Movie, onClick: () -> Unit) {
         shape = RoundedCornerShape(15.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
     ) {
         Row(
             modifier = Modifier.padding(10.dp),
@@ -482,7 +483,7 @@ private fun PersonSearchResult(person: Person, onClick: () -> Unit) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
         shape = RoundedCornerShape(15.dp),
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
     ) {
         Row(
             modifier = Modifier.padding(10.dp),
