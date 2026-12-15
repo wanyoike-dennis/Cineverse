@@ -68,6 +68,7 @@ import coil.compose.AsyncImage
 import com.inventsolutions.cineverse.domain.model.Movie
 import com.inventsolutions.cineverse.domain.model.MovieDetails
 import com.inventsolutions.cineverse.domain.model.MovieCollectionState
+import com.inventsolutions.cineverse.core.designsystem.components.ShimmerPlaceholder
 
 @Composable
 fun MovieDetailsScreen(
@@ -81,7 +82,7 @@ fun MovieDetailsScreen(
         contentAlignment = Alignment.Center
     ) {
         when {
-            state.isLoading -> CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+            state.isLoading -> MovieDetailsLoadingState()
             state.details != null -> DetailsContent(
                 details = state.details!!,
                 collection = state.collection,
@@ -101,6 +102,116 @@ fun MovieDetailsScreen(
                 Text(state.error ?: "Movie details are unavailable.", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyLarge)
                 Button(onClick = viewModel::retry) { Text("Try again") }
                 TextButton(onClick = onBack) { Text("Go back") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MovieDetailsLoadingState() {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding(),
+        contentPadding = PaddingValues(bottom = 40.dp)
+    ) {
+        item {
+            Box(
+                modifier = Modifier.fillMaxWidth()
+                    .height(470.dp)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                ShimmerPlaceholder(
+                    modifier = Modifier.fillMaxSize(),
+                    cornerRadius = 0.dp
+                )
+                ShimmerPlaceholder(
+                    modifier = Modifier.align(Alignment.TopStart)
+                        .padding(start = 18.dp, top = 18.dp)
+                        .size(44.dp),
+                    cornerRadius = 22.dp
+                )
+                Row(
+                    modifier = Modifier.align(Alignment.BottomStart)
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(17.dp),
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    ShimmerPlaceholder(
+                        modifier = Modifier.width(116.dp).height(172.dp),
+                        cornerRadius = 16.dp
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        ShimmerPlaceholder(Modifier.fillMaxWidth(0.92f).height(27.dp), 8.dp)
+                        ShimmerPlaceholder(Modifier.fillMaxWidth(0.68f).height(15.dp), 7.dp)
+                        ShimmerPlaceholder(Modifier.fillMaxWidth(0.48f).height(14.dp), 7.dp)
+                        ShimmerPlaceholder(Modifier.width(142.dp).height(42.dp), 12.dp)
+                    }
+                }
+            }
+        }
+        item {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .widthIn(max = 760.dp)
+                    .padding(horizontal = 20.dp, vertical = 22.dp),
+                verticalArrangement = Arrangement.spacedBy(26.dp)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                    ShimmerPlaceholder(Modifier.width(92.dp).height(12.dp), 6.dp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        repeat(3) {
+                            ShimmerPlaceholder(Modifier.width(76.dp).height(32.dp), 16.dp)
+                        }
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ShimmerPlaceholder(Modifier.width(132.dp).height(12.dp), 6.dp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        repeat(3) {
+                            ShimmerPlaceholder(
+                                Modifier.weight(1f).height(76.dp),
+                                16.dp
+                            )
+                        }
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ShimmerPlaceholder(Modifier.width(104.dp).height(12.dp), 6.dp)
+                    repeat(3) { index ->
+                        ShimmerPlaceholder(
+                            Modifier.fillMaxWidth(if (index == 2) 0.72f else 1f).height(15.dp),
+                            7.dp
+                        )
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ShimmerPlaceholder(Modifier.width(86.dp).height(12.dp), 6.dp)
+                    ShimmerPlaceholder(Modifier.fillMaxWidth(0.55f).height(21.dp), 8.dp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+                        repeat(4) {
+                            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                ShimmerPlaceholder(
+                                    Modifier.width(116.dp).height(146.dp),
+                                    15.dp
+                                )
+                                ShimmerPlaceholder(Modifier.width(94.dp).height(12.dp), 6.dp)
+                                ShimmerPlaceholder(Modifier.width(72.dp).height(10.dp), 6.dp)
+                            }
+                        }
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ShimmerPlaceholder(Modifier.width(112.dp).height(12.dp), 6.dp)
+                    ShimmerPlaceholder(Modifier.fillMaxWidth(0.7f).height(21.dp), 8.dp)
+                    repeat(2) {
+                        ShimmerPlaceholder(Modifier.fillMaxWidth().height(48.dp), 12.dp)
+                    }
+                }
             }
         }
     }
