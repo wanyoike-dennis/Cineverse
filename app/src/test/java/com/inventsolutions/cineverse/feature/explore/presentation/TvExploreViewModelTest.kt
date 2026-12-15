@@ -39,7 +39,8 @@ class TvExploreViewModelTest {
         advanceUntilIdle()
 
         assertEquals("Drama", viewModel.uiState.value.genres.single().name)
-        assertEquals("Show 1", viewModel.uiState.value.shows.single().name)
+        assertEquals(20, viewModel.uiState.value.shows.size)
+        assertEquals("Show 1", viewModel.uiState.value.shows.first().name)
         assertFalse(viewModel.uiState.value.isLoading)
         assertTrue(viewModel.uiState.value.canLoadMore)
     }
@@ -56,7 +57,7 @@ class TvExploreViewModelTest {
 
         assertEquals(genre, viewModel.uiState.value.selectedGenre)
         assertEquals(18, repository.lastGenreId)
-        assertEquals("Show 1", viewModel.uiState.value.shows.single().name)
+        assertEquals("Show 1", viewModel.uiState.value.shows.first().name)
     }
 
     @Test
@@ -68,7 +69,8 @@ class TvExploreViewModelTest {
         viewModel.loadMore()
         advanceUntilIdle()
 
-        assertEquals(listOf("Show 1", "Show 2"), viewModel.uiState.value.shows.map { it.name })
+        assertEquals(21, viewModel.uiState.value.shows.size)
+        assertEquals("Show 21", viewModel.uiState.value.shows.last().name)
         assertEquals(2, viewModel.uiState.value.page)
         assertFalse(viewModel.uiState.value.canLoadMore)
         assertFalse(viewModel.uiState.value.isLoadingMore)
@@ -87,7 +89,7 @@ class TvExploreViewModelTest {
         viewModel.retryShows()
         advanceUntilIdle()
 
-        assertEquals("Show 1", viewModel.uiState.value.shows.single().name)
+        assertEquals("Show 1", viewModel.uiState.value.shows.first().name)
         assertEquals(null, viewModel.uiState.value.error)
     }
 
@@ -138,7 +140,7 @@ class TvExploreViewModelTest {
 
         override suspend fun getPopularTvShows(page: Int): Result<List<TvShow>> {
             if (failPopular) return Result.failure(IllegalStateException("Popular shows unavailable"))
-            return Result.success(if (page == 1) listOf(show(1)) else emptyList())
+            return Result.success(if (page == 1) (1..20).map(::show) else listOf(show(21)))
         }
 
         override suspend fun getTopRatedTvShows(page: Int): Result<List<TvShow>> =
@@ -157,7 +159,7 @@ class TvExploreViewModelTest {
 
         override suspend fun discoverTvShowsByGenre(genreId: Int, page: Int): Result<List<TvShow>> {
             lastGenreId = genreId
-            return Result.success(if (page == 1) listOf(show(1)) else emptyList())
+            return Result.success(if (page == 1) (1..20).map(::show) else listOf(show(21)))
         }
 
         override suspend fun searchTvShows(query: String, page: Int): Result<PagedResult<TvShow>> =
