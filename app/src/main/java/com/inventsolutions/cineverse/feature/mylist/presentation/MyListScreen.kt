@@ -167,7 +167,7 @@ private fun EmptyCollectionState(
 private fun MyListMovieCard(movie: Movie, onClick: () -> Unit, onRemove: () -> Unit) {
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().height(420.dp),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
@@ -176,7 +176,7 @@ private fun MyListMovieCard(movie: Movie, onClick: () -> Unit, onRemove: () -> U
                 model = movie.posterPath?.let { "https://image.tmdb.org/t/p/w500$it" },
                 contentDescription = "Poster for ${movie.title}",
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxWidth().aspectRatio(0.68f).clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                modifier = Modifier.fillMaxWidth().height(205.dp).clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
             )
             Column(Modifier.padding(horizontal = 11.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text("MOVIE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
@@ -184,8 +184,11 @@ private fun MyListMovieCard(movie: Movie, onClick: () -> Unit, onRemove: () -> U
                 Text(
                     "${movie.releaseDate?.take(4)?.ifBlank { "Year unknown" } ?: "Year unknown"}  •  ★ ${"%.1f".format(movie.voteAverage)}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
+                Box(Modifier.fillMaxWidth().height(36.dp))
                 TextButton(onClick = onRemove, contentPadding = PaddingValues(0.dp)) {
                     Text("Remove", color = MaterialTheme.colorScheme.error)
                 }
@@ -198,7 +201,7 @@ private fun MyListMovieCard(movie: Movie, onClick: () -> Unit, onRemove: () -> U
 private fun MyListTvShowCard(show: TvShow, progress: TvShowProgress?, onClick: () -> Unit, onRemove: () -> Unit) {
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().height(420.dp),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
@@ -207,7 +210,7 @@ private fun MyListTvShowCard(show: TvShow, progress: TvShowProgress?, onClick: (
                 model = show.posterPath?.let { "https://image.tmdb.org/t/p/w500$it" },
                 contentDescription = "Poster for ${show.name}",
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxWidth().aspectRatio(0.68f).clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                modifier = Modifier.fillMaxWidth().height(205.dp).clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
             )
             Column(Modifier.padding(horizontal = 11.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text("TV SHOW", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
@@ -217,11 +220,15 @@ private fun MyListTvShowCard(show: TvShow, progress: TvShowProgress?, onClick: (
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                if (progress != null && progress.totalEpisodes > 0) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().height(36.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (progress != null && progress.totalEpisodes > 0) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -246,12 +253,15 @@ private fun MyListTvShowCard(show: TvShow, progress: TvShowProgress?, onClick: (
                             trackColor = MaterialTheme.colorScheme.surface
                         )
                     }
-                } else if (progress != null && progress.watchedEpisodes > 0) {
-                    Text(
-                        "${progress.watchedEpisodes} episodes watched",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    } else if (progress != null && progress.watchedEpisodes > 0) {
+                        Text(
+                            "${progress.watchedEpisodes} episodes watched",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
                 TextButton(onClick = onRemove, contentPadding = PaddingValues(0.dp)) {
                     Text("Remove", color = MaterialTheme.colorScheme.error)
