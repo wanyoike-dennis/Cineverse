@@ -241,7 +241,7 @@ private fun MyListTvShowCard(show: TvShow, progress: TvShowProgress?, onClick: (
                             )
                         }
                         LinearProgressIndicator(
-                            progress = { progress.progressFraction },
+                            progress = progress.progressFraction,
                             modifier = Modifier.fillMaxWidth().height(5.dp),
                             color = MaterialTheme.colorScheme.primary,
                             trackColor = MaterialTheme.colorScheme.surface
