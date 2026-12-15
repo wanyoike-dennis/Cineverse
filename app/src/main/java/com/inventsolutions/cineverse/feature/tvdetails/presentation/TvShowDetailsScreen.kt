@@ -93,6 +93,8 @@ fun TvShowDetailsScreen(
                 episodeDetails = state.episodeDetails,
                 isLoadingEpisodeDetails = state.isLoadingEpisodeDetails,
                 episodeDetailsError = state.episodeDetailsError,
+                canNavigatePrevious = viewModel.canNavigateEpisode(-1),
+                canNavigateNext = viewModel.canNavigateEpisode(1),
                 onBack = onBack,
                 onSeasonSelected = viewModel::selectSeason,
                 onRetrySeason = { state.selectedSeasonNumber?.let(viewModel::selectSeason) },
@@ -177,6 +179,8 @@ private fun TvDetailsContent(
     episodeDetails: com.inventsolutions.cineverse.domain.model.TvEpisodeDetails?,
     isLoadingEpisodeDetails: Boolean,
     episodeDetailsError: String?,
+    canNavigatePrevious: Boolean,
+    canNavigateNext: Boolean,
     onBack: () -> Unit,
     onSeasonSelected: (Int) -> Unit,
     onRetrySeason: () -> Unit,
@@ -401,7 +405,7 @@ private fun TvDetailsContent(
         }
     }
     selectedEpisode?.let { episode ->
-        TvEpisodeDetailsDialog(episode, episodeDetails, isLoadingEpisodeDetails, episodeDetailsError, episode.id in watchedEpisodeIds, { watched -> onEpisodeWatchedChange(episode, watched) }, onEpisodeDialogDismiss, onRetryEpisodeDetails, onPreviousEpisode, onNextEpisode)
+        TvEpisodeDetailsDialog(episode, episodeDetails, isLoadingEpisodeDetails, episodeDetailsError, episode.id in watchedEpisodeIds, canNavigatePrevious, canNavigateNext, { watched -> onEpisodeWatchedChange(episode, watched) }, onEpisodeDialogDismiss, onRetryEpisodeDetails, onPreviousEpisode, onNextEpisode)
     }
 }
 
@@ -490,6 +494,8 @@ private fun TvEpisodeDetailsDialog(
     isLoading: Boolean,
     error: String?,
     isWatched: Boolean,
+    canNavigatePrevious: Boolean,
+    canNavigateNext: Boolean,
     onWatchedChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     onRetry: () -> Unit,
@@ -549,8 +555,8 @@ private fun TvEpisodeDetailsDialog(
         confirmButton = { TextButton(onClick = { onWatchedChange(!isWatched) }) { Text(if (isWatched) "Mark unwatched" else "Mark watched") } },
         dismissButton = {
             Row {
-                TextButton(onClick = onPrevious) { Text("Previous") }
-                TextButton(onClick = onNext) { Text("Next") }
+                TextButton(onClick = onPrevious, enabled = canNavigatePrevious) { Text("Previous") }
+                TextButton(onClick = onNext, enabled = canNavigateNext) { Text("Next") }
                 TextButton(onClick = onDismiss) { Text("Close") }
             }
         }
