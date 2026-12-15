@@ -9,6 +9,12 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface SavedMovieDao {
+    @Query("SELECT * FROM saved_movies")
+    suspend fun getAllForMigration(): List<SavedMovieEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllForMigration(movies: List<SavedMovieEntity>)
+
     @Query("SELECT * FROM saved_movies WHERE isFavorite = 1 ORDER BY updatedAt DESC")
     fun observeFavorites(): Flow<List<SavedMovieEntity>>
 
