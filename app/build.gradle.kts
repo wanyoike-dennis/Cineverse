@@ -12,6 +12,21 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+val releaseSigningKeys = listOf(
+    "CINEVERSE_STORE_FILE",
+    "CINEVERSE_STORE_PASSWORD",
+    "CINEVERSE_KEY_ALIAS",
+    "CINEVERSE_KEY_PASSWORD"
+)
+val releaseSigningValues = releaseSigningKeys.associateWith { key ->
+    providers.gradleProperty(key)
+        .orElse(providers.environmentVariable(key))
+        .orNull
+}
+val hasReleaseSigning = releaseSigningKeys.all { key ->
+    !releaseSigningValues[key].isNullOrBlank()
+}
+
 android {
     namespace = "com.inventsolutions.cineverse"
     compileSdk {
@@ -45,10 +60,28 @@ android {
         )
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseSigningValues.getValue("CINEVERSE_STORE_FILE")!!)
+                storePassword = releaseSigningValues.getValue("CINEVERSE_STORE_PASSWORD")!!
+                keyAlias = releaseSigningValues.getValue("CINEVERSE_KEY_ALIAS")!!
+                keyPassword = releaseSigningValues.getValue("CINEVERSE_KEY_PASSWORD")!!
+            }
+        }
+    }
+
     buildTypes {
         release {
             optimization {
-                enable = false
+                enable = true
+            }
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
             }
         }
     }

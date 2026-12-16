@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
     <cloud-backup>
+        <!-- Explicit includes preserve personal data and preferences only. -->
+        <!-- The disposable cineverse_cache.db is intentionally not included. -->
         <include domain="database" path="cineverse_personal.db" />
         <include domain="file" path="datastore/cineverse_search_history.preferences_pb" />
-        <exclude domain="database" path="cineverse_cache.db" />
     </cloud-backup>
     <device-transfer>
+        <!-- Explicit includes preserve personal data and preferences only. -->
+        <!-- The disposable cineverse_cache.db is intentionally not included. -->
         <include domain="database" path="cineverse_personal.db" />
         <include domain="file" path="datastore/cineverse_search_history.preferences_pb" />
-        <exclude domain="database" path="cineverse_cache.db" />
     </device-transfer>
 </data-extraction-rules>
