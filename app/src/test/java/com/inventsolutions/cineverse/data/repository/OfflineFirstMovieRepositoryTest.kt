@@ -2,8 +2,10 @@ package com.inventsolutions.cineverse.data.repository
 
 import com.inventsolutions.cineverse.data.local.dao.CachedMovieCollectionDao
 import com.inventsolutions.cineverse.data.local.dao.CachedMovieDao
+import com.inventsolutions.cineverse.data.local.dao.CachedMovieDetailsDao
 import com.inventsolutions.cineverse.data.local.entity.CachedMovieCollectionEntity
 import com.inventsolutions.cineverse.data.local.entity.CachedMovieEntity
+import com.inventsolutions.cineverse.data.local.entity.CachedMovieDetailsEntity
 import com.inventsolutions.cineverse.domain.model.Movie
 import com.inventsolutions.cineverse.domain.model.MovieDetails
 import com.inventsolutions.cineverse.domain.model.MovieDiscoveryFilters
@@ -31,7 +33,7 @@ class OfflineFirstMovieRepositoryTest {
         }
         val movies = FakeCachedMovieDao()
         val collections = FakeCachedMovieCollectionDao()
-        val repository = OfflineFirstMovieRepository(remote, movies, collections)
+        val repository = OfflineFirstMovieRepository(remote, movies, collections, FakeCachedMovieDetailsDao())
 
         val result = repository.getPopularMovies()
 
@@ -53,7 +55,7 @@ class OfflineFirstMovieRepositoryTest {
         val collections = FakeCachedMovieCollectionDao().apply {
             records["popular:1"] = collection("popular:1", listOf(7))
         }
-        val repository = OfflineFirstMovieRepository(remote, movies, collections)
+        val repository = OfflineFirstMovieRepository(remote, movies, collections, FakeCachedMovieDetailsDao())
 
         val result = repository.getPopularMovies()
 
@@ -77,7 +79,7 @@ class OfflineFirstMovieRepositoryTest {
             records["popular:1"] = collection("popular:1", listOf(2, 1), cachedAt = staleAt)
             records["trending:day:1"] = collection("trending:day:1", listOf(1))
         }
-        val repository = OfflineFirstMovieRepository(remote, movies, collections)
+        val repository = OfflineFirstMovieRepository(remote, movies, collections, FakeCachedMovieDetailsDao())
 
         val result = repository.getPopularMovies()
 
@@ -103,7 +105,7 @@ class OfflineFirstMovieRepositoryTest {
                 cachedAt = expiredAt
             )
         }
-        val repository = OfflineFirstMovieRepository(remote, movies, collections)
+        val repository = OfflineFirstMovieRepository(remote, movies, collections, FakeCachedMovieDetailsDao())
 
         val result = repository.getPopularMovies()
 
@@ -132,7 +134,7 @@ class OfflineFirstMovieRepositoryTest {
                 cachedAt = staleAt
             )
         }
-        val repository = OfflineFirstMovieRepository(remote, movies, collections)
+        val repository = OfflineFirstMovieRepository(remote, movies, collections, FakeCachedMovieDetailsDao())
 
         val result = repository.searchMovies("Alien", 2)
 
@@ -151,7 +153,8 @@ class OfflineFirstMovieRepositoryTest {
         val repository = OfflineFirstMovieRepository(
             remote,
             FakeCachedMovieDao(),
-            FakeCachedMovieCollectionDao()
+            FakeCachedMovieCollectionDao(),
+            FakeCachedMovieDetailsDao()
         )
 
         val result = repository.getPopularMovies()
@@ -178,8 +181,45 @@ class OfflineFirstMovieRepositoryTest {
                     cachedAt = staleAt
                 )
             }
-            OfflineFirstMovieRepository(remote, movies, collections).getPopularMovies()
+            OfflineFirstMovieRepository(remote, movies, collections, FakeCachedMovieDetailsDao()).getPopularMovies()
         }
+    }
+
+    @Test
+    fun movieDetailsAreCachedAfterSuccessfulRemoteResponse() = runBlocking {
+        val expected = sampleMovieDetails()
+        val remote = FakeMovieRepository().apply { movieDetailsResult = Result.success(expected) }
+        val cache = FakeCachedMovieDetailsDao()
+        val repository = OfflineFirstMovieRepository(
+            remote, FakeCachedMovieDao(), FakeCachedMovieCollectionDao(), cache
+        )
+
+        val result = repository.getMovieDetails(expected.movie.id)
+
+        assertTrue(result.isSuccess)
+        assertEquals(expected, result.getOrThrow())
+        assertTrue(cache.records.containsKey(expected.movie.id))
+    }
+
+    @Test
+    fun cachedMovieDetailsAreReturnedWhenRemoteRequestFails() = runBlocking {
+        val expected = sampleMovieDetails()
+        val cache = FakeCachedMovieDetailsDao().apply {
+            records[expected.movie.id] = CachedMovieDetailsEntity(
+                expected.movie.id, com.google.gson.Gson().toJson(expected), System.currentTimeMillis()
+            )
+        }
+        val remote = FakeMovieRepository().apply {
+            movieDetailsResult = Result.failure(IOException("Unable to resolve host"))
+        }
+        val repository = OfflineFirstMovieRepository(
+            remote, FakeCachedMovieDao(), FakeCachedMovieCollectionDao(), cache
+        )
+
+        val result = repository.getMovieDetails(expected.movie.id)
+
+        assertTrue(result.isSuccess)
+        assertEquals(expected, result.getOrThrow())
     }
 
     private class FakeCachedMovieDao : CachedMovieDao {
@@ -196,6 +236,17 @@ class OfflineFirstMovieRepositoryTest {
         override suspend fun clearCache() { records.clear() }
     }
 
+    private class FakeCachedMovieDetailsDao : CachedMovieDetailsDao {
+        val records = mutableMapOf<Int, CachedMovieDetailsEntity>()
+        override suspend fun getDetails(movieId: Int) = records[movieId]
+        override suspend fun upsert(details: CachedMovieDetailsEntity) { records[details.movieId] = details }
+        override suspend fun deleteDetailsBefore(cutoff: Long): Int {
+            val expiredIds = records.filterValues { it.cachedAt < cutoff }.keys.toList()
+            expiredIds.forEach(records::remove)
+            return expiredIds.size
+        }
+    }
+
     private class FakeCachedMovieCollectionDao : CachedMovieCollectionDao {
         val records = mutableMapOf<String, CachedMovieCollectionEntity>()
 
@@ -207,6 +258,7 @@ class OfflineFirstMovieRepositoryTest {
             records.remove(cacheKey)
         }
         override suspend fun deleteCollectionsBefore(cutoff: Long): Int = 0
+        override suspend fun clearAllCollections() { records.clear() }
     }
 
     private class FakeMovieRepository : MovieRepository {
@@ -214,6 +266,7 @@ class OfflineFirstMovieRepositoryTest {
         var searchMoviesResult: Result<PagedResult<Movie>> =
             Result.success(PagedResult(emptyList(), 1, 1, 0))
         var popularCalls = 0
+        var movieDetailsResult: Result<MovieDetails> = Result.failure(UnsupportedOperationException())
 
         override suspend fun getTrendingMovies() = Result.success(emptyList<Movie>())
         override suspend fun getPopularMovies(page: Int): Result<List<Movie>> {
@@ -227,14 +280,35 @@ class OfflineFirstMovieRepositoryTest {
         override suspend fun discoverMoviesByGenre(genreId: Int, page: Int) = Result.success(emptyList<Movie>())
         override suspend fun discoverMovies(filters: MovieDiscoveryFilters, page: Int) =
             Result.success(PagedResult<Movie>(emptyList(), page, page, 0))
-        override suspend fun getMovieDetails(movieId: Int): Result<MovieDetails> =
-            Result.failure(UnsupportedOperationException())
+        override suspend fun getMovieDetails(movieId: Int): Result<MovieDetails> = movieDetailsResult
         override suspend fun searchMovies(query: String, page: Int): Result<PagedResult<Movie>> =
             searchMoviesResult
         override suspend fun searchPeople(query: String, page: Int): Result<PagedResult<Person>> =
             Result.success(PagedResult(emptyList(), page, page, 0))
         override suspend fun getPersonProfile(personId: Int): Result<PersonProfile> =
             Result.failure(UnsupportedOperationException())
+    }
+
+    private fun sampleMovieDetails(): MovieDetails {
+        val movie = movie(99, "Offline test movie")
+        return MovieDetails(
+            movie = movie,
+            originalTitle = movie.title,
+            tagline = "",
+            status = "Released",
+            runtimeMinutes = 100,
+            budget = 0L,
+            revenue = 0L,
+            genres = emptyList(),
+            productionCompanies = emptyList(),
+            productionCountries = emptyList(),
+            spokenLanguages = emptyList(),
+            cast = emptyList(),
+            crew = emptyList(),
+            trailers = emptyList(),
+            similarMovies = emptyList(),
+            recommendedMovies = emptyList()
+        )
     }
 
     private fun movie(id: Int, title: String) = Movie(

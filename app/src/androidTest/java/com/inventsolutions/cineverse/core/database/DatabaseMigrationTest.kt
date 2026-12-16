@@ -89,6 +89,43 @@ class DatabaseMigrationTest {
         migratedDb.close()
     }
 
+    @Test
+    fun migrate5To6CreatesMovieDetailsCacheTable() {
+        helper.createDatabase("cineverse-v5-v6", 5).close()
+        val db = helper.runMigrationsAndValidate(
+            "cineverse-v5-v6", 6, true, DatabaseMigrations.MIGRATION_5_6
+        )
+        db.query("SELECT name FROM sqlite_master WHERE type='table' AND name='cached_movie_details'").use {
+            assertTrue(it.moveToFirst())
+        }
+        db.close()
+    }
+
+
+    @Test
+    fun migrate6To7CreatesTvDetailsCacheTable() {
+        helper.createDatabase("cineverse-v6-v7", 6).close()
+        val db = helper.runMigrationsAndValidate(
+            "cineverse-v6-v7", 7, true, DatabaseMigrations.MIGRATION_6_7
+        )
+        db.query("SELECT name FROM sqlite_master WHERE type='table' AND name='cached_tv_details'").use {
+            assertTrue(it.moveToFirst())
+        }
+        db.close()
+    }
+
+    @Test
+    fun migrate7To8CreatesTvCatalogueCacheTable() {
+        helper.createDatabase("cineverse-v7-v8", 7).close()
+        val db = helper.runMigrationsAndValidate(
+            "cineverse-v7-v8", 8, true, DatabaseMigrations.MIGRATION_7_8
+        )
+        db.query("SELECT name FROM sqlite_master WHERE type='table' AND name='cached_tv_collections'").use {
+            assertTrue(it.moveToFirst())
+        }
+        db.close()
+    }
+
     private companion object {
         const val TEST_DATABASE = "cineverse-migration-test-v1-v2"
         const val TEST_DATABASE_V2 = "cineverse-migration-test-v2-v3"

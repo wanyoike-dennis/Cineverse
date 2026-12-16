@@ -4,8 +4,11 @@ import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.inventsolutions.cineverse.BuildConfig
 import com.inventsolutions.cineverse.data.repository.OfflineFirstMovieRepository
+import com.inventsolutions.cineverse.data.repository.OfflineFirstTvShowRepository
 import com.inventsolutions.cineverse.data.repository.TmdbMovieRepository
+import com.inventsolutions.cineverse.data.repository.TmdbTvShowRepository
 import com.inventsolutions.cineverse.domain.repository.MovieRepository
+import com.inventsolutions.cineverse.domain.repository.TvShowRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -68,6 +71,19 @@ object NetworkModule {
     @Singleton
     fun provideTmdbApiService(retrofit: Retrofit): TmdbApiService =
         retrofit.create(TmdbApiService::class.java)
+
+    @Provides
+    @Singleton
+    @Named("remote")
+    fun provideRemoteTvShowRepository(
+        repository: TmdbTvShowRepository
+    ): TvShowRepository = repository
+
+    @Provides
+    @Singleton
+    fun provideTvShowRepository(
+        repository: OfflineFirstTvShowRepository
+    ): TvShowRepository = repository
 
     @Provides
     @Singleton

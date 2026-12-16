@@ -11,6 +11,7 @@ data class MovieCacheFreshnessPolicy(
 
 object MovieCacheFreshnessPolicies {
     const val MAX_CACHE_RETENTION_MILLIS = 7L * 24 * 60 * 60 * 1_000
+    const val DETAILS_MAX_STALE_MILLIS = 30L * 24 * 60 * 60 * 1_000
 
     val TRENDING = MovieCacheFreshnessPolicy(
         freshForMillis = 30L * 60 * 1_000,

@@ -1,6 +1,7 @@
 package com.inventsolutions.cineverse.feature.explore.presentation
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.BrokenImage
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -45,9 +47,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -58,17 +62,37 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.inventsolutions.cineverse.domain.model.MovieDiscoveryFilters
+import com.inventsolutions.cineverse.core.designsystem.components.DiscoveryMediaType
+import com.inventsolutions.cineverse.core.designsystem.components.MediaTypeSelector
 import java.util.Calendar
 
 private val ExploreAccent = Color(0xFFF04B16)
-private val ExploreSurface = Color(0xFF151515)
-private val ExploreSurfaceRaised = Color(0xFF202020)
-private val ExploreMuted = Color(0xFF999999)
 
 @Composable
 fun ExploreScreen(
     onMovieClick: (Int) -> Unit,
+    onTvShowClick: (Int) -> Unit = {},
     viewModel: ExploreViewModel = hiltViewModel()
+) {
+    var selectedMedia by rememberSaveable { mutableStateOf(DiscoveryMediaType.MOVIES) }
+    when (selectedMedia) {
+        DiscoveryMediaType.MOVIES -> MovieExploreScreen(
+            onMovieClick = onMovieClick,
+            viewModel = viewModel,
+            onSwitchToTv = { selectedMedia = DiscoveryMediaType.TV_SHOWS }
+        )
+        DiscoveryMediaType.TV_SHOWS -> TvExploreScreen(
+            onSwitchToMovies = { selectedMedia = DiscoveryMediaType.MOVIES },
+            onTvShowClick = onTvShowClick
+        )
+    }
+}
+
+@Composable
+private fun MovieExploreScreen(
+    onMovieClick: (Int) -> Unit,
+    viewModel: ExploreViewModel,
+    onSwitchToTv: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val currentYear = remember { Calendar.getInstance().get(Calendar.YEAR) }
@@ -85,6 +109,11 @@ fun ExploreScreen(
             .padding(horizontal = 18.dp)
             .padding(top = 18.dp)
     ) {
+        MediaTypeSelector(
+            selected = DiscoveryMediaType.MOVIES,
+            onSelected = { if (it == DiscoveryMediaType.TV_SHOWS) onSwitchToTv() }
+        )
+        Spacer(Modifier.height(16.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -100,11 +129,11 @@ fun ExploreScreen(
                 Text(
                     "Find films worth your time",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = ExploreMuted
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Surface(
-                color = ExploreSurface,
+                color = MaterialTheme.colorScheme.surfaceVariant,
                 shape = CircleShape,
                 modifier = Modifier.size(44.dp)
             ) {
@@ -241,7 +270,7 @@ fun ExploreScreen(
                         Text(
                             "${state.totalResults} titles to explore",
                             style = MaterialTheme.typography.labelSmall,
-                            color = ExploreMuted
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     if (state.isLoading) {
@@ -263,7 +292,7 @@ fun ExploreScreen(
                 }
 
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(3),
+                    columns = GridCells.Adaptive(minSize = 112.dp),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 28.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -271,7 +300,9 @@ fun ExploreScreen(
                 ) {
                     items(state.movies, key = { it.id }) { movie ->
                         Box(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .animateItem(fadeInSpec = tween(180), fadeOutSpec = tween(120)),
                             contentAlignment = Alignment.TopCenter
                         ) {
                             ExploreMovieCard(movie = movie, onClick = { onMovieClick(movie.id) })
@@ -331,16 +362,34 @@ private fun ExploreMovieCard(
     onClick: () -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        AsyncImage(
-            model = movie.posterPath?.let { "https://image.tmdb.org/t/p/w342$it" },
-            contentDescription = "Poster for ${movie.title}",
-            contentScale = ContentScale.Crop,
+        val posterModel = movie.posterPath?.takeIf { it.isNotBlank() }
+            ?.let { "https://image.tmdb.org/t/p/w342$it" }
+        var posterFailed by remember(posterModel) { mutableStateOf(posterModel == null) }
+        Box(
             modifier = Modifier.fillMaxWidth().aspectRatio(0.68f)
-                .clip(RoundedCornerShape(11.dp)).background(ExploreSurfaceRaised)
-        )
+                .clip(RoundedCornerShape(11.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            if (!posterFailed) {
+                AsyncImage(
+                    model = posterModel,
+                    contentDescription = "Poster for ${movie.title}",
+                    contentScale = ContentScale.Crop,
+                    onError = { posterFailed = true },
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Icon(
+                    Icons.Outlined.BrokenImage,
+                    contentDescription = "Poster unavailable",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(34.dp)
+                )
+            }
+        }
         Text(
             movie.title,
             style = MaterialTheme.typography.labelLarge,
@@ -351,7 +400,7 @@ private fun ExploreMovieCard(
         Text(
             "★  ${"%.1f".format(movie.voteAverage)}  •  ${movie.releaseDate?.take(4).orEmpty()}",
             style = MaterialTheme.typography.labelSmall,
-            color = ExploreMuted,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1
         )
     }
@@ -375,7 +424,7 @@ private fun FilterDropdown(
 
     Box(modifier = modifier) {
         Surface(
-            color = if (isFiltered) ExploreAccent.copy(alpha = 0.14f) else ExploreSurface,
+            color = if (isFiltered) ExploreAccent.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant,
             shape = RoundedCornerShape(13.dp),
             modifier = Modifier
                 .clip(RoundedCornerShape(13.dp))
@@ -395,7 +444,7 @@ private fun FilterDropdown(
                     Spacer(Modifier.width(7.dp))
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(label, style = MaterialTheme.typography.labelSmall, color = ExploreMuted, maxLines = 1)
+                    Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     Text(
                         selected,
                         style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
@@ -408,7 +457,7 @@ private fun FilterDropdown(
                 Icon(
                     Icons.Outlined.ExpandMore,
                     contentDescription = "Choose $label",
-                    tint = ExploreMuted,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(if (compact) 15.dp else 18.dp)
                 )
             }
@@ -451,7 +500,7 @@ private fun ExploreLoading() {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             CircularProgressIndicator(color = ExploreAccent)
             Spacer(Modifier.height(12.dp))
-            Text("Finding films for you...", color = ExploreMuted)
+            Text("Finding films for you...", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -478,7 +527,7 @@ private fun ExploreEmpty() {
             Spacer(Modifier.height(6.dp))
             Text(
                 "Try adjusting your filters to discover more titles.",
-                color = ExploreMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium
             )
         }
@@ -507,7 +556,7 @@ private fun InlineNotice(
     onAction: () -> Unit
 ) {
     Surface(
-        color = ExploreSurface,
+        color = MaterialTheme.colorScheme.surfaceVariant,
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {

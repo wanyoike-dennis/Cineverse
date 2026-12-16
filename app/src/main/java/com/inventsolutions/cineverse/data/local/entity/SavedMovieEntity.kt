@@ -33,4 +33,11 @@ class MovieCollectionConverters {
     @TypeConverter
     fun toGenreIds(value: String): List<Int> =
         value.split(",").mapNotNull { it.toIntOrNull() }
+
+    @TypeConverter
+    fun fromStringList(value: List<String>): String = value.joinToString(",")
+
+    @TypeConverter
+    fun toStringList(value: String): List<String> =
+        value.split(",").filter { it.isNotBlank() }
 }

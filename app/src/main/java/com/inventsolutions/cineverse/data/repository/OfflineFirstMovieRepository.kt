@@ -2,7 +2,9 @@ package com.inventsolutions.cineverse.data.repository
 
 import com.inventsolutions.cineverse.data.local.dao.CachedMovieCollectionDao
 import com.inventsolutions.cineverse.data.local.dao.CachedMovieDao
+import com.inventsolutions.cineverse.data.local.dao.CachedMovieDetailsDao
 import com.inventsolutions.cineverse.data.local.entity.CachedMovieCollectionEntity
+import com.inventsolutions.cineverse.data.local.entity.CachedMovieDetailsEntity
 import com.inventsolutions.cineverse.data.local.entity.toCachedEntity
 import com.inventsolutions.cineverse.data.local.entity.toDomain
 import com.inventsolutions.cineverse.domain.model.Movie
@@ -13,6 +15,7 @@ import com.inventsolutions.cineverse.domain.model.PagedResult
 import com.inventsolutions.cineverse.domain.model.Person
 import com.inventsolutions.cineverse.domain.model.PersonProfile
 import com.inventsolutions.cineverse.domain.repository.MovieRepository
+import com.google.gson.Gson
 import kotlinx.coroutines.CancellationException
 import java.util.Locale
 import javax.inject.Inject
@@ -28,7 +31,8 @@ import javax.inject.Named
 class OfflineFirstMovieRepository @Inject constructor(
     @Named("remote") private val remote: MovieRepository,
     private val cachedMovieDao: CachedMovieDao,
-    private val cachedCollectionDao: CachedMovieCollectionDao
+    private val cachedCollectionDao: CachedMovieCollectionDao,
+    private val cachedMovieDetailsDao: CachedMovieDetailsDao
 ) : MovieRepository {
 
     override suspend fun getTrendingMovies(): Result<List<Movie>> =
@@ -75,8 +79,64 @@ class OfflineFirstMovieRepository @Inject constructor(
         return fetchPaged(key) { remote.discoverMovies(filters, page) }
     }
 
-    override suspend fun getMovieDetails(movieId: Int): Result<MovieDetails> =
-        remote.getMovieDetails(movieId)
+    override suspend fun getMovieDetails(movieId: Int): Result<MovieDetails> {
+        val cachedRow = try {
+            cachedMovieDetailsDao.getDetails(movieId)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            null
+        }
+        val now = System.currentTimeMillis()
+        val cached = if (cachedRow != null &&
+            (now - cachedRow.cachedAt).coerceAtLeast(0L) <=
+            MovieCacheFreshnessPolicies.DETAILS_MAX_STALE_MILLIS
+        ) {
+            try {
+                Gson().fromJson(cachedRow.detailsJson, MovieDetails::class.java)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
+        }
+        if (cachedRow != null && cached == null) {
+            try {
+                cachedMovieDetailsDao.deleteDetailsBefore(
+                    now - MovieCacheFreshnessPolicies.DETAILS_MAX_STALE_MILLIS
+                )
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                // Cache cleanup must not block a network request.
+            }
+        }
+
+        val remoteResult = remote.getMovieDetails(movieId)
+        if (remoteResult.isSuccess) {
+            val details = remoteResult.getOrThrow()
+            try {
+                val cachedAt = System.currentTimeMillis()
+                cachedMovieDetailsDao.upsert(
+                    CachedMovieDetailsEntity(movieId, Gson().toJson(details), cachedAt)
+                )
+                cachedMovieDetailsDao.deleteDetailsBefore(
+                    cachedAt - MovieCacheFreshnessPolicies.DETAILS_MAX_STALE_MILLIS
+                )
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                // A local cache failure must not hide a successful network response.
+            }
+            return remoteResult
+        }
+
+        val failure = remoteResult.exceptionOrNull() ?: IllegalStateException("Movie details request failed")
+        if (failure is CancellationException) throw failure
+        return if (cached != null) Result.success(cached) else Result.failure(failure)
+    }
 
     override suspend fun searchMovies(
         query: String,
