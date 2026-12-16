@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-    <!-- Preserve user-owned collections and app preferences, not disposable TMDB data. -->
+    <!-- Explicit includes limit backup to user-owned data and preferences. -->
+    <!-- The disposable cineverse_cache.db is intentionally not included. -->
     <include domain="database" path="cineverse_personal.db" />
     <include domain="file" path="datastore/cineverse_search_history.preferences_pb" />
-    <exclude domain="database" path="cineverse_cache.db" />
 </full-backup-content>
