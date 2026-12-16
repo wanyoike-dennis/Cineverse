@@ -56,7 +56,7 @@ android {
         buildConfigField(
             "String",
             "TMDB_API_KEY",
-            "\\"$tmdbApiKey\\"
+            "\"$tmdbApiKey\""
         )
     }
 
