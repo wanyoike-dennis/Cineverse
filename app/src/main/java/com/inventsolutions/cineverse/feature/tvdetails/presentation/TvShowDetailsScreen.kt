@@ -453,7 +453,7 @@ private fun TvShowHero(
         details.genres.take(3).map { it.name }.takeIf { it.isNotEmpty() }?.let { add(it.joinToString(", ")) }
     }.joinToString("  ·  ")
     val seasonLabel = details.numberOfSeasons.toString() + if (details.numberOfSeasons == 1) " season" else " seasons"
-    val seriesContext = "$seasonLabel · ${details.numberOfEpisodes} episodes · ${details.status}"
+    val seriesContext = listOfNotNull("$seasonLabel · ${details.numberOfEpisodes} episodes", details.status.takeIf { it.isNotBlank() }).joinToString(" · ")
 
     Box(
         Modifier.fillMaxWidth().height(550.dp).background(canvas)
