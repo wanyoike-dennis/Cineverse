@@ -1,0 +1,125 @@
+package com.inventsolutions.cineverse.feature.player.presentation
+
+import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import com.inventsolutions.cineverse.core.media.ExoPlayerFactory
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+
+data class PlaybackUiState(
+    val title: String = "",
+    val isBuffering: Boolean = true,
+    val isPlaying: Boolean = false,
+    val durationMs: Long = 0L,
+    val positionMs: Long = 0L,
+    val canRetry: Boolean = false,
+    val errorMessage: String? = null
+)
+
+@HiltViewModel
+class PlaybackViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+    playerFactory: ExoPlayerFactory
+) : ViewModel() {
+
+    private val mediaUrl = savedStateHandle.get<String>("mediaUrl").orEmpty()
+    private val _uiState = MutableStateFlow(
+        PlaybackUiState(title = savedStateHandle.get<String>("title").orEmpty())
+    )
+    val uiState = _uiState.asStateFlow()
+
+    val player: ExoPlayer = playerFactory.create()
+
+    private val playerListener = object : Player.Listener {
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            _uiState.update { it.copy(isPlaying = isPlaying) }
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            _uiState.update {
+                it.copy(
+                    isBuffering = playbackState == Player.STATE_BUFFERING,
+                    durationMs = player.duration.takeIf { duration -> duration > 0L } ?: 0L
+                )
+            }
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            _uiState.update {
+                it.copy(
+                    isBuffering = false,
+                    errorMessage = error.localizedMessage ?: "This video could not be played."
+                )
+            }
+        }
+    }
+
+    init {
+        player.addListener(playerListener)
+        val parsedUri = runCatching { Uri.parse(mediaUrl) }.getOrNull()
+        if (parsedUri == null || parsedUri.scheme !in setOf("http", "https") || parsedUri.host.isNullOrBlank()) {
+            _uiState.update {
+                it.copy(
+                    isBuffering = false,
+                    errorMessage = "A valid HTTP or HTTPS video stream URL is required."
+                )
+            }
+        } else {
+            _uiState.update { it.copy(canRetry = true) }
+            player.setMediaItem(MediaItem.fromUri(parsedUri))
+            player.prepare()
+            player.playWhenReady = true
+        }
+    }
+
+    fun refreshProgress() {
+        val duration = player.duration.takeIf { it > 0L } ?: 0L
+        _uiState.update {
+            it.copy(
+                positionMs = player.currentPosition.coerceAtLeast(0L),
+                durationMs = duration,
+                isPlaying = player.isPlaying
+            )
+        }
+    }
+
+    fun togglePlayback() {
+        if (player.isPlaying) {
+            player.pause()
+        } else {
+            if (player.playbackState == Player.STATE_ENDED) player.seekTo(0L)
+            player.play()
+        }
+    }
+
+    fun seekTo(positionMs: Long) {
+        player.seekTo(positionMs.coerceAtLeast(0L))
+        refreshProgress()
+    }
+
+    fun seekBy(offsetMs: Long) {
+        val upperBound = player.duration.takeIf { it > 0L } ?: Long.MAX_VALUE
+        seekTo((player.currentPosition + offsetMs).coerceIn(0L, upperBound))
+    }
+
+    fun retry() {
+        _uiState.update { it.copy(errorMessage = null, isBuffering = true) }
+        player.seekTo(0L)
+        player.prepare()
+        player.play()
+    }
+
+    override fun onCleared() {
+        player.removeListener(playerListener)
+        player.release()
+        super.onCleared()
+    }
+}
