@@ -90,6 +90,12 @@ fun YouTubeTrailerScreen(
                     modifier = Modifier.align(Alignment.Center)
                 )
             }
+        } else {
+            Text(
+                text = "This trailer is unavailable.",
+                color = Color.White,
+                style = MaterialTheme.typography.bodyLarge
+            )
         }
 
         Row(
