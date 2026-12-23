@@ -54,7 +54,7 @@ internal fun buildVidApiEmbedUrl(
         "/embed/movie/$tmdbId"
     }
     return Uri.parse(VIDAPI_EMBED_ORIGIN + path).buildUpon()
-        .appendQueryParameter("primaryColor", "%2310B981")
+        .appendQueryParameter("primaryColor", "#10B981")
         .appendQueryParameter("autoplay", "0")
         .apply {
             if (!resumeAtSeconds.isNullOrZero()) {
