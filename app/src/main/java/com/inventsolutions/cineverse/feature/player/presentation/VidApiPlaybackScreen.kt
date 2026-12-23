@@ -45,6 +45,7 @@ internal fun buildVidApiEmbedUrl(
     resumeAtSeconds: Long?
 ): String {
     require(tmdbId > 0) { "TMDB ID must be positive." }
+    require(mediaType == "movie" || mediaType == "tv") { "Unsupported VidAPI media type." }
     val path = if (mediaType == "tv") {
         require(season != null && season > 0 && episode != null && episode > 0) {
             "TV playback requires a valid season and episode."
@@ -187,7 +188,7 @@ private class VidApiPlayerHostLayout(
             settings.loadsImagesAutomatically = true
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
             addJavascriptInterface(
-                VidApiProgressBridge(context.applicationContext, progressKey),
+                VidApiProgressBridge(context.applicationContext, progressKey, tmdbId, mediaType, season, episode),
                 "CineverseBridge"
             )
         }
@@ -367,10 +368,21 @@ private class VidApiPlayerHostLayout(
 
 private class VidApiProgressBridge(
     private val context: Context,
-    private val progressKey: String
+    private val progressKey: String,
+    private val tmdbId: Int,
+    private val mediaType: String,
+    private val season: Int?,
+    private val episode: Int?
 ) {
     @JavascriptInterface
     fun onPlayerEvent(payload: String) {
+        val event = runCatching { org.json.JSONObject(payload) }.getOrNull() ?: return
+        val info = event.optJSONObject("player_info") ?: return
+        if (info.optString("tmdb") != tmdbId.toString()) return
+        if (info.optString("mediaType") != mediaType) return
+        if (mediaType == "tv" &&
+            (info.optString("season") != season.toString() || info.optString("episode") != episode.toString())
+        ) return
         VidApiWatchProgressStore.saveEvent(context, progressKey, payload)
     }
 }
