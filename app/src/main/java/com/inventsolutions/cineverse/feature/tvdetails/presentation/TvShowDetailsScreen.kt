@@ -73,6 +73,7 @@ import com.inventsolutions.cineverse.domain.model.TvVideo
 fun TvShowDetailsScreen(
     onBack: () -> Unit,
     onTvShowClick: (Int) -> Unit,
+    onPlayEpisode: (Int, String, Int, Int, String) -> Unit,
     viewModel: TvShowDetailsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -108,7 +109,8 @@ fun TvShowDetailsScreen(
                 onRetryEpisodeDetails = viewModel::retryEpisodeDetails,
                 onPreviousEpisode = { viewModel.navigateEpisode(-1) },
                 onNextEpisode = { viewModel.navigateEpisode(1) },
-                onTvShowClick = onTvShowClick
+                onTvShowClick = onTvShowClick,
+                onPlayEpisode = onPlayEpisode
             )
             else -> Column(
                 modifier = Modifier.padding(28.dp),
@@ -194,7 +196,8 @@ private fun TvDetailsContent(
     onRetryEpisodeDetails: () -> Unit,
     onPreviousEpisode: () -> Unit,
     onNextEpisode: () -> Unit,
-    onTvShowClick: (Int) -> Unit
+    onTvShowClick: (Int) -> Unit,
+    onPlayEpisode: (Int, String, Int, Int, String) -> Unit
 ) {
     val uriHandler = LocalUriHandler.current
     val trailer = details.trailers.firstOrNull { it.site.equals("YouTube", true) && it.type.equals("Trailer", true) && it.official }
@@ -405,7 +408,13 @@ private fun TvDetailsContent(
         }
     }
     selectedEpisode?.let { episode ->
-        TvEpisodeDetailsDialog(episode, episodeDetails, isLoadingEpisodeDetails, episodeDetailsError, episode.id in watchedEpisodeIds, canNavigatePrevious, canNavigateNext, { watched -> onEpisodeWatchedChange(episode, watched) }, onEpisodeDialogDismiss, onRetryEpisodeDetails, onPreviousEpisode, onNextEpisode)
+        TvEpisodeDetailsDialog(
+            episode, episodeDetails, isLoadingEpisodeDetails, episodeDetailsError,
+            episode.id in watchedEpisodeIds, canNavigatePrevious, canNavigateNext,
+            { watched -> onEpisodeWatchedChange(episode, watched) },
+            onEpisodeDialogDismiss, onRetryEpisodeDetails, onPreviousEpisode, onNextEpisode,
+            { onPlayEpisode(details.show.id, details.show.name, episode.seasonNumber, episode.episodeNumber, episode.name) }
+        )
     }
 }
 
@@ -500,7 +509,8 @@ private fun TvEpisodeDetailsDialog(
     onDismiss: () -> Unit,
     onRetry: () -> Unit,
     onPrevious: () -> Unit,
-    onNext: () -> Unit
+    onNext: () -> Unit,
+    onPlayEpisode: () -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -532,6 +542,10 @@ private fun TvEpisodeDetailsDialog(
                 }
                 Text("EPISODE OVERVIEW", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 Text(details?.episode?.overview?.takeIf { it.isNotBlank() } ?: episode.overview.ifBlank { "No episode overview is available." }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Button(onClick = onPlayEpisode, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                    Text("  Play episode with VidAPI")
+                }
                 val guestStars = details?.guestStars.orEmpty()
                 if (guestStars.isNotEmpty()) {
                     Text("GUEST STARS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
