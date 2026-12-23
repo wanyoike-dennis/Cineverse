@@ -32,6 +32,7 @@ import com.inventsolutions.cineverse.feature.explore.presentation.ExploreScreen
 import com.inventsolutions.cineverse.feature.home.presentation.HomeScreen
 import com.inventsolutions.cineverse.feature.mylist.presentation.MyListScreen
 import com.inventsolutions.cineverse.feature.people.presentation.PersonProfileScreen
+import com.inventsolutions.cineverse.feature.player.presentation.PlaybackScreen
 import com.inventsolutions.cineverse.feature.search.presentation.SearchScreen
 import com.inventsolutions.cineverse.feature.settings.presentation.SettingsScreen
 import com.inventsolutions.cineverse.feature.settings.presentation.AboutScreen
@@ -61,7 +62,8 @@ fun CineverseApp(
                 currentRoute != AppDestination.TvShowDetails &&
                 currentRoute != AppDestination.PersonProfile &&
                 currentRoute != AppDestination.About &&
-                currentRoute != AppDestination.Privacy
+                currentRoute != AppDestination.Privacy &&
+                currentRoute != AppDestination.Player
             ) {
                 CineverseBottomBar(
                     currentRoute = currentRoute,
@@ -166,6 +168,15 @@ fun CineverseApp(
                     onBack = { navController.popBackStack() },
                     onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) }
                 )
+            }
+            composable(
+                route = AppDestination.Player,
+                arguments = listOf(
+                    navArgument("mediaUrl") { type = NavType.StringType; defaultValue = "" },
+                    navArgument("title") { type = NavType.StringType; defaultValue = "" }
+                )
+            ) {
+                PlaybackScreen(onBack = { navController.popBackStack() })
             }
             composable(
                 route = AppDestination.TvShowDetails,
