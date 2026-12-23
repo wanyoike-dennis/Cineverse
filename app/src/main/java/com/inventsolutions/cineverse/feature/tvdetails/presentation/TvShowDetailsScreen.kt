@@ -351,7 +351,7 @@ private fun TvDetailsContent(
                                 visibleUpcoming.forEach { episode -> TvUpcomingEpisodeRow(episode) }
                                 if (upcomingEpisodes.size > 2) {
                                     TextButton(onClick = { showAllUpcoming = !showAllUpcoming }) {
-                                        Text(if (showAllUpcoming) "Show less" else "Show ${upcomingEpisodes.size - 2} more upcoming")
+                                        Text(if (showAllUpcoming) "Show less" else "Show upcoming (${upcomingEpisodes.size - 2} more)")
                                     }
                                 }
                             }
@@ -453,6 +453,7 @@ private fun TvShowHero(
                     show.firstAirDate?.take(4)?.takeIf { it.isNotBlank() },
                     "$seasonLabel · ${details.numberOfEpisodes} episodes",
                     details.status.takeIf { it.isNotBlank() },
+                    details.episodeRunTimeMinutes.distinct().takeIf { it.isNotEmpty() }?.joinToString("/") { "$it min" },
                     genreLabel.takeIf { it.isNotBlank() }
                 ).joinToString("  •  ")
                 Text(metadata, color = Color.White.copy(alpha = 0.82f), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -533,7 +534,7 @@ private fun TvEpisodeDetailsDialog(
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("★ %.1f".format(details?.episode?.voteAverage ?: episode.voteAverage), color = Color(0xFFFFC247), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                     (details?.episode?.runtimeMinutes ?: episode.runtimeMinutes)?.let { Text(it.toString() + " min", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    (details?.episode?.airDate ?: episode.airDate)?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    (details?.episode?.airDate ?: episode.airDate)?.let { Text(formatAirDate(it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
                 if (isLoading) {
                     ShimmerPlaceholder(Modifier.fillMaxWidth().height(72.dp), 10.dp)
@@ -572,7 +573,7 @@ private fun TvEpisodeDetailsDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onWatchedChange(!isWatched) }) { Text(if (isWatched) "Mark unwatched" else "Mark watched") } },
+        confirmButton = { TextButton(onClick = { onWatchedChange(!isWatched) }, enabled = !episode.isUnaired() || isWatched) { Text(if (isWatched) "Mark unwatched" else "Mark watched") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } }
     )
 }
