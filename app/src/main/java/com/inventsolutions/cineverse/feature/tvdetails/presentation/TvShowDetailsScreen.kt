@@ -270,7 +270,7 @@ private fun TvDetailsContent(
                                         TextButton(onClick = {
                                             val markWatched = releasedEpisodes.any { it.id !in watchedEpisodeIds }
                                             releasedEpisodes.forEach { episode ->
-                                                if ((episode.id in watchedEpisodeIds) != !markWatched) onEpisodeWatchedChange(episode, markWatched)
+                                                if ((episode.id in watchedEpisodeIds) != markWatched) onEpisodeWatchedChange(episode, markWatched)
                                             }
                                         }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
                                             Text(if (releasedEpisodes.isNotEmpty() && releasedEpisodes.all { it.id in watchedEpisodeIds }) "Mark unwatched" else "Mark season")
@@ -333,7 +333,7 @@ private fun TvDetailsContent(
                             Column(Modifier.width(112.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 AsyncImage(model = person.profilePath?.let { "https://image.tmdb.org/t/p/w342" + it }, contentDescription = "Portrait of " + person.name, contentScale = ContentScale.Crop, modifier = Modifier.size(width = 112.dp, height = 142.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant))
                                 Text(person.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(person.character.ifBlank { "Cast" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(person.character.ifBlank { "Cast" }, modifier = Modifier.heightIn(min = 32.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
