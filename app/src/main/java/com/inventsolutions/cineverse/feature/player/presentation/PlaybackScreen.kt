@@ -226,7 +226,7 @@ fun PlaybackScreen(
     }
 }
 
-private fun formatPlaybackTime(timeMs: Long): String {
+internal fun formatPlaybackTime(timeMs: Long): String {
     val totalSeconds = (timeMs.coerceAtLeast(0L) / 1_000L)
     val hours = totalSeconds / 3_600L
     val minutes = (totalSeconds % 3_600L) / 60L
