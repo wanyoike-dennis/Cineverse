@@ -263,7 +263,7 @@ private fun PlayerControlsOverlay(
                     IconButton(onClick = onBack10, modifier = Modifier.size(56.dp)) {
                         Icon(Icons.Filled.Replay10, "Back 10 seconds", tint = Color.White, modifier = Modifier.size(36.dp))
                     }
-                    Surface(Modifier.size(82.dp), shape = CircleShape, color = Color.White.copy(alpha = 0.2f), onClick = onPlay) {
+                    Surface(onClick = onPlay, modifier = Modifier.size(82.dp), shape = CircleShape, color = Color.White.copy(alpha = 0.2f)) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (isPlaying) "Pause" else "Play", tint = Color.White, modifier = Modifier.size(58.dp))
                         }
@@ -312,7 +312,7 @@ private fun QuickPlayerAction(title: String, value: String, modifier: Modifier =
 
 @Composable
 private fun UnlockControl(modifier: Modifier = Modifier, onUnlock: () -> Unit) {
-    Surface(modifier.padding(14.dp).statusBarsPadding(), color = Color.Black.copy(alpha = 0.7f), shape = CircleShape, onClick = onUnlock) {
+    Surface(onClick = onUnlock, modifier = modifier.padding(14.dp).statusBarsPadding(), color = Color.Black.copy(alpha = 0.7f), shape = CircleShape) {
         Text("Unlock controls", color = Color.White, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
     }
 }
