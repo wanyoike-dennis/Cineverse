@@ -3,16 +3,13 @@ package com.inventsolutions.cineverse.feature.player.presentation
 import android.annotation.SuppressLint
 import android.graphics.Color as AndroidColor
 import android.webkit.CookieManager
-import android.webkit.ConsoleMessage
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,6 +37,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+
+private const val YOUTUBE_REFERER = "https://com.inventsolutions.cineverse/"
 
 @Composable
 fun YouTubeTrailerScreen(
@@ -99,19 +98,12 @@ fun YouTubeTrailerScreen(
                 )
             }
             diagnostic?.let { message ->
-                Column(
+                Text(
+                    text = message,
                     modifier = Modifier.align(Alignment.Center).padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text("Trailer playback failed", color = Color.White, style = MaterialTheme.typography.titleMedium)
-                    Text(message, color = Color.LightGray, style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        "Please share this error code/message so we can fix the actual cause.",
-                        color = Color.Gray,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
+                    color = Color.White,
+                    style = MaterialTheme.typography.bodyMedium
+                )
             }
         } else {
             Text(
@@ -153,14 +145,7 @@ private fun createTrailerWebView(
         settings.domStorageEnabled = true
         settings.mediaPlaybackRequiresUserGesture = true
         settings.loadsImagesAutomatically = true
-        webChromeClient = object : WebChromeClient() {
-            override fun onConsoleMessage(message: ConsoleMessage): Boolean {
-                if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
-                    onDiagnostic("Web error: ${message.message().take(180)}")
-                }
-                return true
-            }
-        }
+        webChromeClient = WebChromeClient()
         webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
                 onLoadingChanged(true)
@@ -177,7 +162,7 @@ private fun createTrailerWebView(
             ) {
                 if (request?.isForMainFrame == true) {
                     onLoadingChanged(false)
-                    onDiagnostic("Page load error ${error?.errorCode}: ${error?.description}")
+                    onDiagnostic("YouTube page load error ${error?.errorCode}: ${error?.description}")
                 }
             }
 
@@ -186,82 +171,18 @@ private fun createTrailerWebView(
                 val host = request.url.host.orEmpty()
                 return !host.equals("youtube.com", true) &&
                     !host.endsWith(".youtube.com", true) &&
-                    !host.equals("youtube-nocookie.com", true) &&
-                    !host.endsWith(".youtube-nocookie.com", true)
+                    !host.equals("google.com", true) &&
+                    !host.endsWith(".google.com", true) &&
+                    !host.equals("googlevideo.com", true) &&
+                    !host.endsWith(".googlevideo.com", true)
             }
         }
-        loadDataWithBaseURL(
-            "https://com.inventsolutions.cineverse/",
-            youtubeTrailerHtml(videoId),
-            "text/html",
-            "UTF-8",
-            null
+
+        // YouTube's documented WebView integration for apps without a bundled HTML player:
+        // load the embed URL directly and identify the app using the HTTP Referer header.
+        loadUrl(
+            "https://www.youtube.com/embed/$videoId?playsinline=1&rel=0&controls=1&autoplay=0",
+            mapOf("Referer" to YOUTUBE_REFERER)
         )
     }
 }
-
-private fun youtubeTrailerHtml(videoId: String): String = """
-    <!doctype html>
-    <html>
-      <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-        <meta name="referrer" content="strict-origin-when-cross-origin">
-        <style>
-          html, body, #player { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
-          #error { display: none; position: absolute; inset: 0; box-sizing: border-box; padding: 24px; color: white; background: #000; font: 16px sans-serif; align-content: center; text-align: center; }
-        </style>
-        <script>
-          function showError(code) {
-            var messages = {
-              2: "Invalid video ID or request parameter (YouTube error 2).",
-              5: "The video cannot be played in the HTML5 player (YouTube error 5).",
-              100: "The video was removed or is private (YouTube error 100).",
-              101: "The owner does not allow embedded playback (YouTube error 101).",
-              150: "The owner does not allow embedded playback (YouTube error 150).",
-              153: "YouTube did not receive a valid HTTP Referer or client identity (YouTube error 153)."
-            };
-            document.getElementById("player").style.display = "none";
-            var panel = document.getElementById("error");
-            panel.style.display = "grid";
-            panel.textContent = messages[code] || ("YouTube player error: " + code);
-            if (window.CineversePlayer) CineversePlayer.onPlayerError(String(code));
-          }
-          function onYouTubeIframeAPIReady() {
-            new YT.Player("player", {
-              videoId: "$videoId",
-              playerVars: { playsinline: 1, rel: 0, controls: 1, autoplay: 0 },
-              events: {
-                onReady: function() {
-                  if (window.CineversePlayer) CineversePlayer.onPlayerReady();
-                },
-                onError: function(event) { showError(event.data); },
-                onStateChange: function(event) {
-                  if (event.data === 1 && window.CineversePlayer) CineversePlayer.onPlaybackStarted();
-                }
-              }
-            });
-          }
-          var api = document.createElement("script");
-          api.src = "https://www.youtube.com/iframe_api";
-          api.onerror = function() {
-            document.getElementById("error").style.display = "grid";
-            document.getElementById("error").textContent = "Could not load YouTube's official player API.";
-          };
-          document.head.appendChild(api);
-          setTimeout(function() {
-            if (!window.YT || !window.YT.Player) {
-              var panel = document.getElementById("error");
-              if (panel.style.display === "none") {
-                panel.style.display = "grid";
-                panel.textContent = "YouTube player API did not initialize. Check network access or WebView compatibility.";
-              }
-            }
-          }, 15000);
-        </script>
-      </head>
-      <body>
-        <div id="player"></div>
-        <div id="error"></div>
-      </body>
-    </html>
-""".trimIndent()
