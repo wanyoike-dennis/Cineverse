@@ -34,6 +34,7 @@ import com.inventsolutions.cineverse.feature.mylist.presentation.MyListScreen
 import com.inventsolutions.cineverse.feature.people.presentation.PersonProfileScreen
 import com.inventsolutions.cineverse.feature.player.presentation.PlaybackScreen
 import com.inventsolutions.cineverse.feature.player.presentation.YouTubeTrailerScreen
+import com.inventsolutions.cineverse.feature.player.presentation.VidApiPlaybackScreen
 import com.inventsolutions.cineverse.feature.search.presentation.SearchScreen
 import com.inventsolutions.cineverse.feature.settings.presentation.SettingsScreen
 import com.inventsolutions.cineverse.feature.settings.presentation.AboutScreen
@@ -65,7 +66,8 @@ fun CineverseApp(
                 currentRoute != AppDestination.About &&
                 currentRoute != AppDestination.Privacy &&
                 currentRoute != AppDestination.Player &&
-                currentRoute != AppDestination.YouTubeTrailer
+                currentRoute != AppDestination.YouTubeTrailer &&
+                currentRoute != AppDestination.VidApiPlayer
             ) {
                 CineverseBottomBar(
                     currentRoute = currentRoute,
@@ -116,7 +118,10 @@ fun CineverseApp(
             composable(route = AppDestination.Home) {
                 HomeScreen(
                     onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) },
-                    onTvShowClick = { tvShowId -> navController.navigate(AppDestination.tvShowDetails(tvShowId)) }
+                    onTvShowClick = { tvShowId -> navController.navigate(AppDestination.tvShowDetails(tvShowId)) },
+                    onPlayEpisode = { tvShowId, showTitle, season, episode, episodeTitle ->
+                        navController.navigate(AppDestination.vidApiPlayback(tvShowId, "tv", "$showTitle • $episodeTitle", season, episode))
+                    }
                 )
             }
             composable(route = AppDestination.Explore) {
@@ -171,6 +176,9 @@ fun CineverseApp(
                     onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) },
                     onTrailerClick = { videoId, title ->
                         navController.navigate(AppDestination.youTubeTrailer(videoId, title))
+                    },
+                    onPlayMovie = { movieId, title ->
+                        navController.navigate(AppDestination.vidApiPlayback(movieId, "movie", title))
                     }
                 )
             }
@@ -193,6 +201,25 @@ fun CineverseApp(
                 YouTubeTrailerScreen(
                     videoId = entry.arguments?.getString("videoId").orEmpty(),
                     title = entry.arguments?.getString("title").orEmpty(),
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable(
+                route = AppDestination.VidApiPlayer,
+                arguments = listOf(
+                    navArgument("tmdbId") { type = NavType.IntType },
+                    navArgument("mediaType") { type = NavType.StringType; defaultValue = "movie" },
+                    navArgument("title") { type = NavType.StringType; defaultValue = "" },
+                    navArgument("season") { type = NavType.IntType; defaultValue = 0 },
+                    navArgument("episode") { type = NavType.IntType; defaultValue = 0 }
+                )
+            ) { entry ->
+                VidApiPlaybackScreen(
+                    tmdbId = entry.arguments?.getInt("tmdbId") ?: 0,
+                    mediaType = entry.arguments?.getString("mediaType").orEmpty(),
+                    title = entry.arguments?.getString("title").orEmpty(),
+                    season = entry.arguments?.getInt("season")?.takeIf { it > 0 },
+                    episode = entry.arguments?.getInt("episode")?.takeIf { it > 0 },
                     onBack = { navController.popBackStack() }
                 )
             }
