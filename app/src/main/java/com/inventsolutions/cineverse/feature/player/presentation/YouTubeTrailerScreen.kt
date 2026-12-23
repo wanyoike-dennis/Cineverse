@@ -151,7 +151,7 @@ private fun createTrailerWebView(
             }
         }
         loadDataWithBaseURL(
-            "https://www.youtube-nocookie.com/",
+            "https://www.youtube.com/",
             youtubeTrailerHtml(videoId),
             "text/html",
             "UTF-8",
@@ -174,10 +174,10 @@ private fun youtubeTrailerHtml(videoId: String): String = """
       <body>
         <div class="player">
           <iframe
-            src="https://www.youtube-nocookie.com/embed/$videoId?playsinline=1&rel=0&controls=1&autoplay=0&enablejsapi=1&origin=https://www.youtube-nocookie.com"
+            src="https://www.youtube.com/embed/$videoId?playsinline=1&rel=0&controls=1&autoplay=0&enablejsapi=1&origin=https://www.youtube.com"
             title="Movie trailer"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            referrerpolicy="origin"
+            referrerpolicy="strict-origin-when-cross-origin"
             allowfullscreen>
           </iframe>
         </div>
