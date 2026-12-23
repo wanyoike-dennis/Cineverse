@@ -3,7 +3,6 @@ package com.inventsolutions.cineverse.feature.player.presentation
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -91,7 +90,12 @@ class PlaybackViewModel @Inject constructor(
     }
 
     fun togglePlayback() {
-        if (player.isPlaying) player.pause() else player.play()
+        if (player.isPlaying) {
+            player.pause()
+        } else {
+            if (player.playbackState == Player.STATE_ENDED) player.seekTo(0L)
+            player.play()
+        }
     }
 
     fun seekTo(positionMs: Long) {
