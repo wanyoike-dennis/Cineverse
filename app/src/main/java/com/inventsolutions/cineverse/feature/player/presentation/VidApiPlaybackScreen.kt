@@ -1,0 +1,381 @@
+package com.inventsolutions.cineverse.feature.player.presentation
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.ActivityInfo
+import android.graphics.Color as AndroidColor
+import android.net.Uri
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.TextView
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+
+private const val VIDAPI_EMBED_ORIGIN = "https://vaplayer.ru"
+
+internal fun buildVidApiEmbedUrl(
+    tmdbId: Int,
+    mediaType: String,
+    season: Int?,
+    episode: Int?,
+    resumeAtSeconds: Long?
+): String {
+    require(tmdbId > 0) { "TMDB ID must be positive." }
+    val path = if (mediaType == "tv") {
+        require(season != null && season > 0 && episode != null && episode > 0) {
+            "TV playback requires a valid season and episode."
+        }
+        "/embed/tv/$tmdbId/$season/$episode"
+    } else {
+        "/embed/movie/$tmdbId"
+    }
+    return Uri.parse(VIDAPI_EMBED_ORIGIN + path).buildUpon()
+        .appendQueryParameter("primaryColor", "%2310B981")
+        .appendQueryParameter("autoplay", "0")
+        .apply {
+            if (!resumeAtSeconds.isNullOrZero()) {
+                appendQueryParameter("resumeAt", resumeAtSeconds.toString())
+            }
+        }
+        .build()
+        .toString()
+}
+
+private fun Long?.isNullOrZero() = this == null || this <= 0L
+
+@Composable
+fun VidApiPlaybackScreen(
+    tmdbId: Int,
+    mediaType: String,
+    title: String,
+    season: Int? = null,
+    episode: Int? = null,
+    onBack: () -> Unit
+) {
+    var playerWebView by remember(tmdbId, mediaType, season, episode) { mutableStateOf<WebView?>(null) }
+    var playerHost by remember(tmdbId, mediaType, season, episode) { mutableStateOf<VidApiPlayerHostLayout?>(null) }
+    var isFullscreen by remember(tmdbId, mediaType, season, episode) { mutableStateOf(false) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    BackHandler(enabled = isFullscreen) {
+        playerHost?.exitFullscreen()
+    }
+
+    DisposableEffect(lifecycleOwner, playerWebView) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> playerWebView?.onResume()
+                Lifecycle.Event.ON_PAUSE -> playerWebView?.onPause()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            playerWebView?.onPause()
+        }
+    }
+
+    AndroidView(
+        modifier = if (isFullscreen) Modifier.fillMaxSize()
+        else Modifier.fillMaxSize().statusBarsPadding(),
+        factory = { context ->
+            VidApiPlayerHostLayout(
+                context = context,
+                tmdbId = tmdbId,
+                mediaType = mediaType,
+                title = title,
+                season = season,
+                episode = episode,
+                onWebViewCreated = { playerWebView = it },
+                onFullscreenChanged = { isFullscreen = it },
+                onBack = onBack
+            ).also { playerHost = it }
+        },
+        onRelease = { host ->
+            host.dispose()
+            if (playerHost === host) playerHost = null
+            playerWebView = null
+            isFullscreen = false
+        }
+    )
+}
+
+private fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+private class VidApiPlayerHostLayout(
+    context: Context,
+    tmdbId: Int,
+    mediaType: String,
+    title: String,
+    season: Int?,
+    episode: Int?,
+    private val onWebViewCreated: (WebView?) -> Unit,
+    private val onFullscreenChanged: (Boolean) -> Unit,
+    private val onBack: () -> Unit
+) : FrameLayout(context) {
+
+    private val activity = context.findActivity()
+    private val progressKey = if (mediaType == "tv") {
+        "tv_${tmdbId}_s${season}_e$episode"
+    } else {
+        "movie_$tmdbId"
+    }
+    private val mainContent = FrameLayout(context).apply {
+        setBackgroundColor(AndroidColor.BLACK)
+        layoutParams = FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+    }
+    private val fullscreenContainer = FrameLayout(context).apply {
+        setBackgroundColor(AndroidColor.BLACK)
+        visibility = View.GONE
+        layoutParams = FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+    }
+    private var customView: View? = null
+    private var customViewCallback: WebChromeClient.CustomViewCallback? = null
+    private var previousRequestedOrientation: Int? = null
+    private var previousSystemUiVisibility: Int? = null
+    private var playerWebView: WebView? = null
+
+    init {
+        setBackgroundColor(AndroidColor.BLACK)
+        addView(mainContent)
+        addView(fullscreenContainer)
+
+        val savedProgress = VidApiWatchProgressStore.read(context, progressKey)
+        val embedUrl = buildVidApiEmbedUrl(
+            tmdbId = tmdbId,
+            mediaType = mediaType,
+            season = season,
+            episode = episode,
+            resumeAtSeconds = savedProgress?.watchedSeconds
+        )
+
+        val webView = WebView(context).apply {
+            setBackgroundColor(AndroidColor.BLACK)
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = true
+            settings.loadsImagesAutomatically = true
+            addJavascriptInterface(
+                VidApiProgressBridge(context.applicationContext, progressKey),
+                "CineverseBridge"
+            )
+        }
+        playerWebView = webView
+
+        val videoFrame = AspectRatioFrameLayout(context).apply {
+            setBackgroundColor(AndroidColor.BLACK)
+            layoutParams = FrameLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT,
+                LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            )
+        }
+        videoFrame.addView(webView, FrameLayout.LayoutParams(
+            LayoutParams.MATCH_PARENT,
+            LayoutParams.MATCH_PARENT
+        ))
+        mainContent.addView(videoFrame)
+
+        val header = TextView(context).apply {
+            text = "‹     $title"
+            textSize = 17f
+            maxLines = 1
+            gravity = Gravity.CENTER_VERTICAL
+            setTextColor(AndroidColor.WHITE)
+            setPadding(dp(18), 0, dp(18), 0)
+            setBackgroundColor(0x66000000)
+            contentDescription = "Back. $title"
+            setOnClickListener { onBack() }
+            layoutParams = FrameLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT,
+                dp(56),
+                Gravity.TOP
+            )
+        }
+        mainContent.addView(header)
+
+        val loading = ProgressBar(context).apply { isIndeterminate = true }
+        mainContent.addView(loading, FrameLayout.LayoutParams(dp(42), dp(42), Gravity.CENTER))
+
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+                enterFullscreen(view, callback)
+            }
+
+            override fun onHideCustomView() {
+                exitFullscreen()
+            }
+        }
+        webView.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                loading.visibility = View.VISIBLE
+            }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                loading.visibility = View.GONE
+            }
+
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: WebResourceError?
+            ) {
+                if (request?.isForMainFrame == true) loading.visibility = View.GONE
+            }
+        }
+
+        val html = """
+            <!doctype html>
+            <html>
+            <head>
+              <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+              <style>
+                html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#000; }
+                iframe { display:block; width:100%; height:100%; border:0; background:#000; }
+              </style>
+            </head>
+            <body>
+              <iframe id="vidapi-player" src="$embedUrl"
+                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                allowfullscreen webkitallowfullscreen></iframe>
+              <script>
+                window.addEventListener('message', function(event) {
+                  if (event.origin !== '$VIDAPI_EMBED_ORIGIN') return;
+                  if (!event.data || event.data.type !== 'PLAYER_EVENT' || !event.data.data) return;
+                  try {
+                    CineverseBridge.onPlayerEvent(JSON.stringify(event.data.data));
+                  } catch (ignored) {}
+                });
+              </script>
+            </body>
+            </html>
+        """.trimIndent()
+        webView.loadDataWithBaseURL(
+            "https://com.inventsolutions.cineverse/",
+            html,
+            "text/html",
+            "UTF-8",
+            null
+        )
+        onWebViewCreated(webView)
+    }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
+    fun exitFullscreen() {
+        val activeView = customView ?: return
+        fullscreenContainer.removeView(activeView)
+        fullscreenContainer.visibility = View.GONE
+        mainContent.visibility = View.VISIBLE
+        customView = null
+        customViewCallback?.onCustomViewHidden()
+        customViewCallback = null
+        restoreWindowAndOrientation()
+        onFullscreenChanged(false)
+    }
+
+    private fun enterFullscreen(view: View, callback: WebChromeClient.CustomViewCallback) {
+        if (customView != null) {
+            callback.onCustomViewHidden()
+            return
+        }
+        customView = view
+        customViewCallback = callback
+        (view.parent as? ViewGroup)?.removeView(view)
+        fullscreenContainer.addView(
+            view,
+            FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+        )
+        mainContent.visibility = View.GONE
+        fullscreenContainer.visibility = View.VISIBLE
+        activity?.let { host ->
+            previousRequestedOrientation = host.requestedOrientation
+            previousSystemUiVisibility = host.window.decorView.systemUiVisibility
+            host.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            host.window.decorView.systemUiVisibility = (
+                View.SYSTEM_UI_FLAG_FULLSCREEN or
+                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                    View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                )
+        }
+        onFullscreenChanged(true)
+    }
+
+    private fun restoreWindowAndOrientation() {
+        activity?.let { host ->
+            previousRequestedOrientation?.let { host.requestedOrientation = it }
+            previousRequestedOrientation = null
+            previousSystemUiVisibility?.let { host.window.decorView.systemUiVisibility = it }
+            previousSystemUiVisibility = null
+        }
+    }
+
+    fun dispose() {
+        exitFullscreen()
+        playerWebView?.let { webView ->
+            webView.stopLoading()
+            webView.loadUrl("about:blank")
+            webView.removeJavascriptInterface("CineverseBridge")
+            (webView.parent as? ViewGroup)?.removeView(webView)
+            webView.removeAllViews()
+            webView.destroy()
+        }
+        playerWebView = null
+        onWebViewCreated(null)
+    }
+}
+
+private class VidApiProgressBridge(
+    private val context: Context,
+    private val progressKey: String
+) {
+    @JavascriptInterface
+    fun onPlayerEvent(payload: String) {
+        VidApiWatchProgressStore.saveEvent(context, progressKey, payload)
+    }
+}
+
+private class AspectRatioFrameLayout(context: Context) : FrameLayout(context) {
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val width = MeasureSpec.getSize(widthMeasureSpec)
+        val videoHeight = (width * 9f / 16f).toInt()
+        super.onMeasure(
+            widthMeasureSpec,
+            MeasureSpec.makeMeasureSpec(videoHeight, MeasureSpec.EXACTLY)
+        )
+    }
+}
