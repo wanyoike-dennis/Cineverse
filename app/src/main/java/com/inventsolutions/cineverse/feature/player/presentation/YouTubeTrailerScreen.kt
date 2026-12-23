@@ -191,7 +191,7 @@ private fun createTrailerWebView(
             }
         }
         loadDataWithBaseURL(
-            "https://www.youtube.com/",
+            "https://com.inventsolutions.cineverse/",
             youtubeTrailerHtml(videoId),
             "text/html",
             "UTF-8",
@@ -205,6 +205,7 @@ private fun youtubeTrailerHtml(videoId: String): String = """
     <html>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+        <meta name="referrer" content="strict-origin-when-cross-origin">
         <style>
           html, body, #player { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
           #error { display: none; position: absolute; inset: 0; box-sizing: border-box; padding: 24px; color: white; background: #000; font: 16px sans-serif; align-content: center; text-align: center; }
