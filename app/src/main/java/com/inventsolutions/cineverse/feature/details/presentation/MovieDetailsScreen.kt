@@ -395,8 +395,8 @@ private fun MovieHero(
         if (minutes >= 60) "${minutes / 60}h ${minutes % 60}m" else "${minutes}m"
     }
     val metadata = buildList {
-        movie.releaseDate?.take(4)?.takeIf { it.isNotBlank() }?.let(::add)
-        runtime?.let(::add)
+        movie.releaseDate?.take(4)?.takeIf { it.isNotBlank() }?.let { add(it) }
+        runtime?.let { add(it) }
         details.genres.take(2).map { it.name }.takeIf { it.isNotEmpty() }?.let { add(it.joinToString(", ")) }
     }.joinToString("  ·  ")
 
