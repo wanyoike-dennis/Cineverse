@@ -326,22 +326,34 @@ private fun TvDetailsContent(
                             val seasonProgress = showProgress.seasonProgress[selectedSeasonNumber]
                             if (seasonProgress != null) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text("Season ${seasonProgress.seasonNumber} progress", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                    Text(if (details.numberOfSeasons == 1) "Episode progress" else "Season ${seasonProgress.seasonNumber} progress", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                                     Text("${seasonProgress.watchedEpisodes} / ${seasonProgress.totalEpisodes}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                LinearProgressIndicator(
-                                    progress = seasonProgress.progressFraction,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
+                                LinearProgressIndicator(progress = seasonProgress.progressFraction, modifier = Modifier.fillMaxWidth())
                             }
-                            seasonDetails.overview.takeIf { it.isNotBlank() }?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
-                            seasonDetails.episodes.forEach { episode ->
+                            seasonDetails.overview.takeIf { it.isNotBlank() }?.let {
+                                Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            }
+                            val upcomingEpisodes = seasonDetails.episodes.filter { it.isUnaired() }.sortedBy { it.airDate }
+                            val releasedEpisodes = seasonDetails.episodes.filterNot { it.isUnaired() }.sortedBy { it.episodeNumber }
+                            releasedEpisodes.forEach { episode ->
                                 TvEpisodeCard(
                                     episode = episode,
                                     isWatched = episode.id in watchedEpisodeIds,
                                     onWatchedChange = { watched -> onEpisodeWatchedChange(episode, watched) },
                                     onClick = { onEpisodeClick(episode) }
                                 )
+                            }
+                            if (upcomingEpisodes.isNotEmpty()) {
+                                Spacer(Modifier.height(4.dp))
+                                Text("UPCOMING", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+                                val visibleUpcoming = if (showAllUpcoming) upcomingEpisodes else upcomingEpisodes.take(2)
+                                visibleUpcoming.forEach { episode -> TvUpcomingEpisodeRow(episode) }
+                                if (upcomingEpisodes.size > 2) {
+                                    TextButton(onClick = { showAllUpcoming = !showAllUpcoming }) {
+                                        Text(if (showAllUpcoming) "Show less" else "Show ${upcomingEpisodes.size - 2} more upcoming")
+                                    }
+                                }
                             }
                         }
                     }
@@ -412,7 +424,14 @@ private fun TvCollectionAction(
 }
 
 @Composable
-private fun TvShowHero(details: TvShowDetails, onBack: () -> Unit, onTrailerClick: () -> Unit) {
+private fun TvShowHero(
+    details: TvShowDetails,
+    nextEpisode: TvEpisode?,
+    onBack: () -> Unit,
+    onPlayEpisode: (TvEpisode) -> Unit,
+    onEpisodeClick: (TvEpisode) -> Unit,
+    onTrailerClick: () -> Unit
+) {
     val show = details.show
     Box(Modifier.fillMaxWidth().height(440.dp).background(MaterialTheme.colorScheme.surfaceVariant)) {
         AsyncImage(model = show.backdropPath?.let { "https://image.tmdb.org/t/p/w1280" + it }, contentDescription = "Backdrop for " + show.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -428,12 +447,30 @@ private fun TvShowHero(details: TvShowDetails, onBack: () -> Unit, onTrailerClic
                     Icon(Icons.Filled.Star, contentDescription = null, tint = Color(0xFFFFC247), modifier = Modifier.size(17.dp))
                     Text("%.1f".format(show.voteAverage) + "  •  " + show.firstAirDate?.take(4).orEmpty(), color = Color.White, style = MaterialTheme.typography.labelMedium)
                 }
-                Text(details.numberOfSeasons.toString() + " seasons  •  " + details.numberOfEpisodes + " episodes", color = Color.White.copy(alpha = 0.82f), style = MaterialTheme.typography.bodySmall)
-                if (details.status.isNotBlank()) Text(details.status.uppercase(), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                Button(onClick = onTrailerClick, enabled = details.trailers.any { it.site.equals("YouTube", true) }, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text("Watch trailer")
+                val seasonLabel = details.numberOfSeasons.toString() + if (details.numberOfSeasons == 1) " season" else " seasons"
+                val genreLabel = details.genres.joinToString(" · ") { it.name }
+                val metadata = listOfNotNull(
+                    show.firstAirDate?.take(4)?.takeIf { it.isNotBlank() },
+                    "$seasonLabel · ${details.numberOfEpisodes} episodes",
+                    details.status.takeIf { it.isNotBlank() },
+                    genreLabel.takeIf { it.isNotBlank() }
+                ).joinToString("  •  ")
+                Text(metadata, color = Color.White.copy(alpha = 0.82f), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (nextEpisode != null) {
+                        val upcoming = nextEpisode.isUnaired()
+                        Button(
+                            onClick = { if (upcoming) onEpisodeClick(nextEpisode) else onPlayEpisode(nextEpisode) },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                        ) {
+                            Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(if (upcoming) "Up next · S${nextEpisode.seasonNumber} E${nextEpisode.episodeNumber}" else "Play S${nextEpisode.seasonNumber} E${nextEpisode.episodeNumber}", maxLines = 1)
+                        }
+                    }
+                    TextButton(onClick = onTrailerClick, enabled = details.trailers.any { it.site.equals("YouTube", true) }) {
+                        Text("Trailer", color = Color.White.copy(alpha = 0.88f))
+                    }
                 }
             }
         }
@@ -446,8 +483,8 @@ private fun TvEpisodeCard(episode: TvEpisode, isWatched: Boolean, onWatchedChang
         Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
             AsyncImage(model = episode.stillPath?.let { "https://image.tmdb.org/t/p/w342" + it }, contentDescription = "Still from " + episode.name, contentScale = ContentScale.Crop, modifier = Modifier.size(width = 112.dp, height = 78.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("EP " + episode.episodeNumber + "  •  " + episode.name.ifBlank { "Untitled episode" }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(listOfNotNull(episode.airDate, episode.runtimeMinutes?.let { "$it min" }).joinToString("  •  "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("E" + episode.episodeNumber + "  ·  " + episode.name.ifBlank { "Untitled episode" }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(listOfNotNull(episode.airDate?.let(::formatAirDate), episode.runtimeMinutes?.let { "$it min" }).joinToString("  •  "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (episode.overview.isNotBlank()) Text(episode.overview, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             IconButton(onClick = { onWatchedChange(!isWatched) }) {
@@ -543,9 +580,17 @@ private fun TvEpisodeDetailsDialog(
 @Composable
 private fun TvVideoRow(video: TvVideo, onClick: () -> Unit) {
     Surface(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(15.dp), color = MaterialTheme.colorScheme.surface) {
-        Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(width = 112.dp, height = 64.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+                AsyncImage(
+                    model = if (video.site.equals("YouTube", true)) "https://img.youtube.com/vi/${video.key}/hqdefault.jpg" else null,
+                    contentDescription = "Preview for " + video.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(Modifier.size(30.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(19.dp))
+                }
             }
             Column(Modifier.weight(1f)) {
                 Text(video.name.ifBlank { "TV show video" }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -572,6 +617,38 @@ private fun TvInfoTile(label: String, value: String, modifier: Modifier = Modifi
             Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
+}
+
+@Composable
+private fun TvUpcomingEpisodeRow(episode: TvEpisode) {
+    Row(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+            .padding(horizontal = 13.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("E${episode.episodeNumber}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(episode.name.ifBlank { "Upcoming episode" }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(episode.airDate?.let(::formatAirDate) ?: "Air date TBA", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text("UPCOMING", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f))
+    }
+}
+
+private fun TvEpisode.isUnaired(): Boolean {
+    val date = airDate?.take(10)?.takeIf { it.length == 10 } ?: return false
+    val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+    return date > today
+}
+
+private fun formatAirDate(value: String): String {
+    val parsed = runCatching {
+        java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).parse(value.take(10))
+    }.getOrNull() ?: return value
+    return java.text.SimpleDateFormat("MMM d", java.util.Locale.getDefault()).format(parsed)
 }
 
 @Composable
