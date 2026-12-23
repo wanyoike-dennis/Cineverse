@@ -68,7 +68,8 @@ fun YouTubeTrailerScreen(
     }
 
     AndroidView(
-        modifier = Modifier.fillMaxSize().statusBarsPadding(),
+        modifier = if (isFullscreen) Modifier.fillMaxSize()
+        else Modifier.fillMaxSize().statusBarsPadding(),
         factory = { context ->
             TrailerHostLayout(
                 context = context,
@@ -113,18 +114,24 @@ private class TrailerHostLayout(
     private val mainContent = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         setBackgroundColor(AndroidColor.rgb(8, 11, 18))
-        layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+        layoutParams = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        )
     }
     private val fullscreenContainer = FrameLayout(context).apply {
         setBackgroundColor(AndroidColor.BLACK)
         visibility = View.GONE
-        layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+        layoutParams = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        )
     }
-    private val webView: WebView?
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
     private var previousRequestedOrientation: Int? = null
     private var previousSystemUiVisibility: Int? = null
+    private var playerWebView: WebView? = null
 
     init {
         setBackgroundColor(AndroidColor.rgb(8, 11, 18))
@@ -172,84 +179,87 @@ private class TrailerHostLayout(
                     LayoutParams.MATCH_PARENT
                 )
             })
-            webView = null
             onWebViewCreated(null)
-            return
-        }
-
-        val videoFrame = AspectRatioFrameLayout(context).apply {
-            setBackgroundColor(AndroidColor.BLACK)
-            layoutParams = LinearLayout.LayoutParams(
-                LayoutParams.MATCH_PARENT,
-                LayoutParams.WRAP_CONTENT
-            )
-        }
-        val playerWebView = WebView(context).apply {
-            tag = "cineverse-youtube-webview"
-            setBackgroundColor(AndroidColor.BLACK)
-            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            settings.mediaPlaybackRequiresUserGesture = true
-            settings.loadsImagesAutomatically = true
-        }
-        webView = playerWebView
-
-        val progress = ProgressBar(context).apply {
-            isIndeterminate = true
-            visibility = View.VISIBLE
-        }
-        val message = TextView(context).apply {
-            setTextColor(AndroidColor.WHITE)
-            textSize = 14f
-            gravity = Gravity.CENTER
-            setPadding(dp(context, 24), dp(context, 24), dp(context, 24), dp(context, 24))
-            visibility = View.GONE
-        }
-        videoFrame.addView(playerWebView, LayoutParams(
-            LayoutParams.MATCH_PARENT,
-            LayoutParams.MATCH_PARENT
-        ))
-        videoFrame.addView(progress, LayoutParams(dp(context, 44), dp(context, 44), Gravity.CENTER))
-        videoFrame.addView(message, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        mainContent.addView(videoFrame)
-        onWebViewCreated(playerWebView)
-
-        playerWebView.webChromeClient = object : WebChromeClient() {
-            override fun onShowCustomView(view: View, callback: CustomViewCallback) {
-                enterFullscreen(view, callback)
+        } else {
+            val videoFrame = AspectRatioFrameLayout(context).apply {
+                setBackgroundColor(AndroidColor.BLACK)
+                layoutParams = LinearLayout.LayoutParams(
+                    LayoutParams.MATCH_PARENT,
+                    LayoutParams.WRAP_CONTENT
+                )
             }
-
-            override fun onHideCustomView() {
-                exitFullscreen()
+            val webView = WebView(context).apply {
+                tag = "cineverse-youtube-webview"
+                setBackgroundColor(AndroidColor.BLACK)
+                CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.mediaPlaybackRequiresUserGesture = true
+                settings.loadsImagesAutomatically = true
             }
-        }
-        playerWebView.webViewClient = object : WebViewClient() {
-            override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
-                progress.visibility = View.VISIBLE
-                message.visibility = View.GONE
-            }
+            playerWebView = webView
 
-            override fun onPageFinished(view: WebView?, url: String?) {
-                progress.visibility = View.GONE
+            val progress = ProgressBar(context).apply {
+                isIndeterminate = true
+                visibility = View.VISIBLE
             }
+            val message = TextView(context).apply {
+                setTextColor(AndroidColor.WHITE)
+                textSize = 14f
+                gravity = Gravity.CENTER
+                setPadding(dp(context, 24), dp(context, 24), dp(context, 24), dp(context, 24))
+                visibility = View.GONE
+            }
+            videoFrame.addView(webView, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            ))
+            videoFrame.addView(progress, FrameLayout.LayoutParams(
+                dp(context, 44), dp(context, 44), Gravity.CENTER
+            ))
+            videoFrame.addView(message, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            ))
+            mainContent.addView(videoFrame)
+            onWebViewCreated(webView)
 
-            override fun onReceivedError(
-                view: WebView?,
-                request: WebResourceRequest?,
-                error: WebResourceError?
-            ) {
-                if (request?.isForMainFrame == true) {
-                    progress.visibility = View.GONE
-                    message.text = "Unable to load this trailer. Check your connection and try again."
-                    message.visibility = View.VISIBLE
+            webView.webChromeClient = object : WebChromeClient() {
+                override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+                    enterFullscreen(view, callback)
+                }
+
+                override fun onHideCustomView() {
+                    exitFullscreen()
                 }
             }
+            webView.webViewClient = object : WebViewClient() {
+                override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                    progress.visibility = View.VISIBLE
+                    message.visibility = View.GONE
+                }
+
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    progress.visibility = View.GONE
+                }
+
+                override fun onReceivedError(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                    error: WebResourceError?
+                ) {
+                    if (request?.isForMainFrame == true) {
+                        progress.visibility = View.GONE
+                        message.text = "Unable to load this trailer. Check your connection and try again."
+                        message.visibility = View.VISIBLE
+                    }
+                }
+            }
+            webView.loadUrl(
+                "https://www.youtube.com/embed/$videoId?playsinline=1&rel=0&controls=1&autoplay=0",
+                mapOf("Referer" to YOUTUBE_REFERER)
+            )
         }
-        playerWebView.loadUrl(
-            "https://www.youtube.com/embed/$videoId?playsinline=1&rel=0&controls=1&autoplay=0",
-            mapOf("Referer" to YOUTUBE_REFERER)
-        )
     }
 
     fun exitFullscreen() {
@@ -274,7 +284,10 @@ private class TrailerHostLayout(
         (view.parent as? ViewGroup)?.removeView(view)
         fullscreenContainer.addView(
             view,
-            LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
         )
         mainContent.visibility = View.GONE
         fullscreenContainer.visibility = View.VISIBLE
@@ -308,13 +321,14 @@ private class TrailerHostLayout(
 
     fun dispose() {
         exitFullscreen()
-        webView?.let {
-            it.stopLoading()
-            it.loadUrl("about:blank")
-            (it.parent as? ViewGroup)?.removeView(it)
-            it.removeAllViews()
-            it.destroy()
+        playerWebView?.let { webView ->
+            webView.stopLoading()
+            webView.loadUrl("about:blank")
+            (webView.parent as? ViewGroup)?.removeView(webView)
+            webView.removeAllViews()
+            webView.destroy()
         }
+        playerWebView = null
         onWebViewCreated(null)
     }
 }
