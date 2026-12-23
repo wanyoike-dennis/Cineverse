@@ -22,6 +22,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
@@ -30,6 +31,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 
 @Composable
 fun YouTubeTrailerScreen(
@@ -38,7 +42,24 @@ fun YouTubeTrailerScreen(
     onBack: () -> Unit
 ) {
     var isLoading by remember(videoId) { mutableStateOf(true) }
+    var trailerWebView by remember(videoId) { mutableStateOf<WebView?>(null) }
+    val lifecycleOwner = LocalLifecycleOwner.current
     val isValidVideoId = videoId.matches(Regex("[A-Za-z0-9_-]{6,}"))
+
+    DisposableEffect(lifecycleOwner, trailerWebView) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> trailerWebView?.onResume()
+                Lifecycle.Event.ON_STOP -> trailerWebView?.onPause()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            trailerWebView?.onPause()
+        }
+    }
 
     Box(
         modifier = Modifier.fillMaxSize().background(Color.Black),
@@ -48,7 +69,9 @@ fun YouTubeTrailerScreen(
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
                 factory = { context ->
-                    createTrailerWebView(context, videoId) { isLoading = it }
+                    createTrailerWebView(context, videoId) { isLoading = it }.also {
+                        trailerWebView = it
+                    }
                 },
                 update = { view ->
                     view.tag = videoId
@@ -58,6 +81,7 @@ fun YouTubeTrailerScreen(
                     view.loadUrl("about:blank")
                     view.removeAllViews()
                     view.destroy()
+                    if (trailerWebView === view) trailerWebView = null
                 }
             )
             if (isLoading) {
@@ -109,16 +133,12 @@ private fun createTrailerWebView(
             }
 
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                val host = request?.url?.host.orEmpty()
-                return host.isNotEmpty() &&
-                    !host.equals("youtube.com", true) &&
+                if (request?.isForMainFrame != true) return false
+                val host = request.url.host.orEmpty()
+                return !host.equals("youtube.com", true) &&
                     !host.endsWith(".youtube.com", true) &&
                     !host.equals("youtube-nocookie.com", true) &&
-                    !host.endsWith(".youtube-nocookie.com", true) &&
-                    !host.equals("googlevideo.com", true) &&
-                    !host.endsWith(".googlevideo.com", true) &&
-                    !host.equals("ytimg.com", true) &&
-                    !host.endsWith(".ytimg.com", true)
+                    !host.endsWith(".youtube-nocookie.com", true)
             }
         }
         loadDataWithBaseURL(
