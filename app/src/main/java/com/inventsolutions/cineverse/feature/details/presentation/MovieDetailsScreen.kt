@@ -78,7 +78,7 @@ fun MovieDetailsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     Box(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        modifier = Modifier.fillMaxSize().background(Color(0xFF09090B)),
         contentAlignment = Alignment.Center
     ) {
         when {
@@ -239,7 +239,7 @@ private fun DetailsContent(
     val trailer = details.trailers.firstOrNull { it.site.equals("YouTube", ignoreCase = true) && it.type.equals("Trailer", ignoreCase = true) && it.official && it.key.isNotBlank() }
         ?: details.trailers.firstOrNull { it.site.equals("YouTube", ignoreCase = true) && it.type.equals("Trailer", ignoreCase = true) && it.key.isNotBlank() }
     LazyColumn(
-        modifier = Modifier.fillMaxSize().statusBarsPadding(),
+        modifier = Modifier.fillMaxSize().background(Color(0xFF09090B)).statusBarsPadding(),
         contentPadding = PaddingValues(bottom = 40.dp)
     ) {
         item {
