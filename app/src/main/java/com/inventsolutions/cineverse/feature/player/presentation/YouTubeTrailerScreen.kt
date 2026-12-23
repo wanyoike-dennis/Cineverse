@@ -2,7 +2,6 @@ package com.inventsolutions.cineverse.feature.player.presentation
 
 import android.annotation.SuppressLint
 import android.graphics.Color as AndroidColor
-import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -145,7 +144,8 @@ private fun createTrailerWebView(
 ): WebView {
     return WebView(context).apply {
         setBackgroundColor(AndroidColor.BLACK)
-        setLayerType(View.LAYER_TYPE_HARDWARE, null)
+        // Keep WebView's default compositing: forcing a hardware layer can
+        // prevent YouTube's video surface from appearing inside AndroidView.
         CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
