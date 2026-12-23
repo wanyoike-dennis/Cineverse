@@ -1,5 +1,7 @@
 package com.inventsolutions.cineverse.core.navigation
 
+import android.net.Uri
+
 object AppDestination {
     const val Home = "home"
     const val Explore = "explore"
@@ -11,8 +13,11 @@ object AppDestination {
     const val MovieDetails = "movie/{movieId}"
     const val TvShowDetails = "tv/{tvShowId}"
     const val PersonProfile = "person/{personId}"
+    const val Player = "player?mediaUrl={mediaUrl}&title={title}"
 
     fun movieDetails(movieId: Int) = "movie/$movieId"
     fun tvShowDetails(tvShowId: Int) = "tv/$tvShowId"
     fun personProfile(personId: Int) = "person/$personId"
+    fun player(mediaUrl: String, title: String = "") =
+        "player?mediaUrl=${Uri.encode(mediaUrl)}&title=${Uri.encode(title)}"
 }
