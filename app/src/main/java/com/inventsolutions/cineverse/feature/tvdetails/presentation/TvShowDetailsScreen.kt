@@ -445,7 +445,7 @@ private fun TvShowHero(
                 Text(show.name, style = MaterialTheme.typography.headlineSmall, color = Color.White, fontWeight = FontWeight.ExtraBold, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Icon(Icons.Filled.Star, contentDescription = null, tint = Color(0xFFFFC247), modifier = Modifier.size(17.dp))
-                    Text("%.1f".format(show.voteAverage) + "  •  " + show.firstAirDate?.take(4).orEmpty(), color = Color.White, style = MaterialTheme.typography.labelMedium)
+                    Text("%.1f".format(show.voteAverage), color = Color.White, style = MaterialTheme.typography.labelMedium)
                 }
                 val seasonLabel = details.numberOfSeasons.toString() + if (details.numberOfSeasons == 1) " season" else " seasons"
                 val genreLabel = details.genres.joinToString(" · ") { it.name }
@@ -545,9 +545,13 @@ private fun TvEpisodeDetailsDialog(
                 }
                 Text("EPISODE OVERVIEW", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 Text(details?.episode?.overview?.takeIf { it.isNotBlank() } ?: episode.overview.ifBlank { "No episode overview is available." }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Button(onClick = onPlayEpisode, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                    Text("  Play episode with VidAPI")
+                if (!episode.isUnaired()) {
+                    Button(onClick = onPlayEpisode, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                        Text("  Play episode with VidAPI")
+                    }
+                } else {
+                    Text("Available " + (episode.airDate?.let(::formatAirDate) ?: "when released"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 val guestStars = details?.guestStars.orEmpty()
                 if (guestStars.isNotEmpty()) {
