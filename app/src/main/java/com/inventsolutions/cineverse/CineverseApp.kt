@@ -33,6 +33,7 @@ import com.inventsolutions.cineverse.feature.home.presentation.HomeScreen
 import com.inventsolutions.cineverse.feature.mylist.presentation.MyListScreen
 import com.inventsolutions.cineverse.feature.people.presentation.PersonProfileScreen
 import com.inventsolutions.cineverse.feature.player.presentation.PlaybackScreen
+import com.inventsolutions.cineverse.feature.player.presentation.YouTubeTrailerScreen
 import com.inventsolutions.cineverse.feature.search.presentation.SearchScreen
 import com.inventsolutions.cineverse.feature.settings.presentation.SettingsScreen
 import com.inventsolutions.cineverse.feature.settings.presentation.AboutScreen
@@ -63,7 +64,8 @@ fun CineverseApp(
                 currentRoute != AppDestination.PersonProfile &&
                 currentRoute != AppDestination.About &&
                 currentRoute != AppDestination.Privacy &&
-                currentRoute != AppDestination.Player
+                currentRoute != AppDestination.Player &&
+                currentRoute != AppDestination.YouTubeTrailer
             ) {
                 CineverseBottomBar(
                     currentRoute = currentRoute,
@@ -166,7 +168,10 @@ fun CineverseApp(
             ) {
                 MovieDetailsScreen(
                     onBack = { navController.popBackStack() },
-                    onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) }
+                    onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) },
+                    onTrailerClick = { videoId, title ->
+                        navController.navigate(AppDestination.youTubeTrailer(videoId, title))
+                    }
                 )
             }
             composable(
@@ -177,6 +182,19 @@ fun CineverseApp(
                 )
             ) {
                 PlaybackScreen(onBack = { navController.popBackStack() })
+            }
+            composable(
+                route = AppDestination.YouTubeTrailer,
+                arguments = listOf(
+                    navArgument("videoId") { type = NavType.StringType },
+                    navArgument("title") { type = NavType.StringType; defaultValue = "" }
+                )
+            ) { entry ->
+                YouTubeTrailerScreen(
+                    videoId = entry.arguments?.getString("videoId").orEmpty(),
+                    title = entry.arguments?.getString("title").orEmpty(),
+                    onBack = { navController.popBackStack() }
+                )
             }
             composable(
                 route = AppDestination.TvShowDetails,
