@@ -57,7 +57,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -73,6 +72,7 @@ import com.inventsolutions.cineverse.core.designsystem.components.ShimmerPlaceho
 fun MovieDetailsScreen(
     onBack: () -> Unit,
     onMovieClick: (Int) -> Unit,
+    onTrailerClick: (String, String) -> Unit,
     viewModel: MovieDetailsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -87,6 +87,7 @@ fun MovieDetailsScreen(
                 collection = state.collection,
                 onBack = onBack,
                 onMovieClick = onMovieClick,
+                onTrailerClick = onTrailerClick,
                 onFavoriteClick = viewModel::toggleFavorite,
                 onWatchlistClick = viewModel::toggleWatchlist,
                 onWatchedClick = viewModel::toggleWatched,
@@ -225,13 +226,13 @@ private fun DetailsContent(
     collection: MovieCollectionState,
     onBack: () -> Unit,
     onMovieClick: (Int) -> Unit,
+    onTrailerClick: (String, String) -> Unit,
     onFavoriteClick: () -> Unit,
     onWatchlistClick: () -> Unit,
     onWatchedClick: () -> Unit,
     onRatingChange: (Int?) -> Unit
 ) {
     val movie = details.movie
-    val uriHandler = LocalUriHandler.current
     val trailer = details.trailers.firstOrNull { it.site.equals("YouTube", ignoreCase = true) && it.type.equals("Trailer", ignoreCase = true) && it.official }
         ?: details.trailers.firstOrNull { it.site.equals("YouTube", ignoreCase = true) && it.type.equals("Trailer", ignoreCase = true) }
     LazyColumn(
@@ -243,7 +244,7 @@ private fun DetailsContent(
                 details = details,
                 onBack = onBack,
                 onTrailerClick = {
-                    trailer?.let { uriHandler.openUri("https://www.youtube.com/watch?v=" + it.key) }
+                    trailer?.let { onTrailerClick(it.key, it.name.ifBlank { movie.title }) }
                 }
             )
         }
@@ -332,8 +333,10 @@ private fun DetailsContent(
                         SectionHeading("TRAILERS", "Official trailer first, followed by other available trailers")
                         details.trailers.take(5).forEach { video ->
                             Surface(
-                                modifier = Modifier.fillMaxWidth().clickable {
-                                    if (video.site.equals("YouTube", ignoreCase = true)) uriHandler.openUri("https://www.youtube.com/watch?v=" + video.key)
+                                modifier = Modifier.fillMaxWidth().clickable(
+                                    enabled = video.site.equals("YouTube", ignoreCase = true) && video.key.isNotBlank()
+                                ) {
+                                    onTrailerClick(video.key, video.name.ifBlank { movie.title })
                                 },
                                 shape = RoundedCornerShape(16.dp),
                                 color = MaterialTheme.colorScheme.surface
