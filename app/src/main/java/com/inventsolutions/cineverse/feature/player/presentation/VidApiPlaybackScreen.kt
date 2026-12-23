@@ -36,6 +36,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 
 private const val VIDAPI_EMBED_ORIGIN = "https://vaplayer.ru"
+private const val VIDAPI_DOCUMENTATION_ORIGIN = "https://vidapi.ru"
 
 internal fun buildVidApiEmbedUrl(
     tmdbId: Int,
@@ -277,7 +278,7 @@ private class VidApiPlayerHostLayout(
                 allowfullscreen webkitallowfullscreen></iframe>
               <script>
                 window.addEventListener('message', function(event) {
-                  if (event.origin !== '$VIDAPI_EMBED_ORIGIN') return;
+                  if (![ '$VIDAPI_EMBED_ORIGIN', '$VIDAPI_DOCUMENTATION_ORIGIN' ].includes(event.origin)) return;
                   if (!event.data || event.data.type !== 'PLAYER_EVENT' || !event.data.data) return;
                   try {
                     CineverseBridge.onPlayerEvent(JSON.stringify(event.data.data));
