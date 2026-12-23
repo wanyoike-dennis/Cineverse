@@ -11,6 +11,7 @@ import android.net.Uri
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -185,6 +186,7 @@ private class VidApiPlayerHostLayout(
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = true
             settings.loadsImagesAutomatically = true
+            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
             addJavascriptInterface(
                 VidApiProgressBridge(context.applicationContext, progressKey),
                 "CineverseBridge"
@@ -237,6 +239,11 @@ private class VidApiPlayerHostLayout(
             }
         }
         webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                return request?.isForMainFrame == true &&
+                    request.url.host != "com.inventsolutions.cineverse"
+            }
+
             override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
                 loading.visibility = View.VISIBLE
             }
