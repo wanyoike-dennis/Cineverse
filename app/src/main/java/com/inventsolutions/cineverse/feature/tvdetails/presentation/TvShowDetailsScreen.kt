@@ -56,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
@@ -80,7 +81,7 @@ fun TvShowDetailsScreen(
     viewModel: TvShowDetailsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Color(0xFF09090B)), contentAlignment = Alignment.Center) {
         when {
             state.isLoading -> TvDetailsLoadingState()
             state.details != null -> TvDetailsContent(
@@ -209,7 +210,7 @@ private fun TvDetailsContent(
         ?: details.trailers.firstOrNull { it.site.equals("YouTube", true) && it.type.equals("Trailer", true) }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().statusBarsPadding(),
+        modifier = Modifier.fillMaxSize().background(Color(0xFF09090B)).statusBarsPadding(),
         contentPadding = PaddingValues(bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
@@ -220,6 +221,10 @@ private fun TvDetailsContent(
                 onBack = onBack,
                 onPlayEpisode = { episode -> onPlayEpisode(details.show.id, details.show.name, episode.seasonNumber, episode.episodeNumber, episode.name) },
                 onEpisodeClick = onEpisodeClick,
+                collection = collection,
+                onFavoriteClick = onFavoriteClick,
+                onWatchlistClick = onWatchlistClick,
+                onWatchedClick = onWatchedClick,
                 onTrailerClick = { trailer?.let { uriHandler.openUri("https://www.youtube.com/watch?v=" + it.key) } }
             )
         }
@@ -234,12 +239,6 @@ private fun TvDetailsContent(
         }
         item {
             Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TvDetailsHeading("YOUR COLLECTION", "Keep track of this series")
-                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    TvCollectionAction("Favorite", "Favorited", collection.isFavorite, Icons.Filled.Favorite, Icons.Outlined.FavoriteBorder, onFavoriteClick, Modifier.weight(1f))
-                    TvCollectionAction("Watchlist", "In watchlist", collection.isWatchlisted, Icons.Filled.BookmarkAdd, Icons.Outlined.BookmarkBorder, onWatchlistClick, Modifier.weight(1f))
-                    TvCollectionAction("Watched", "Watched", collection.isWatched, Icons.Filled.CheckCircle, Icons.Outlined.CheckCircleOutline, onWatchedClick, Modifier.weight(1f))
-                }
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text("YOUR RATING", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -275,18 +274,21 @@ private fun TvDetailsContent(
                 }
             }
         }
-        val keyCrew = details.crew.filter { it.job in setOf("Creator", "Executive Producer", "Producer", "Writer", "Director") }.distinctBy { it.id to it.job }.take(10)
+        val keyCrew = details.crew.filter { it.job in setOf("Creator", "Executive Producer", "Producer", "Writer", "Director") }
+            .groupBy { it.job }
+            .map { (job, members) -> job to members.distinctBy { it.id }.joinToString(", ") { it.name } }
+            .filter { it.second.isNotBlank() }
+            .take(6)
         if (keyCrew.isNotEmpty()) {
             item {
                 Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     TvDetailsHeading("BEHIND THE SERIES", "Key creative contributors")
                     Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface) {
                         Column(Modifier.padding(horizontal = 15.dp)) {
-                            keyCrew.forEachIndexed { index, member ->
-                                Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text(member.job, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                                    Spacer(Modifier.width(12.dp))
-                                    Text(member.name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                            keyCrew.forEachIndexed { index, (role, names) ->
+                                Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Top) {
+                                    Text(role, modifier = Modifier.width(116.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                                    Text(names, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
                                 }
                                 if (index != keyCrew.lastIndex) androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                             }
@@ -430,51 +432,134 @@ private fun TvShowHero(
     onBack: () -> Unit,
     onPlayEpisode: (TvEpisode) -> Unit,
     onEpisodeClick: (TvEpisode) -> Unit,
+    collection: TvShowCollectionState,
+    onFavoriteClick: () -> Unit,
+    onWatchlistClick: () -> Unit,
+    onWatchedClick: () -> Unit,
     onTrailerClick: () -> Unit
 ) {
     val show = details.show
-    Box(Modifier.fillMaxWidth().height(440.dp).background(MaterialTheme.colorScheme.surfaceVariant)) {
-        AsyncImage(model = show.backdropPath?.let { "https://image.tmdb.org/t/p/w1280" + it }, contentDescription = "Backdrop for " + show.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.12f), Color.Black.copy(alpha = 0.42f), Color.Black.copy(alpha = 0.96f)))))
-        IconButton(onClick = onBack, modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 12.dp, top = 5.dp).size(44.dp).background(Color.Black.copy(alpha = 0.42f), CircleShape)) {
-            Icon(Icons.Filled.ArrowBack, contentDescription = "Go back", tint = Color.White)
+    val canvas = Color(0xFF09090B)
+    val runtime = details.episodeRunTimeMinutes.distinct().sorted().let { values ->
+        when (values.size) {
+            0 -> null
+            1 -> "${values.first()}m"
+            else -> "${values.first()}–${values.last()}m"
         }
-        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 20.dp, vertical = 22.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Bottom) {
-            AsyncImage(model = show.posterPath?.let { "https://image.tmdb.org/t/p/w500" + it }, contentDescription = "Poster for " + show.name, contentScale = ContentScale.Crop, modifier = Modifier.width(124.dp).height(184.dp).clip(RoundedCornerShape(15.dp)).background(MaterialTheme.colorScheme.surfaceVariant))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(show.name, style = MaterialTheme.typography.headlineSmall, color = Color.White, fontWeight = FontWeight.ExtraBold, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Icon(Icons.Filled.Star, contentDescription = null, tint = Color(0xFFFFC247), modifier = Modifier.size(17.dp))
-                    Text("%.1f".format(show.voteAverage), color = Color.White, style = MaterialTheme.typography.labelMedium)
-                }
-                val seasonLabel = details.numberOfSeasons.toString() + if (details.numberOfSeasons == 1) " season" else " seasons"
-                val genreLabel = details.genres.joinToString(" · ") { it.name }
-                val metadata = listOfNotNull(
-                    show.firstAirDate?.take(4)?.takeIf { it.isNotBlank() },
-                    "$seasonLabel · ${details.numberOfEpisodes} episodes",
-                    details.status.takeIf { it.isNotBlank() },
-                    details.episodeRunTimeMinutes.distinct().takeIf { it.isNotEmpty() }?.joinToString("/") { "$it min" },
-                    genreLabel.takeIf { it.isNotBlank() }
-                ).joinToString("  •  ")
-                Text(metadata, color = Color.White.copy(alpha = 0.82f), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (nextEpisode != null) {
-                        val upcoming = nextEpisode.isUnaired()
-                        Button(
-                            onClick = { if (upcoming) onEpisodeClick(nextEpisode) else onPlayEpisode(nextEpisode) },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                        ) {
-                            Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(if (upcoming) "Up next · S${nextEpisode.seasonNumber} E${nextEpisode.episodeNumber}" else "Play S${nextEpisode.seasonNumber} E${nextEpisode.episodeNumber}", maxLines = 1)
-                        }
-                    }
-                    TextButton(onClick = onTrailerClick, enabled = details.trailers.any { it.site.equals("YouTube", true) }) {
-                        Text("Trailer", color = Color.White.copy(alpha = 0.88f))
-                    }
-                }
+    }
+    val metadata = buildList {
+        show.firstAirDate?.take(4)?.takeIf { it.isNotBlank() }?.let(::add)
+        runtime?.let(::add)
+        details.genres.take(3).map { it.name }.takeIf { it.isNotEmpty() }?.let { add(it.joinToString(", ")) }
+    }.joinToString("  ·  ")
+    val seasonLabel = details.numberOfSeasons.toString() + if (details.numberOfSeasons == 1) " season" else " seasons"
+    val seriesContext = "$seasonLabel · ${details.numberOfEpisodes} episodes · ${details.status}"
+
+    Box(
+        Modifier.fillMaxWidth().height(550.dp).background(canvas)
+    ) {
+        AsyncImage(
+            model = show.backdropPath?.let { "https://image.tmdb.org/t/p/w1280" + it },
+            contentDescription = "Backdrop for " + show.name,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxWidth().height(440.dp)
+        )
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0.0f to Color.Black.copy(alpha = 0.16f),
+                        0.28f to Color.Black.copy(alpha = 0.22f),
+                        0.52f to canvas.copy(alpha = 0.58f),
+                        0.72f to canvas.copy(alpha = 0.88f),
+                        0.88f to canvas,
+                        1.0f to canvas
+                    )
+                )
+            )
+        )
+        Surface(
+            modifier = Modifier.align(Alignment.TopStart).padding(start = 18.dp, top = 16.dp).statusBarsPadding().size(42.dp).clickable(onClick = onBack),
+            shape = CircleShape,
+            color = Color.Black.copy(alpha = 0.42f)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.ArrowBack, contentDescription = "Go back", tint = Color.White)
             }
         }
+        Column(
+            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 22.dp, vertical = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(11.dp)
+        ) {
+            Text(
+                show.name,
+                style = MaterialTheme.typography.headlineMedium,
+                color = Color.White,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(Icons.Filled.Star, contentDescription = null, tint = Color(0xFFFFC247), modifier = Modifier.size(16.dp))
+                Text("%.1f".format(show.voteAverage), color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                if (metadata.isNotBlank()) {
+                    Text("·", color = Color.White.copy(alpha = 0.55f))
+                    Text(metadata, color = Color.White.copy(alpha = 0.82f), style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Text(seriesContext, color = Color.White.copy(alpha = 0.68f), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (nextEpisode != null) {
+                val upcoming = nextEpisode.isUnaired()
+                Button(
+                    onClick = { if (upcoming) onEpisodeClick(nextEpisode) else onPlayEpisode(nextEpisode) },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    contentPadding = PaddingValues(horizontal = 18.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = canvas),
+                    elevation = androidx.compose.material3.ButtonDefaults.buttonElevation(defaultElevation = 1.dp, pressedElevation = 0.dp)
+                ) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(21.dp))
+                    Text(if (upcoming) "  Up next · S${nextEpisode.seasonNumber} E${nextEpisode.episodeNumber}" else "  Play S${nextEpisode.seasonNumber} E${nextEpisode.episodeNumber}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TvHeroIconAction(Icons.Filled.PlayArrow, "Trailer", false, details.trailers.any { it.site.equals("YouTube", true) }, onTrailerClick)
+                TvHeroIconAction(if (collection.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, "Favorite", collection.isFavorite, true, onFavoriteClick)
+                TvHeroIconAction(if (collection.isWatchlisted) Icons.Filled.BookmarkAdd else Icons.Outlined.BookmarkBorder, "Watchlist", collection.isWatchlisted, true, onWatchlistClick)
+                TvHeroIconAction(if (collection.isWatched) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircleOutline, "Watched", collection.isWatched, true, onWatchedClick)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TvHeroIconAction(
+    icon: ImageVector,
+    label: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    Column(
+        Modifier.clickable(enabled = enabled, onClick = onClick).padding(horizontal = 8.dp, vertical = 3.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(
+            icon,
+            contentDescription = label,
+            tint = when {
+                !enabled -> Color.White.copy(alpha = 0.30f)
+                selected -> Color(0xFFB8C2FF)
+                else -> Color.White.copy(alpha = 0.82f)
+            },
+            modifier = Modifier.size(22.dp)
+        )
+        Text(label, style = MaterialTheme.typography.labelSmall, color = if (enabled) Color.White.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.30f))
     }
 }
 
