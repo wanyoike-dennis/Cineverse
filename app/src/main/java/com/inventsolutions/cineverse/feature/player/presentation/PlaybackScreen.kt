@@ -37,6 +37,7 @@ import kotlinx.coroutines.isActive
 
 private enum class PlayerPanel { NONE, AUDIO_SUBTITLES, STREAM }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlaybackScreen(onBack: () -> Unit, viewModel: PlaybackViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -93,7 +94,7 @@ fun PlaybackScreen(onBack: () -> Unit, viewModel: PlaybackViewModel = hiltViewMo
         val landscape = maxWidth > maxHeight
         if (landscape) {
             AndroidView(
-                Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize(),
                 factory = { PlayerView(context).apply {
                     useController = false
                     resizeMode = if (fillVideo) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
@@ -119,7 +120,7 @@ fun PlaybackScreen(onBack: () -> Unit, viewModel: PlaybackViewModel = hiltViewMo
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)) {
                     AndroidView(
-                        Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize(),
                         factory = { PlayerView(context).apply {
                             useController = false
                             resizeMode = if (fillVideo) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
