@@ -20,6 +20,7 @@ data class PlaybackUiState(
     val isPlaying: Boolean = false,
     val durationMs: Long = 0L,
     val positionMs: Long = 0L,
+    val canRetry: Boolean = false,
     val errorMessage: String? = null
 )
 
@@ -72,6 +73,7 @@ class PlaybackViewModel @Inject constructor(
                 )
             }
         } else {
+            _uiState.update { it.copy(canRetry = true) }
             player.setMediaItem(MediaItem.fromUri(parsedUri))
             player.prepare()
             player.playWhenReady = true
