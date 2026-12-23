@@ -73,6 +73,7 @@ fun MovieDetailsScreen(
     onBack: () -> Unit,
     onMovieClick: (Int) -> Unit,
     onTrailerClick: (String, String) -> Unit,
+    onPlayMovie: (Int, String) -> Unit,
     viewModel: MovieDetailsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -88,6 +89,7 @@ fun MovieDetailsScreen(
                 onBack = onBack,
                 onMovieClick = onMovieClick,
                 onTrailerClick = onTrailerClick,
+                onPlayMovie = onPlayMovie,
                 onFavoriteClick = viewModel::toggleFavorite,
                 onWatchlistClick = viewModel::toggleWatchlist,
                 onWatchedClick = viewModel::toggleWatched,
@@ -227,6 +229,7 @@ private fun DetailsContent(
     onBack: () -> Unit,
     onMovieClick: (Int) -> Unit,
     onTrailerClick: (String, String) -> Unit,
+    onPlayMovie: (Int, String) -> Unit,
     onFavoriteClick: () -> Unit,
     onWatchlistClick: () -> Unit,
     onWatchedClick: () -> Unit,
@@ -245,7 +248,8 @@ private fun DetailsContent(
                 onBack = onBack,
                 onTrailerClick = {
                     trailer?.let { onTrailerClick(it.key, it.name.ifBlank { movie.title }) }
-                }
+                },
+                onPlayMovie = { onPlayMovie(movie.id, movie.title) }
             )
         }
         item {
@@ -363,7 +367,7 @@ private fun DetailsContent(
 }
 
 @Composable
-private fun MovieHero(details: MovieDetails, onBack: () -> Unit, onTrailerClick: () -> Unit) {
+private fun MovieHero(details: MovieDetails, onBack: () -> Unit, onTrailerClick: () -> Unit, onPlayMovie: () -> Unit) {
     val movie = details.movie
     val backdrop = movie.backdropPath ?: movie.posterPath
     Box(modifier = Modifier.fillMaxWidth().height(470.dp).background(MaterialTheme.colorScheme.surfaceVariant)) {
@@ -418,6 +422,15 @@ private fun MovieHero(details: MovieDetails, onBack: () -> Unit, onTrailerClick:
                         Icon(Icons.Filled.Schedule, contentDescription = null, tint = Color.White.copy(alpha = 0.78f), modifier = Modifier.size(15.dp))
                         Text(runtime, color = Color.White.copy(alpha = 0.82f), style = MaterialTheme.typography.labelMedium)
                     }
+                }
+                Button(
+                    onClick = onPlayMovie,
+                    contentPadding = PaddingValues(horizontal = 15.dp, vertical = 7.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
+                ) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text("  Play with VidAPI", style = MaterialTheme.typography.labelLarge)
                 }
                 if (details.trailers.any { it.site.equals("YouTube", ignoreCase = true) && it.type.equals("Trailer", ignoreCase = true) && it.key.isNotBlank() }) {
                     Button(
