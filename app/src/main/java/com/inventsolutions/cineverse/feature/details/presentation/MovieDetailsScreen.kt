@@ -233,8 +233,8 @@ private fun DetailsContent(
     onRatingChange: (Int?) -> Unit
 ) {
     val movie = details.movie
-    val trailer = details.trailers.firstOrNull { it.site.equals("YouTube", ignoreCase = true) && it.type.equals("Trailer", ignoreCase = true) && it.official }
-        ?: details.trailers.firstOrNull { it.site.equals("YouTube", ignoreCase = true) && it.type.equals("Trailer", ignoreCase = true) }
+    val trailer = details.trailers.firstOrNull { it.site.equals("YouTube", ignoreCase = true) && it.type.equals("Trailer", ignoreCase = true) && it.official && it.key.isNotBlank() }
+        ?: details.trailers.firstOrNull { it.site.equals("YouTube", ignoreCase = true) && it.type.equals("Trailer", ignoreCase = true) && it.key.isNotBlank() }
     LazyColumn(
         modifier = Modifier.fillMaxSize().statusBarsPadding(),
         contentPadding = PaddingValues(bottom = 40.dp)
@@ -419,7 +419,7 @@ private fun MovieHero(details: MovieDetails, onBack: () -> Unit, onTrailerClick:
                         Text(runtime, color = Color.White.copy(alpha = 0.82f), style = MaterialTheme.typography.labelMedium)
                     }
                 }
-                if (details.trailers.any { it.site.equals("YouTube", ignoreCase = true) && it.type.equals("Trailer", ignoreCase = true) }) {
+                if (details.trailers.any { it.site.equals("YouTube", ignoreCase = true) && it.type.equals("Trailer", ignoreCase = true) && it.key.isNotBlank() }) {
                     Button(
                         onClick = onTrailerClick,
                         contentPadding = PaddingValues(horizontal = 15.dp, vertical = 7.dp),
