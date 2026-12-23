@@ -21,7 +21,7 @@ The published API documentation is currently served from https://vidapi.ru/api a
 - Portrait and landscape layouts keep the player centered; the provider's fullscreen custom view is hosted in a dedicated fullscreen container and requests landscape orientation.
 - The embed URL starts with autoplay disabled.
 - The documented `resumeAt` query parameter is populated from locally stored progress.
-- The documented `PLAYER_EVENT` postMessage events are listened for in the wrapper page. Only messages from `https://vaplayer.ru` are forwarded to the Android bridge.
+- The documented `PLAYER_EVENT` postMessage events are listened for in the wrapper page. Only messages from the documented `https://vaplayer.ru` embed origin or the linked `https://vidapi.ru` documentation origin are forwarded to the Android bridge; the native bridge also validates the TMDB ID and media coordinates.
 - Progress is stored locally in SharedPreferences as an experiment. Completed items clear their saved resume point. This is not yet the app's production watch-history/Continue Watching repository.
 
 ## Provider features to test on device
