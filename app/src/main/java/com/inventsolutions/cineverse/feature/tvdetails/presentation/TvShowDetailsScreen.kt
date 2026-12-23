@@ -284,7 +284,7 @@ private fun TvDetailsContent(
                             seasonDetails.overview.takeIf { it.isNotBlank() }?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                             val visibleEpisodes = if (showAllEpisodes) releasedEpisodes else releasedEpisodes.take(5)
                             visibleEpisodes.forEach { episode ->
-                                TvEpisodeCard(episode, episode.id in watchedEpisodeIds, { watched -> onEpisodeWatchedChange(episode, watched) }, { onEpisodeClick(episode) })
+                                TvEpisodeCard(episode, episode.id in watchedEpisodeIds, { watched -> onEpisodeWatchedChange(episode, watched) }, { onPlayEpisode(details.show.id, details.show.name, episode.seasonNumber, episode.episodeNumber, episode.name) })
                             }
                             if (releasedEpisodes.size > 5) TextButton(onClick = { showAllEpisodes = !showAllEpisodes }) {
                                 Text(if (showAllEpisodes) "Show fewer episodes" else "Show all ${releasedEpisodes.size}")
