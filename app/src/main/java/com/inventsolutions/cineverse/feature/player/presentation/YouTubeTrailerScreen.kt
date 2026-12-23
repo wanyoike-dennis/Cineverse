@@ -2,6 +2,7 @@ package com.inventsolutions.cineverse.feature.player.presentation
 
 import android.annotation.SuppressLint
 import android.graphics.Color as AndroidColor
+import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -125,6 +126,7 @@ private fun createTrailerWebView(
 ): WebView {
     return WebView(context).apply {
         setBackgroundColor(AndroidColor.BLACK)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
         settings.mediaPlaybackRequiresUserGesture = true
@@ -149,7 +151,7 @@ private fun createTrailerWebView(
             }
         }
         loadDataWithBaseURL(
-            "https://www.youtube.com",
+            "https://www.youtube-nocookie.com/",
             youtubeTrailerHtml(videoId),
             "text/html",
             "UTF-8",
@@ -172,10 +174,10 @@ private fun youtubeTrailerHtml(videoId: String): String = """
       <body>
         <div class="player">
           <iframe
-            src="https://www.youtube-nocookie.com/embed/$videoId?playsinline=1&rel=0&controls=1&autoplay=0"
+            src="https://www.youtube-nocookie.com/embed/$videoId?playsinline=1&rel=0&controls=1&autoplay=0&enablejsapi=1&origin=https://www.youtube-nocookie.com"
             title="Movie trailer"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            referrerpolicy="strict-origin-when-cross-origin"
+            referrerpolicy="origin"
             allowfullscreen>
           </iframe>
         </div>
