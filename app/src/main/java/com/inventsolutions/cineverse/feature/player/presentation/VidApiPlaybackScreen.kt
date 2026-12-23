@@ -371,11 +371,13 @@ private class VidApiProgressBridge(
 
 private class VidApiAspectRatioFrameLayout(context: Context) : FrameLayout(context) {
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val width = MeasureSpec.getSize(widthMeasureSpec)
-        val videoHeight = (width * 9f / 16f).toInt()
+        val availableWidth = MeasureSpec.getSize(widthMeasureSpec)
+        val availableHeight = MeasureSpec.getSize(heightMeasureSpec)
+        val width = minOf(availableWidth, (availableHeight * 16f / 9f).toInt())
+        val height = (width * 9f / 16f).toInt()
         super.onMeasure(
-            widthMeasureSpec,
-            MeasureSpec.makeMeasureSpec(videoHeight, MeasureSpec.EXACTLY)
+            MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY)
         )
     }
 }
