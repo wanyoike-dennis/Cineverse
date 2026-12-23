@@ -48,6 +48,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -200,6 +203,8 @@ private fun TvDetailsContent(
     onPlayEpisode: (Int, String, Int, Int, String) -> Unit
 ) {
     val uriHandler = LocalUriHandler.current
+    var showAllUpcoming by remember(selectedSeasonNumber) { mutableStateOf(false) }
+    val heroNextEpisode = showProgress.nextEpisode ?: seasonDetails?.episodes?.firstOrNull { it.id !in watchedEpisodeIds }
     val trailer = details.trailers.firstOrNull { it.site.equals("YouTube", true) && it.type.equals("Trailer", true) && it.official }
         ?: details.trailers.firstOrNull { it.site.equals("YouTube", true) && it.type.equals("Trailer", true) }
 
@@ -209,29 +214,22 @@ private fun TvDetailsContent(
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         item {
-            TvShowHero(details, onBack) {
-                trailer?.let { uriHandler.openUri("https://www.youtube.com/watch?v=" + it.key) }
-            }
+            TvShowHero(
+                details = details,
+                nextEpisode = heroNextEpisode,
+                onBack = onBack,
+                onPlayEpisode = { episode -> onPlayEpisode(details.show.id, details.show.name, episode.seasonNumber, episode.episodeNumber, episode.name) },
+                onEpisodeClick = onEpisodeClick,
+                onTrailerClick = { trailer?.let { uriHandler.openUri("https://www.youtube.com/watch?v=" + it.key) } }
+            )
         }
         item {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (details.tagline.isNotBlank()) {
                     Text("“" + details.tagline + "”", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
                 }
-                if (details.genres.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        TvDetailsHeading("GENRES", "The kind of story you're stepping into")
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            details.genres.forEach { genre ->
-                                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant) {
-                                    Text(genre.name, Modifier.padding(horizontal = 13.dp, vertical = 8.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                        }
-                    }
-                }
                 TvDetailsHeading("THE STORY", "A little about this series")
-                Text(details.show.overview.ifBlank { "No overview is available for this series yet." }, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(details.show.overview.ifBlank { "No overview is available for this series yet." }, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
         }
         item {
@@ -258,22 +256,6 @@ private fun TvDetailsContent(
                             TextButton(onClick = { onRatingChange(null) }) { Text("Clear") }
                         }
                     }
-                }
-            }
-        }
-        item {
-            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TvDetailsHeading("SERIES INFO", "At a glance")
-                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    TvInfoTile("Seasons", details.numberOfSeasons.toString(), Modifier.weight(1f))
-                    TvInfoTile("Episodes", details.numberOfEpisodes.toString(), Modifier.weight(1f))
-                    TvInfoTile("Status", details.status.ifBlank { "Unknown" }, Modifier.weight(1f))
-                }
-                if (details.episodeRunTimeMinutes.isNotEmpty()) {
-                    Text("Typical episode: " + details.episodeRunTimeMinutes.distinct().joinToString(" / ") + " min", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                details.lastAirDate?.let {
-                    Text("Last aired: " + it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -316,31 +298,14 @@ private fun TvDetailsContent(
         if (details.seasons.isNotEmpty()) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text("Overall progress", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                            Text("${showProgress.watchedEpisodes} / ${showProgress.totalEpisodes} episodes", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        LinearProgressIndicator(
-                            progress = showProgress.progressFraction,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        if (isLoadingSeasonCatalog) {
-                            Text("Calculating progress across seasons…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        } else {
-                            showProgress.nextEpisode?.let { next ->
-                                Text(
-                                    "Next: S${next.seasonNumber} E${next.episodeNumber} • ${next.name}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            } ?: if (showProgress.totalEpisodes > 0) {
-                                Text("All available episodes watched", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                            } else {
-                                Text("Episode progress is unavailable", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (details.numberOfSeasons > 1) {
+                        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text("Overall progress", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                Text("${showProgress.watchedEpisodes} / ${showProgress.totalEpisodes}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                            LinearProgressIndicator(progress = showProgress.progressFraction, modifier = Modifier.fillMaxWidth())
+                            if (isLoadingSeasonCatalog) Text("Calculating progress across seasons…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     TvDetailsHeading("SEASONS & EPISODES", "Choose a season to explore its episodes", Modifier.padding(horizontal = 20.dp))
