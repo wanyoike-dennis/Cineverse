@@ -241,7 +241,7 @@ private fun TvDetailsContent(
         }
         if (details.seasons.isNotEmpty()) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     TvDetailsHeading("SEASONS & EPISODES", "Choose a season to explore its episodes", Modifier.padding(horizontal = 20.dp))
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         details.seasons.filter { it.seasonNumber > 0 }.forEach { season ->
@@ -249,14 +249,14 @@ private fun TvDetailsContent(
                         }
                     }
                     when {
-                        isLoadingSeason -> Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        isLoadingSeason -> Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             repeat(3) { ShimmerPlaceholder(Modifier.fillMaxWidth().height(72.dp), 14.dp) }
                         }
-                        seasonError != null -> Column(Modifier.padding(horizontal = 20.dp)) {
+                        seasonError != null -> Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
                             Text(seasonError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                             TextButton(onClick = onRetrySeason) { Text("Retry season") }
                         }
-                        seasonDetails != null -> Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        seasonDetails != null -> Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                             val releasedEpisodes = seasonDetails.episodes.filterNot { it.isUnaired() }.sortedBy { it.episodeNumber }
                             val upcomingEpisodes = seasonDetails.episodes.filter { it.isUnaired() }.sortedBy { it.airDate }
                             val seasonProgress = showProgress.seasonProgress[selectedSeasonNumber]
@@ -304,7 +304,7 @@ private fun TvDetailsContent(
             }
         }
         item {
-            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text("YOUR RATING", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -326,7 +326,7 @@ private fun TvDetailsContent(
         }
         if (details.cast.isNotEmpty()) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     TvDetailsHeading("TOP CAST", "The people who bring this story to life", Modifier.padding(horizontal = 20.dp))
                     LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(13.dp)) {
                         items(details.cast.take(15), key = { it.id.toString() + it.character }) { person ->
@@ -348,7 +348,7 @@ private fun TvDetailsContent(
                     "Extras" -> videoTypes.filterNot { it.type.equals("Trailer", true) || it.type.equals("Teaser", true) }
                     else -> videoTypes
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     TvDetailsHeading("VIDEOS", "Trailers and behind-the-scenes", Modifier.padding(horizontal = 20.dp))
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         listOf("All", "Trailers", "Extras").forEach { filter -> FilterChip(selected = videoFilter == filter, onClick = { videoFilter = filter }, label = { Text(filter) }) }
@@ -364,7 +364,7 @@ private fun TvDetailsContent(
         val related = (details.recommendedShows + details.similarShows).distinctBy { it.id }.take(12)
         if (related.isNotEmpty()) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     TvDetailsHeading("YOU MAY ALSO LIKE", "More series to discover", Modifier.padding(horizontal = 20.dp))
                     LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(related, key = { it.id }) { show -> TvRelatedShowCard(show) { onTvShowClick(show.id) } }
@@ -378,7 +378,7 @@ private fun TvDetailsContent(
         ).filter { it.second.isNotBlank() }
         if (keyCrew.isNotEmpty()) {
             item {
-                Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     TvDetailsHeading("BEHIND THE SERIES", "The people behind the production")
                     Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
                         Column(Modifier.padding(horizontal = 14.dp)) {
