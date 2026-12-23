@@ -5,9 +5,11 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
+import android.content.res.ColorStateList
 import android.graphics.Color as AndroidColor
 import android.net.Uri
 import android.view.Gravity
+import android.graphics.drawable.GradientDrawable
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -18,6 +20,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.compose.BackHandler
@@ -56,7 +59,7 @@ internal fun buildVidApiEmbedUrl(
         "/embed/movie/$tmdbId"
     }
     return Uri.parse(VIDAPI_EMBED_ORIGIN + path).buildUpon()
-        .appendQueryParameter("primaryColor", "#10B981")
+        .appendQueryParameter("primaryColor", "#8B9CFF")
         .appendQueryParameter("autoplay", "0")
         .apply {
             if (!resumeAtSeconds.isNullOrZero()) {
@@ -209,26 +212,56 @@ private class VidApiPlayerHostLayout(
         ))
         mainContent.addView(videoFrame)
 
-        val header = TextView(context).apply {
-            text = "‹     $title"
-            textSize = 17f
-            maxLines = 1
+        val header = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setTextColor(AndroidColor.WHITE)
-            setPadding(dp(18), 0, dp(18), 0)
-            setBackgroundColor(0x66000000)
-            contentDescription = "Back. $title"
-            setOnClickListener { onBack() }
+            setPadding(dp(16), 0, dp(16), 0)
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xE6101422.toInt(), 0x00101422)
+            )
             layoutParams = FrameLayout.LayoutParams(
                 LayoutParams.MATCH_PARENT,
-                dp(56),
+                dp(68),
                 Gravity.TOP
             )
+
+            val backButton = TextView(context).apply {
+                text = "‹"
+                textSize = 31f
+                gravity = Gravity.CENTER
+                setTextColor(AndroidColor.WHITE)
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(0x33252D45)
+                    setStroke(dp(1), 0x557F8BA8)
+                }
+                contentDescription = "Back"
+                setOnClickListener { onBack() }
+                layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
+            }
+            addView(backButton)
+
+            val titleView = TextView(context).apply {
+                text = title
+                textSize = 16f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setTextColor(AndroidColor.WHITE)
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setPadding(dp(14), 0, 0, 0)
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)
+            }
+            addView(titleView)
         }
         mainContent.addView(header)
 
-        val loading = ProgressBar(context).apply { isIndeterminate = true }
-        mainContent.addView(loading, FrameLayout.LayoutParams(dp(42), dp(42), Gravity.CENTER))
+        val loading = ProgressBar(context).apply {
+            isIndeterminate = true
+            indeterminateTintList = ColorStateList.valueOf(AndroidColor.rgb(139, 156, 255))
+        }
+        mainContent.addView(loading, FrameLayout.LayoutParams(dp(44), dp(44), Gravity.CENTER))
 
         webView.webChromeClient = object : WebChromeClient() {
             override fun onShowCustomView(view: View, callback: CustomViewCallback) {
