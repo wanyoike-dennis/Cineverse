@@ -205,6 +205,8 @@ private fun TvDetailsContent(
 ) {
     val uriHandler = LocalUriHandler.current
     var showAllUpcoming by remember(selectedSeasonNumber) { mutableStateOf(false) }
+    var showAllEpisodes by remember(selectedSeasonNumber) { mutableStateOf(false) }
+    var videoFilter by remember { mutableStateOf("All") }
     val heroNextEpisode = showProgress.nextEpisode ?: seasonDetails?.episodes?.firstOrNull { it.id !in watchedEpisodeIds }
     val trailer = details.trailers.firstOrNull { it.site.equals("YouTube", true) && it.type.equals("Trailer", true) && it.official }
         ?: details.trailers.firstOrNull { it.site.equals("YouTube", true) && it.type.equals("Trailer", true) }
@@ -235,6 +237,70 @@ private fun TvDetailsContent(
                 }
                 TvDetailsHeading("THE STORY", "A little about this series")
                 Text(details.show.overview.ifBlank { "No overview is available for this series yet." }, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        if (details.seasons.isNotEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TvDetailsHeading("SEASONS & EPISODES", "Choose a season to explore its episodes", Modifier.padding(horizontal = 20.dp))
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        details.seasons.filter { it.seasonNumber > 0 }.forEach { season ->
+                            FilterChip(selected = selectedSeasonNumber == season.seasonNumber, onClick = { onSeasonSelected(season.seasonNumber) }, label = { Text("Season " + season.seasonNumber) })
+                        }
+                    }
+                    when {
+                        isLoadingSeason -> Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            repeat(3) { ShimmerPlaceholder(Modifier.fillMaxWidth().height(72.dp), 14.dp) }
+                        }
+                        seasonError != null -> Column(Modifier.padding(horizontal = 20.dp)) {
+                            Text(seasonError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                            TextButton(onClick = onRetrySeason) { Text("Retry season") }
+                        }
+                        seasonDetails != null -> Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            val releasedEpisodes = seasonDetails.episodes.filterNot { it.isUnaired() }.sortedBy { it.episodeNumber }
+                            val upcomingEpisodes = seasonDetails.episodes.filter { it.isUnaired() }.sortedBy { it.airDate }
+                            val seasonProgress = showProgress.seasonProgress[selectedSeasonNumber]
+                            Surface(shape = RoundedCornerShape(15.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f)) {
+                                Column(Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 11.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            if (details.numberOfSeasons > 1) Text("OVERALL  ${showProgress.watchedEpisodes}/${showProgress.totalEpisodes}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
+                                            Text("SEASON ${selectedSeasonNumber ?: seasonDetails.seasonNumber}  ${seasonProgress?.watchedEpisodes ?: releasedEpisodes.count { it.id in watchedEpisodeIds }}/${seasonProgress?.totalEpisodes ?: releasedEpisodes.size}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                        }
+                                        TextButton(onClick = {
+                                            val markWatched = releasedEpisodes.any { it.id !in watchedEpisodeIds }
+                                            releasedEpisodes.forEach { episode ->
+                                                if ((episode.id in watchedEpisodeIds) != !markWatched) onEpisodeWatchedChange(episode, markWatched)
+                                            }
+                                        }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
+                                            Text(if (releasedEpisodes.isNotEmpty() && releasedEpisodes.all { it.id in watchedEpisodeIds }) "Mark unwatched" else "Mark season")
+                                        }
+                                    }
+                                    if (details.numberOfSeasons > 1) LinearProgressIndicator(progress = showProgress.progressFraction, modifier = Modifier.fillMaxWidth().height(3.dp))
+                                    LinearProgressIndicator(progress = seasonProgress?.progressFraction ?: if (releasedEpisodes.isEmpty()) 0f else releasedEpisodes.count { it.id in watchedEpisodeIds }.toFloat() / releasedEpisodes.size, modifier = Modifier.fillMaxWidth().height(3.dp))
+                                    if (isLoadingSeasonCatalog) Text("Calculating overall progress…", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                            seasonDetails.overview.takeIf { it.isNotBlank() }?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                            val visibleEpisodes = if (showAllEpisodes) releasedEpisodes else releasedEpisodes.take(5)
+                            visibleEpisodes.forEach { episode ->
+                                TvEpisodeCard(episode, episode.id in watchedEpisodeIds, { watched -> onEpisodeWatchedChange(episode, watched) }, { onEpisodeClick(episode) })
+                            }
+                            if (releasedEpisodes.size > 5) TextButton(onClick = { showAllEpisodes = !showAllEpisodes }) {
+                                Text(if (showAllEpisodes) "Show fewer episodes" else "Show all ${releasedEpisodes.size}")
+                            }
+                            if (upcomingEpisodes.isNotEmpty()) {
+                                Spacer(Modifier.height(2.dp))
+                                Text("UPCOMING", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+                                val visibleUpcoming = if (showAllUpcoming) upcomingEpisodes else upcomingEpisodes.take(2)
+                                visibleUpcoming.forEach { TvUpcomingEpisodeRow(it) }
+                                if (upcomingEpisodes.size > 2) TextButton(onClick = { showAllUpcoming = !showAllUpcoming }) {
+                                    Text(if (showAllUpcoming) "Show less" else "Show upcoming (${upcomingEpisodes.size - 2} more)")
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
         item {
@@ -274,101 +340,22 @@ private fun TvDetailsContent(
                 }
             }
         }
-        val keyCrew = details.crew.filter { it.job in setOf("Creator", "Executive Producer", "Producer", "Writer", "Director") }
-            .groupBy { it.job }
-            .map { (job, members) -> job to members.distinctBy { it.id }.joinToString(", ") { it.name } }
-            .filter { it.second.isNotBlank() }
-            .take(6)
-        if (keyCrew.isNotEmpty()) {
-            item {
-                Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TvDetailsHeading("BEHIND THE SERIES", "Key creative contributors")
-                    Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface) {
-                        Column(Modifier.padding(horizontal = 15.dp)) {
-                            keyCrew.forEachIndexed { index, (role, names) ->
-                                Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Top) {
-                                    Text(role, modifier = Modifier.width(116.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                                    Text(names, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-                                }
-                                if (index != keyCrew.lastIndex) androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        if (details.seasons.isNotEmpty()) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (details.numberOfSeasons > 1) {
-                        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text("Overall progress", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                                Text("${showProgress.watchedEpisodes} / ${showProgress.totalEpisodes}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            LinearProgressIndicator(progress = showProgress.progressFraction, modifier = Modifier.fillMaxWidth())
-                            if (isLoadingSeasonCatalog) Text("Calculating progress across seasons…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                    TvDetailsHeading("SEASONS & EPISODES", "Choose a season to explore its episodes", Modifier.padding(horizontal = 20.dp))
-                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        details.seasons.filter { it.seasonNumber > 0 }.forEach { season ->
-                            FilterChip(selected = selectedSeasonNumber == season.seasonNumber, onClick = { onSeasonSelected(season.seasonNumber) }, label = { Text("Season " + season.seasonNumber) })
-                        }
-                    }
-                    when {
-                        isLoadingSeason -> Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            repeat(3) { ShimmerPlaceholder(Modifier.fillMaxWidth().height(88.dp), 14.dp) }
-                        }
-                        seasonError != null -> Column(Modifier.padding(horizontal = 20.dp)) {
-                            Text(seasonError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                            TextButton(onClick = onRetrySeason) { Text("Retry season") }
-                        }
-                        seasonDetails != null -> Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            val seasonProgress = showProgress.seasonProgress[selectedSeasonNumber]
-                            if (seasonProgress != null) {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text(if (details.numberOfSeasons == 1) "Episode progress" else "Season ${seasonProgress.seasonNumber} progress", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                                    Text("${seasonProgress.watchedEpisodes} / ${seasonProgress.totalEpisodes}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                LinearProgressIndicator(progress = seasonProgress.progressFraction, modifier = Modifier.fillMaxWidth())
-                            }
-                            seasonDetails.overview.takeIf { it.isNotBlank() }?.let {
-                                Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            }
-                            val upcomingEpisodes = seasonDetails.episodes.filter { it.isUnaired() }.sortedBy { it.airDate }
-                            val releasedEpisodes = seasonDetails.episodes.filterNot { it.isUnaired() }.sortedBy { it.episodeNumber }
-                            releasedEpisodes.forEach { episode ->
-                                TvEpisodeCard(
-                                    episode = episode,
-                                    isWatched = episode.id in watchedEpisodeIds,
-                                    onWatchedChange = { watched -> onEpisodeWatchedChange(episode, watched) },
-                                    onClick = { onEpisodeClick(episode) }
-                                )
-                            }
-                            if (upcomingEpisodes.isNotEmpty()) {
-                                Spacer(Modifier.height(4.dp))
-                                Text("UPCOMING", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
-                                val visibleUpcoming = if (showAllUpcoming) upcomingEpisodes else upcomingEpisodes.take(2)
-                                visibleUpcoming.forEach { episode -> TvUpcomingEpisodeRow(episode) }
-                                if (upcomingEpisodes.size > 2) {
-                                    TextButton(onClick = { showAllUpcoming = !showAllUpcoming }) {
-                                        Text(if (showAllUpcoming) "Show less" else "Show upcoming (${upcomingEpisodes.size - 2} more)")
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
         if (details.trailers.isNotEmpty()) {
             item {
-                Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TvDetailsHeading("TRAILERS & VIDEOS", "Watch available previews")
-                    details.trailers.take(6).forEach { video ->
-                        TvVideoRow(video) {
-                            if (video.site.equals("YouTube", true)) uriHandler.openUri("https://www.youtube.com/watch?v=" + video.key)
+                val videoTypes = details.trailers.take(12)
+                val visibleVideos = when (videoFilter) {
+                    "Trailers" -> videoTypes.filter { it.type.equals("Trailer", true) || it.type.equals("Teaser", true) }
+                    "Extras" -> videoTypes.filterNot { it.type.equals("Trailer", true) || it.type.equals("Teaser", true) }
+                    else -> videoTypes
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TvDetailsHeading("VIDEOS", "Trailers and behind-the-scenes", Modifier.padding(horizontal = 20.dp))
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        listOf("All", "Trailers", "Extras").forEach { filter -> FilterChip(selected = videoFilter == filter, onClick = { videoFilter = filter }, label = { Text(filter) }) }
+                    }
+                    LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(visibleVideos, key = { it.key + it.type }) { video ->
+                            TvVideoCard(video) { if (video.site.equals("YouTube", true)) uriHandler.openUri("https://www.youtube.com/watch?v=" + video.key) }
                         }
                     }
                 }
@@ -381,6 +368,28 @@ private fun TvDetailsContent(
                     TvDetailsHeading("YOU MAY ALSO LIKE", "More series to discover", Modifier.padding(horizontal = 20.dp))
                     LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(related, key = { it.id }) { show -> TvRelatedShowCard(show) { onTvShowClick(show.id) } }
+                    }
+                }
+            }
+        }
+        val keyCrew = listOf(
+            "Executive Producers" to details.crew.filter { it.job.equals("Executive Producer", true) }.distinctBy { it.id }.joinToString(", ") { it.name },
+            "Producers" to details.crew.filter { it.job.equals("Producer", true) }.distinctBy { it.id }.joinToString(", ") { it.name }
+        ).filter { it.second.isNotBlank() }
+        if (keyCrew.isNotEmpty()) {
+            item {
+                Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TvDetailsHeading("BEHIND THE SERIES", "The people behind the production")
+                    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
+                        Column(Modifier.padding(horizontal = 14.dp)) {
+                            keyCrew.forEachIndexed { index, (role, names) ->
+                                Column(Modifier.fillMaxWidth().padding(vertical = 11.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(role.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+                                    Text(names, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                }
+                                if (index != keyCrew.lastIndex) androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                            }
+                        }
                     }
                 }
             }
@@ -450,7 +459,7 @@ private fun TvShowHero(
     val metadata = buildList {
         show.firstAirDate?.take(4)?.takeIf { it.isNotBlank() }?.let(::add)
         runtime?.let(::add)
-        details.genres.take(3).map { it.name }.takeIf { it.isNotEmpty() }?.let { add(it.joinToString(", ")) }
+        details.genres.take(2).map { it.name }.takeIf { it.isNotEmpty() }?.let { add(it.joinToString(" / ")) }
     }.joinToString("  ·  ")
     val seasonLabel = details.numberOfSeasons.toString() + if (details.numberOfSeasons == 1) " season" else " seasons"
     val seriesContext = listOfNotNull("$seasonLabel · ${details.numberOfEpisodes} episodes", details.status.takeIf { it.isNotBlank() }).joinToString(" · ")
@@ -504,7 +513,7 @@ private fun TvShowHero(
                 Text("%.1f".format(show.voteAverage), color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 if (metadata.isNotBlank()) {
                     Text("·", color = Color.White.copy(alpha = 0.55f))
-                    Text(metadata, color = Color.White.copy(alpha = 0.82f), style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(metadata, color = Color.White.copy(alpha = 0.82f), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             Text(seriesContext, color = Color.White.copy(alpha = 0.68f), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -515,7 +524,7 @@ private fun TvShowHero(
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     contentPadding = PaddingValues(horizontal = 18.dp),
                     shape = RoundedCornerShape(14.dp),
-                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = canvas),
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFFE9DFC9), contentColor = Color(0xFF171511)),
                     elevation = androidx.compose.material3.ButtonDefaults.buttonElevation(defaultElevation = 1.dp, pressedElevation = 0.dp)
                 ) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(21.dp))
@@ -554,7 +563,7 @@ private fun TvHeroIconAction(
             contentDescription = label,
             tint = when {
                 !enabled -> Color.White.copy(alpha = 0.30f)
-                selected -> Color(0xFFB8C2FF)
+                selected -> Color(0xFFE9DFC9)
                 else -> Color.White.copy(alpha = 0.82f)
             },
             modifier = Modifier.size(22.dp)
@@ -565,20 +574,15 @@ private fun TvHeroIconAction(
 
 @Composable
 private fun TvEpisodeCard(episode: TvEpisode, isWatched: Boolean, onWatchedChange: (Boolean) -> Unit, onClick: () -> Unit) {
-    Surface(modifier = Modifier.clickable(onClick = onClick), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
-        Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-            AsyncImage(model = episode.stillPath?.let { "https://image.tmdb.org/t/p/w342" + it }, contentDescription = "Still from " + episode.name, contentScale = ContentScale.Crop, modifier = Modifier.size(width = 112.dp, height = 78.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("E" + episode.episodeNumber + "  ·  " + episode.name.ifBlank { "Untitled episode" }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Surface(modifier = Modifier.clickable(onClick = onClick), shape = RoundedCornerShape(13.dp), color = MaterialTheme.colorScheme.surface) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            AsyncImage(model = episode.stillPath?.let { "https://image.tmdb.org/t/p/w342" + it }, contentDescription = "Still from " + episode.name, contentScale = ContentScale.Crop, modifier = Modifier.size(width = 88.dp, height = 58.dp).clip(RoundedCornerShape(9.dp)).background(MaterialTheme.colorScheme.surfaceVariant))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("E" + episode.episodeNumber + "  ·  " + episode.name.ifBlank { "Untitled episode" }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(listOfNotNull(episode.airDate?.let(::formatAirDate), episode.runtimeMinutes?.let { "$it min" }).joinToString("  •  "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (episode.overview.isNotBlank()) Text(episode.overview, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            IconButton(onClick = { onWatchedChange(!isWatched) }) {
-                Icon(
-                    imageVector = if (isWatched) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircleOutline,
-                    contentDescription = if (isWatched) "Mark episode unwatched" else "Mark episode watched",
-                    tint = if (isWatched) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            IconButton(onClick = { onWatchedChange(!isWatched) }, modifier = Modifier.size(38.dp)) {
+                Icon(imageVector = if (isWatched) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircleOutline, contentDescription = if (isWatched) "Mark episode unwatched" else "Mark episode watched", tint = if (isWatched) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -668,25 +672,16 @@ private fun TvEpisodeDetailsDialog(
 }
 
 @Composable
-private fun TvVideoRow(video: TvVideo, onClick: () -> Unit) {
-    Surface(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(15.dp), color = MaterialTheme.colorScheme.surface) {
-        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(width = 112.dp, height = 64.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-                AsyncImage(
-                    model = if (video.site.equals("YouTube", true)) "https://img.youtube.com/vi/${video.key}/hqdefault.jpg" else null,
-                    contentDescription = "Preview for " + video.name,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-                Box(Modifier.size(30.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(19.dp))
-                }
-            }
-            Column(Modifier.weight(1f)) {
-                Text(video.name.ifBlank { "TV show video" }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(video.type.ifBlank { video.site }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun TvVideoCard(video: TvVideo, onClick: () -> Unit) {
+    Column(Modifier.width(190.dp).clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.fillMaxWidth().height(107.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+            AsyncImage(model = if (video.site.equals("YouTube", true)) "https://img.youtube.com/vi/${video.key}/hqdefault.jpg" else null, contentDescription = "Preview for " + video.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            Box(Modifier.size(32.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.52f)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.PlayArrow, contentDescription = "Play video", tint = Color.White, modifier = Modifier.size(20.dp))
             }
         }
+        Text(video.name.ifBlank { "TV show video" }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(video.type.ifBlank { video.site }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
