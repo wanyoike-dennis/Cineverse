@@ -14,12 +14,12 @@ object AppDestination {
     const val TvShowDetails = "tv/{tvShowId}"
     const val PersonProfile = "person/{personId}"
     const val Player = "player?mediaUrl={mediaUrl}&title={title}"
-    const val YouTubeTrailer = "trailer?videoId={videoId}"
+    const val YouTubeTrailer = "trailer?videoId={videoId}&title={title}"
 
     fun movieDetails(movieId: Int) = "movie/$movieId"
     fun tvShowDetails(tvShowId: Int) = "tv/$tvShowId"
     fun personProfile(personId: Int) = "person/$personId"
     fun player(mediaUrl: String, title: String = "") =
         "player?mediaUrl=${Uri.encode(mediaUrl)}&title=${Uri.encode(title)}"
-    fun youTubeTrailer(videoId: String) = "trailer?videoId=${Uri.encode(videoId)}"
+    fun youTubeTrailer(videoId: String, title: String = "") = "trailer?videoId=${Uri.encode(videoId)}&title=${Uri.encode(title)}"
 }
