@@ -118,10 +118,7 @@ fun CineverseApp(
             composable(route = AppDestination.Home) {
                 HomeScreen(
                     onMovieClick = { movieId -> navController.navigate(AppDestination.movieDetails(movieId)) },
-                    onTvShowClick = { tvShowId -> navController.navigate(AppDestination.tvShowDetails(tvShowId)) },
-                    onPlayEpisode = { tvShowId, showTitle, season, episode, episodeTitle ->
-                        navController.navigate(AppDestination.vidApiPlayback(tvShowId, "tv", "$showTitle • $episodeTitle", season, episode))
-                    }
+                    onTvShowClick = { tvShowId -> navController.navigate(AppDestination.tvShowDetails(tvShowId)) }
                 )
             }
             composable(route = AppDestination.Explore) {
@@ -229,7 +226,10 @@ fun CineverseApp(
             ) {
                 TvShowDetailsScreen(
                     onBack = { navController.popBackStack() },
-                    onTvShowClick = { tvShowId -> navController.navigate(AppDestination.tvShowDetails(tvShowId)) }
+                    onTvShowClick = { tvShowId -> navController.navigate(AppDestination.tvShowDetails(tvShowId)) },
+                    onPlayEpisode = { tvShowId, showTitle, season, episode, episodeTitle ->
+                        navController.navigate(AppDestination.vidApiPlayback(tvShowId, "tv", "$showTitle • $episodeTitle", season, episode))
+                    }
                 )
             }
         }
