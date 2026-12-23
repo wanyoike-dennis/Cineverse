@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
+import android.content.pm.ActivityInfo
 import android.graphics.Color as AndroidColor
 import android.net.Uri
 import android.view.Gravity
@@ -17,7 +18,6 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
-import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.compose.BackHandler
@@ -192,7 +192,7 @@ private class VidApiPlayerHostLayout(
         }
         playerWebView = webView
 
-        val videoFrame = AspectRatioFrameLayout(context).apply {
+        val videoFrame = VidApiAspectRatioFrameLayout(context).apply {
             setBackgroundColor(AndroidColor.BLACK)
             layoutParams = FrameLayout.LayoutParams(
                 LayoutParams.MATCH_PARENT,
@@ -369,7 +369,7 @@ private class VidApiProgressBridge(
     }
 }
 
-private class AspectRatioFrameLayout(context: Context) : FrameLayout(context) {
+private class VidApiAspectRatioFrameLayout(context: Context) : FrameLayout(context) {
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
         val videoHeight = (width * 9f / 16f).toInt()
