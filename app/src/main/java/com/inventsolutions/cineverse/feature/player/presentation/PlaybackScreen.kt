@@ -167,10 +167,12 @@ fun PlaybackScreen(
                     ) {
                         Text("Playback unavailable", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text(message, color = Color.White.copy(alpha = 0.78f), style = MaterialTheme.typography.bodyMedium)
-                        IconButton(onClick = viewModel::retry) {
-                            Icon(Icons.Filled.Replay, contentDescription = "Retry playback", tint = Color.White)
+                        if (state.canRetry) {
+                            IconButton(onClick = viewModel::retry) {
+                                Icon(Icons.Filled.Replay, contentDescription = "Retry playback", tint = Color.White)
+                            }
+                            Text("Retry", color = Color.White, style = MaterialTheme.typography.labelLarge)
                         }
-                        Text("Retry", color = Color.White, style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
@@ -205,8 +207,11 @@ fun PlaybackScreen(
                         }
                     }
 
+                    val sliderMaximum = state.durationMs.coerceAtLeast(1L).toFloat()
+                    val sliderPosition = (if (isScrubbing) scrubPosition else state.positionMs.toFloat())
+                        .coerceIn(0f, sliderMaximum)
                     Slider(
-                        value = if (isScrubbing) scrubPosition else state.positionMs.toFloat(),
+                        value = sliderPosition,
                         onValueChange = {
                             isScrubbing = true
                             scrubPosition = it
@@ -219,7 +224,7 @@ fun PlaybackScreen(
                         enabled = state.durationMs > 0L
                     )
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(formatPlaybackTime(if (isScrubbing) scrubPosition.toLong() else state.positionMs), color = Color.White.copy(alpha = 0.82f), style = MaterialTheme.typography.labelSmall)
+                        Text(formatPlaybackTime(sliderPosition.toLong()), color = Color.White.copy(alpha = 0.82f), style = MaterialTheme.typography.labelSmall)
                         Text(formatPlaybackTime(state.durationMs), color = Color.White.copy(alpha = 0.82f), style = MaterialTheme.typography.labelSmall)
                     }
                 }
