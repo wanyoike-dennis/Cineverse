@@ -168,13 +168,23 @@ private class TrailerHostLayout(
         header.addView(heading)
         mainContent.addView(header)
 
+        // Keep the 16:9 player centered in the space below the header on portrait screens.
+        val playerArea = FrameLayout(context).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+        }
+        mainContent.addView(playerArea)
+
         if (!validVideoId) {
-            mainContent.addView(TextView(context).apply {
+            playerArea.addView(TextView(context).apply {
                 text = "This trailer is unavailable."
                 textSize = 15f
                 gravity = Gravity.CENTER
                 setTextColor(AndroidColor.WHITE)
-                layoutParams = LinearLayout.LayoutParams(
+                layoutParams = FrameLayout.LayoutParams(
                     LayoutParams.MATCH_PARENT,
                     LayoutParams.MATCH_PARENT
                 )
@@ -221,7 +231,14 @@ private class TrailerHostLayout(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
             ))
-            mainContent.addView(videoFrame)
+            playerArea.addView(
+                videoFrame,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    Gravity.CENTER
+                )
+            )
             onWebViewCreated(webView)
 
             webView.webChromeClient = object : WebChromeClient() {
