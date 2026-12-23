@@ -167,61 +167,81 @@ fun PlaybackScreen(onBack: () -> Unit, viewModel: PlaybackViewModel = hiltViewMo
     }
 
     if (panel == PlayerPanel.AUDIO_SUBTITLES) {
-        AlertDialog(
-            onDismissRequest = { panel = PlayerPanel.NONE }, containerColor = Color(0xFF191B22),
-            title = { Text("Audio & subtitles", color = Color.White) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("AUDIO", color = Color(0xFF9DA2B0), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                    if (audioLanguages.isEmpty()) Text("Audio track selection is managed by the stream.", color = Color.White.copy(alpha = 0.7f))
+        ModalBottomSheet(
+            onDismissRequest = { panel = PlayerPanel.NONE },
+            containerColor = Color(0xFF191B22)
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Audio", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Choose an available audio language.", color = Color(0xFF9DA2B0), style = MaterialTheme.typography.bodySmall)
+                if (audioLanguages.isEmpty()) {
+                    Text("Audio track selection is managed by the stream.", color = Color.White.copy(alpha = 0.7f))
+                } else {
                     audioLanguages.forEach { language ->
                         TextButton(onClick = {
-                            viewModel.player.trackSelectionParameters = viewModel.player.trackSelectionParameters.buildUpon().setPreferredAudioLanguage(language).build()
+                            viewModel.player.trackSelectionParameters =
+                                viewModel.player.trackSelectionParameters.buildUpon().setPreferredAudioLanguage(language).build()
                         }) { Text(language.uppercase(), color = Color.White) }
                     }
-                    Spacer(Modifier.height(4.dp))
-                    Text("SUBTITLES", color = Color(0xFF9DA2B0), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                    TextButton(onClick = {
-                        viewModel.player.trackSelectionParameters = viewModel.player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
-                    }) { Text("Off", color = if (currentSubtitle == null) Color(0xFFE9DFC9) else Color.White) }
-                    subtitleLanguages.forEach { language ->
-                        TextButton(onClick = {
-                            viewModel.player.trackSelectionParameters = viewModel.player.trackSelectionParameters.buildUpon()
-                                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setPreferredTextLanguage(language).build()
-                        }) { Text(language.uppercase(), color = if (currentSubtitle == language) Color(0xFFE9DFC9) else Color.White) }
-                    }
-                    if (subtitleLanguages.isEmpty()) Text("No selectable subtitle tracks in this stream.", color = Color.White.copy(alpha = 0.7f))
                 }
-            },
-            confirmButton = { TextButton(onClick = { panel = PlayerPanel.NONE }) { Text("Done", color = Color(0xFFE9DFC9)) } }
-        )
+                Spacer(Modifier.height(8.dp))
+                Text("Subtitles", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                TextButton(onClick = {
+                    viewModel.player.trackSelectionParameters =
+                        viewModel.player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
+                }) { Text("Off", color = if (currentSubtitle == null) Color(0xFFE9DFC9) else Color.White) }
+                subtitleLanguages.forEach { language ->
+                    TextButton(onClick = {
+                        viewModel.player.trackSelectionParameters =
+                            viewModel.player.trackSelectionParameters.buildUpon()
+                                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                                .setPreferredTextLanguage(language).build()
+                    }) { Text(language.uppercase(), color = if (currentSubtitle == language) Color(0xFFE9DFC9) else Color.White) }
+                }
+                if (subtitleLanguages.isEmpty()) {
+                    Text("No selectable subtitle tracks in this stream.", color = Color.White.copy(alpha = 0.7f))
+                }
+                TextButton(onClick = { panel = PlayerPanel.NONE }) { Text("Done", color = Color(0xFFE9DFC9)) }
+            }
+        }
     }
     if (panel == PlayerPanel.STREAM) {
-        AlertDialog(
-            onDismissRequest = { panel = PlayerPanel.NONE }, containerColor = Color(0xFF191B22),
-            title = { Text("Stream source & quality", color = Color.White) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Direct stream", color = Color.White, fontWeight = FontWeight.SemiBold)
-                    Text("The player is using the authorized stream URL supplied by Cineverse. Source switching and provider-specific quality choices will appear here when multiple licensed sources are configured.", color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.bodySmall)
-                    Text("PLAYBACK SPEED", color = Color(0xFF9DA2B0), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        listOf(1f, 1.25f, 1.5f, 1.75f, 2f).forEach { speed ->
-                            FilterChip(selected = playbackSpeed == speed, onClick = {
-                                playbackSpeed = speed; viewModel.player.setPlaybackSpeed(speed)
-                            }, label = { Text("${speed}x") })
-                        }
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Aspect ratio", color = Color.White)
-                        Spacer(Modifier.weight(1f))
-                        TextButton(onClick = { fillVideo = false; playerView?.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT }) { Text("Fit") }
-                        TextButton(onClick = { fillVideo = true; playerView?.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM }) { Text("Fill") }
+        ModalBottomSheet(
+            onDismissRequest = { panel = PlayerPanel.NONE },
+            containerColor = Color(0xFF191B22)
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text("Stream source & quality", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Direct stream", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "The player is using the authorized stream URL supplied by Cineverse. Source switching and provider-specific quality choices will appear here when multiple licensed sources are configured.",
+                    color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.bodySmall
+                )
+                Text("Playback speed", color = Color(0xFF9DA2B0), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(1f, 1.25f, 1.5f, 1.75f, 2f).forEach { speed ->
+                        FilterChip(
+                            selected = playbackSpeed == speed,
+                            onClick = { playbackSpeed = speed; viewModel.player.setPlaybackSpeed(speed) },
+                            label = { Text("${speed}x") }
+                        )
                     }
                 }
-            },
-            confirmButton = { TextButton(onClick = { panel = PlayerPanel.NONE }) { Text("Done", color = Color(0xFFE9DFC9)) } }
-        )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Aspect ratio", color = Color.White)
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { fillVideo = false; playerView?.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT }) { Text("Fit") }
+                    TextButton(onClick = { fillVideo = true; playerView?.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM }) { Text("Fill") }
+                }
+                TextButton(onClick = { panel = PlayerPanel.NONE }) { Text("Done", color = Color(0xFFE9DFC9)) }
+            }
+        }
     }
 }
 
