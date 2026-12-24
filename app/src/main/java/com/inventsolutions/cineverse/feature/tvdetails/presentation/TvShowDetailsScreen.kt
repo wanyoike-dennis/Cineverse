@@ -230,7 +230,7 @@ private fun TvDetailsContent(
             )
         }
         item {
-            Column(Modifier.fillMaxWidth().widthIn(max = 960.dp).wrapContentWidth(Alignment.CenterHorizontally).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.fillMaxWidth().widthIn(max = 1120.dp).wrapContentWidth(Alignment.CenterHorizontally).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (details.tagline.isNotBlank()) {
                     Text("“" + details.tagline + "”", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
                 }
@@ -398,7 +398,7 @@ private fun TvShowHero(
     val seriesContext = listOfNotNull("$seasonLabel · ${details.numberOfEpisodes} episodes", details.status.takeIf { it.isNotBlank() }).joinToString(" · ")
 
     Box(
-        Modifier.fillMaxWidth().height(550.dp).background(canvas)
+        Modifier.fillMaxWidth().widthIn(max = 1280.dp).wrapContentWidth(Alignment.CenterHorizontally).height(550.dp).background(canvas)
     ) {
         AsyncImage(
             model = show.backdropPath?.let { "https://image.tmdb.org/t/p/w1280" + it },
