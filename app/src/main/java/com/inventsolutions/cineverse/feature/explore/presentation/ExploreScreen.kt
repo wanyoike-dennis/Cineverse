@@ -53,7 +53,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
@@ -66,8 +65,6 @@ import com.inventsolutions.cineverse.core.designsystem.components.DiscoveryMedia
 import com.inventsolutions.cineverse.core.designsystem.components.MediaTypeSelector
 import com.inventsolutions.cineverse.core.designsystem.components.ShimmerPlaceholder
 import java.util.Calendar
-
-private val ExploreAccent = Color(0xFFF04B16)
 
 @Composable
 fun ExploreScreen(
@@ -142,7 +139,7 @@ private fun MovieExploreScreen(
                     Icon(
                         Icons.Outlined.Movie,
                         contentDescription = null,
-                        tint = ExploreAccent,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -180,7 +177,7 @@ private fun MovieExploreScreen(
                         tint = ExploreAccent
                     )
                     Spacer(Modifier.width(4.dp))
-                    Text("Reset", color = ExploreAccent)
+                    Text("Reset", color = MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -277,7 +274,7 @@ private fun MovieExploreScreen(
                     if (state.isLoading) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
-                            color = ExploreAccent,
+                            color = MaterialTheme.colorScheme.primary,
                             strokeWidth = 2.dp
                         )
                     }
