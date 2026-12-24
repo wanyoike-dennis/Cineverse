@@ -313,7 +313,7 @@ private fun TvDetailsContent(
                                 Icon(
                                     imageVector = if (collection.personalRating != null && rating <= collection.personalRating) Icons.Filled.Star else Icons.Outlined.StarBorder,
                                     contentDescription = "Rate $rating out of 5",
-                                    tint = if (collection.personalRating != null && rating <= collection.personalRating) Color(0xFFFFC247) else MaterialTheme.colorScheme.onSurfaceVariant
+                                    tint = if (collection.personalRating != null && rating <= collection.personalRating) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
