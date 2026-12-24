@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -62,8 +63,7 @@ fun PlaybackScreen(onBack: () -> Unit, viewModel: PlaybackViewModel = hiltViewMo
     DisposableEffect(hostView) {
         val window = (context.findActivity())?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, hostView) }
-        controller?.systemBarsBehavior = WindowCompat.getInsetsController(window!!, hostView)
-            .systemBarsBehavior.let { WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE }
+        controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         controller?.hide(WindowInsetsCompat.Type.systemBars())
         onDispose { controller?.show(WindowInsetsCompat.Type.systemBars()) }
     }
