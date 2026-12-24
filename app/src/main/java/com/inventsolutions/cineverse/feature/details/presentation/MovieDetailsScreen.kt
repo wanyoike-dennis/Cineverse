@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -68,6 +69,7 @@ import com.inventsolutions.cineverse.domain.model.Movie
 import com.inventsolutions.cineverse.domain.model.MovieDetails
 import com.inventsolutions.cineverse.domain.model.MovieCollectionState
 import com.inventsolutions.cineverse.core.designsystem.components.ShimmerPlaceholder
+import com.inventsolutions.cineverse.core.designsystem.components.cineverseTvFocusable
 
 @Composable
 fun MovieDetailsScreen(
@@ -257,7 +259,7 @@ private fun DetailsContent(
         }
         item {
             Column(
-                modifier = Modifier.fillMaxWidth().widthIn(max = 760.dp).padding(horizontal = 20.dp, vertical = 22.dp),
+                modifier = Modifier.fillMaxWidth().widthIn(max = 1120.dp).wrapContentWidth(Alignment.CenterHorizontally).padding(horizontal = 20.dp, vertical = 22.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
                 OverviewSection(movie.overview)
@@ -284,7 +286,7 @@ private fun DetailsContent(
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         SectionHeading("TRAILER", "")
                         Column(
-                            modifier = Modifier.width(224.dp).clickable {
+                            modifier = Modifier.width(224.dp).cineverseTvFocusable().clickable {
                                 onTrailerClick(video.key, video.name.ifBlank { movie.title })
                             },
                             verticalArrangement = Arrangement.spacedBy(7.dp)
@@ -367,6 +369,8 @@ private fun MovieHero(
 
     Box(
         modifier = Modifier.fillMaxWidth()
+            .widthIn(max = 1280.dp)
+            .wrapContentWidth(Alignment.CenterHorizontally)
             .height(570.dp)
             .background(Color(0xFF09090B))
     ) {
@@ -395,6 +399,7 @@ private fun MovieHero(
             modifier = Modifier.align(Alignment.TopStart)
                 .padding(start = 18.dp, top = 16.dp)
                 .size(42.dp)
+                .cineverseTvFocusable()
                 .clickable(onClick = onBack),
             shape = CircleShape,
             color = Color.Black.copy(alpha = 0.42f)
@@ -436,7 +441,7 @@ private fun MovieHero(
             }
             Button(
                 onClick = onPlayMovie,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
+                modifier = Modifier.fillMaxWidth().height(52.dp).cineverseTvFocusable(),
                 contentPadding = PaddingValues(horizontal = 18.dp),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
@@ -492,7 +497,7 @@ private fun HeroIconAction(
     onClick: () -> Unit
 ) {
     Column(
-        modifier = Modifier.clickable(enabled = enabled, onClick = onClick).padding(horizontal = 8.dp, vertical = 3.dp),
+        modifier = Modifier.cineverseTvFocusable().clickable(enabled = enabled, onClick = onClick).padding(horizontal = 8.dp, vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -525,7 +530,7 @@ private fun CollectionAction(
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier.cineverseTvFocusable().clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         color = if (selected) colors.primaryContainer else colors.surface,
         tonalElevation = if (selected) 2.dp else 0.dp
@@ -587,7 +592,7 @@ private fun InfoLine(label: String, value: String) {
 @Composable
 private fun RecommendationTab(label: String, selected: Boolean, onClick: () -> Unit) {
     Surface(
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier.cineverseTvFocusable().clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         color = if (selected) Color(0xFF8B9CFF) else Color.Transparent
     ) {
@@ -610,7 +615,7 @@ private fun MovieShelf(movies: List<Movie>, onMovieClick: (Int) -> Unit) {
             val unreleased = releaseDate == null || releaseDate > today
             val showRating = movie.voteAverage > 0.0 && !unreleased
             Column(
-                modifier = Modifier.width(138.dp).clickable { onMovieClick(movie.id) },
+                modifier = Modifier.width(138.dp).cineverseTvFocusable().clickable { onMovieClick(movie.id) },
                 verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Box(modifier = Modifier.width(138.dp).height(204.dp).clip(RoundedCornerShape(15.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {

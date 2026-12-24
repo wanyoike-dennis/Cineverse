@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -57,6 +59,7 @@ import com.inventsolutions.cineverse.domain.model.Movie
 import com.inventsolutions.cineverse.domain.model.Person
 import com.inventsolutions.cineverse.core.designsystem.components.DiscoveryMediaType
 import com.inventsolutions.cineverse.core.designsystem.components.MediaTypeSelector
+import com.inventsolutions.cineverse.core.designsystem.components.cineverseTvFocusable
 
 @Composable
 fun SearchScreen(
@@ -71,6 +74,8 @@ fun SearchScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
+            .widthIn(max = 1200.dp)
+            .wrapContentWidth(Alignment.CenterHorizontally)
             .padding(horizontal = 18.dp)
             .padding(top = 18.dp)
     ) {
@@ -341,6 +346,7 @@ private fun RecentSearches(
                     shape = RoundedCornerShape(13.dp),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .cineverseTvFocusable()
                         .clickable(role = Role.Button) { onSelect(query) }
                 ) {
                     Row(
@@ -399,6 +405,7 @@ private fun MovieSearchResult(movie: Movie, onClick: () -> Unit) {
         shape = RoundedCornerShape(15.dp),
         modifier = Modifier
             .fillMaxWidth()
+            .cineverseTvFocusable()
             .clickable(role = Role.Button, onClick = onClick)
     ) {
         Row(
@@ -461,7 +468,7 @@ private fun PersonSearchResult(person: Person, onClick: () -> Unit) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
         shape = RoundedCornerShape(15.dp),
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
+        modifier = Modifier.fillMaxWidth().cineverseTvFocusable().clickable(role = Role.Button, onClick = onClick)
     ) {
         Row(
             modifier = Modifier.padding(10.dp),

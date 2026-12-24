@@ -5,6 +5,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -21,7 +23,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.inventsolutions.cineverse.core.adaptive.DeviceFormFactor
+import com.inventsolutions.cineverse.core.adaptive.rememberDeviceFormFactor
 import com.inventsolutions.cineverse.core.designsystem.components.CineverseBottomBar
+import com.inventsolutions.cineverse.core.designsystem.components.CineverseTabletNavigationRail
+import com.inventsolutions.cineverse.core.designsystem.components.CineverseTvNavigationRail
 import com.inventsolutions.cineverse.core.designsystem.components.OfflineStatusBanner
 import com.inventsolutions.cineverse.core.navigation.AppDestination
 import com.inventsolutions.cineverse.core.preferences.ThemeMode
@@ -50,6 +56,15 @@ fun CineverseApp(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val deviceFormFactor = rememberDeviceFormFactor()
+    val showPrimaryNavigation = currentRoute != AppDestination.MovieDetails &&
+        currentRoute != AppDestination.TvShowDetails &&
+        currentRoute != AppDestination.PersonProfile &&
+        currentRoute != AppDestination.About &&
+        currentRoute != AppDestination.Privacy &&
+        currentRoute != AppDestination.Player &&
+        currentRoute != AppDestination.YouTubeTrailer &&
+        currentRoute != AppDestination.VidApiPlayer
 
     Scaffold(
         topBar = {
@@ -59,16 +74,7 @@ fun CineverseApp(
         },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            if (
-                currentRoute != AppDestination.MovieDetails &&
-                currentRoute != AppDestination.TvShowDetails &&
-                currentRoute != AppDestination.PersonProfile &&
-                currentRoute != AppDestination.About &&
-                currentRoute != AppDestination.Privacy &&
-                currentRoute != AppDestination.Player &&
-                currentRoute != AppDestination.YouTubeTrailer &&
-                currentRoute != AppDestination.VidApiPlayer
-            ) {
+            if (deviceFormFactor == DeviceFormFactor.PHONE && showPrimaryNavigation) {
                 CineverseBottomBar(
                     currentRoute = currentRoute,
                     onDestinationClick = { route ->
@@ -82,10 +88,34 @@ fun CineverseApp(
             }
         }
     ) { innerPadding ->
+        Row(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+            if (showPrimaryNavigation) when (deviceFormFactor) {
+                DeviceFormFactor.PHONE -> Unit
+                DeviceFormFactor.TABLET -> CineverseTabletNavigationRail(
+                    currentRoute = currentRoute,
+                    onDestinationClick = { route ->
+                        navController.navigate(route) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                )
+                DeviceFormFactor.TV -> CineverseTvNavigationRail(
+                    currentRoute = currentRoute,
+                    onDestinationClick = { route ->
+                        navController.navigate(route) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                )
+            }
         NavHost(
             navController = navController,
             startDestination = AppDestination.Home,
-            modifier = Modifier.padding(innerPadding),
+            modifier = Modifier.weight(1f),
             enterTransition = {
                 fadeIn(animationSpec = tween(180)) +
                     slideInHorizontally(
@@ -240,6 +270,7 @@ fun CineverseApp(
                     }
                 )
             }
+        }
         }
     }
 }

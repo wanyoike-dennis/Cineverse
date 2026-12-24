@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
@@ -66,6 +68,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.inventsolutions.cineverse.core.designsystem.components.ShimmerPlaceholder
+import com.inventsolutions.cineverse.core.designsystem.components.cineverseTvFocusable
 import com.inventsolutions.cineverse.domain.model.TvEpisode
 import com.inventsolutions.cineverse.domain.model.TvShow
 import com.inventsolutions.cineverse.domain.model.TvShowCollectionState
@@ -227,7 +230,7 @@ private fun TvDetailsContent(
             )
         }
         item {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.fillMaxWidth().widthIn(max = 1120.dp).wrapContentWidth(Alignment.CenterHorizontally).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (details.tagline.isNotBlank()) {
                     Text("“" + details.tagline + "”", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
                 }
@@ -241,7 +244,7 @@ private fun TvDetailsContent(
                     TvDetailsHeading("SEASONS & EPISODES", "Choose a season to explore its episodes", Modifier.padding(horizontal = 20.dp))
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         details.seasons.filter { it.seasonNumber > 0 }.forEach { season ->
-                            FilterChip(selected = selectedSeasonNumber == season.seasonNumber, onClick = { onSeasonSelected(season.seasonNumber) }, label = { Text("Season " + season.seasonNumber) })
+                            FilterChip(modifier = Modifier.cineverseTvFocusable(), selected = selectedSeasonNumber == season.seasonNumber, onClick = { onSeasonSelected(season.seasonNumber) }, label = { Text("Season " + season.seasonNumber) })
                         }
                     }
                     when {
@@ -348,7 +351,7 @@ private fun TvCollectionAction(
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier.cineverseTvFocusable().clickable(onClick = onClick),
         shape = RoundedCornerShape(15.dp),
         color = if (selected) colors.primaryContainer else colors.surface,
         tonalElevation = if (selected) 2.dp else 0.dp
@@ -395,7 +398,7 @@ private fun TvShowHero(
     val seriesContext = listOfNotNull("$seasonLabel · ${details.numberOfEpisodes} episodes", details.status.takeIf { it.isNotBlank() }).joinToString(" · ")
 
     Box(
-        Modifier.fillMaxWidth().height(550.dp).background(canvas)
+        Modifier.fillMaxWidth().widthIn(max = 1280.dp).wrapContentWidth(Alignment.CenterHorizontally).height(550.dp).background(canvas)
     ) {
         AsyncImage(
             model = show.backdropPath?.let { "https://image.tmdb.org/t/p/w1280" + it },
@@ -418,7 +421,7 @@ private fun TvShowHero(
             )
         )
         Surface(
-            modifier = Modifier.align(Alignment.TopStart).padding(start = 18.dp, top = 16.dp).statusBarsPadding().size(42.dp).clickable(onClick = onBack),
+            modifier = Modifier.align(Alignment.TopStart).padding(start = 18.dp, top = 16.dp).statusBarsPadding().size(42.dp).cineverseTvFocusable().clickable(onClick = onBack),
             shape = CircleShape,
             color = Color.Black.copy(alpha = 0.42f)
         ) {
@@ -484,7 +487,7 @@ private fun TvHeroIconAction(
     onClick: () -> Unit
 ) {
     Column(
-        Modifier.clickable(enabled = enabled, onClick = onClick).padding(horizontal = 8.dp, vertical = 3.dp),
+        Modifier.cineverseTvFocusable().clickable(enabled = enabled, onClick = onClick).padding(horizontal = 8.dp, vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -504,7 +507,7 @@ private fun TvHeroIconAction(
 
 @Composable
 private fun TvEpisodeCard(episode: TvEpisode, isWatched: Boolean, onWatchedChange: (Boolean) -> Unit, onClick: () -> Unit) {
-    Surface(modifier = Modifier.clickable(onClick = onClick), shape = RoundedCornerShape(13.dp), color = MaterialTheme.colorScheme.surface) {
+    Surface(modifier = Modifier.cineverseTvFocusable().clickable(onClick = onClick), shape = RoundedCornerShape(13.dp), color = MaterialTheme.colorScheme.surface) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             AsyncImage(model = episode.stillPath?.let { "https://image.tmdb.org/t/p/w342" + it }, contentDescription = "Still from " + episode.name, contentScale = ContentScale.Crop, modifier = Modifier.size(width = 88.dp, height = 58.dp).clip(RoundedCornerShape(9.dp)).background(MaterialTheme.colorScheme.surfaceVariant))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -603,7 +606,7 @@ private fun TvEpisodeDetailsDialog(
 
 @Composable
 private fun TvVideoCard(video: TvVideo, onClick: () -> Unit) {
-    Column(Modifier.width(190.dp).clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.width(190.dp).cineverseTvFocusable().clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.fillMaxWidth().height(107.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
             AsyncImage(model = if (video.site.equals("YouTube", true)) "https://img.youtube.com/vi/${video.key}/hqdefault.jpg" else null, contentDescription = "Preview for " + video.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             Box(Modifier.size(32.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.52f)), contentAlignment = Alignment.Center) {
@@ -617,7 +620,7 @@ private fun TvVideoCard(video: TvVideo, onClick: () -> Unit) {
 
 @Composable
 private fun TvRelatedShowCard(show: TvShow, onClick: () -> Unit) {
-    Column(Modifier.width(126.dp).clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.width(126.dp).cineverseTvFocusable().clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         AsyncImage(model = show.posterPath?.let { "https://image.tmdb.org/t/p/w342" + it }, contentDescription = "Poster for " + show.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(184.dp).clip(RoundedCornerShape(13.dp)).background(MaterialTheme.colorScheme.surfaceVariant))
         Text(show.name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text("★ " + "%.1f".format(show.voteAverage), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
