@@ -26,7 +26,7 @@ data class PlaybackUiState(
 
 @HiltViewModel
 class PlaybackViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     playerFactory: ExoPlayerFactory
 ) : ViewModel() {
 
@@ -78,6 +78,8 @@ class PlaybackViewModel @Inject constructor(
         } else {
             _uiState.update { it.copy(canRetry = true) }
             player.setMediaItem(MediaItem.fromUri(parsedUri))
+            val resumePosition = savedStateHandle.get<Long>("resumePositionMs") ?: 0L
+            if (resumePosition > 0L) player.seekTo(resumePosition)
             player.prepare()
             player.playWhenReady = true
         }
@@ -85,9 +87,11 @@ class PlaybackViewModel @Inject constructor(
 
     fun refreshProgress() {
         val duration = player.duration.takeIf { it > 0L } ?: 0L
+        val currentPosition = player.currentPosition.coerceAtLeast(0L)
+        savedStateHandle["resumePositionMs"] = currentPosition
         _uiState.update {
             it.copy(
-                positionMs = player.currentPosition.coerceAtLeast(0L),
+                positionMs = currentPosition,
                 durationMs = duration,
                 isPlaying = player.isPlaying
             )
@@ -105,6 +109,7 @@ class PlaybackViewModel @Inject constructor(
 
     fun seekTo(positionMs: Long) {
         player.seekTo(positionMs.coerceAtLeast(0L))
+        savedStateHandle["resumePositionMs"] = positionMs.coerceAtLeast(0L)
         refreshProgress()
     }
 
@@ -115,7 +120,7 @@ class PlaybackViewModel @Inject constructor(
 
     fun retry() {
         _uiState.update { it.copy(errorMessage = null, isBuffering = true) }
-        player.seekTo(0L)
+        player.seekTo(savedStateHandle.get<Long>("resumePositionMs") ?: 0L)
         player.prepare()
         player.play()
     }
