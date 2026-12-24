@@ -286,7 +286,7 @@ private fun DetailsContent(
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         SectionHeading("TRAILER", "")
                         Column(
-                            modifier = Modifier.width(224.dp).clickable {
+                            modifier = Modifier.width(224.dp).cineverseTvFocusable().clickable {
                                 onTrailerClick(video.key, video.name.ifBlank { movie.title })
                             },
                             verticalArrangement = Arrangement.spacedBy(7.dp)
@@ -397,6 +397,7 @@ private fun MovieHero(
             modifier = Modifier.align(Alignment.TopStart)
                 .padding(start = 18.dp, top = 16.dp)
                 .size(42.dp)
+                .cineverseTvFocusable()
                 .clickable(onClick = onBack),
             shape = CircleShape,
             color = Color.Black.copy(alpha = 0.42f)
@@ -494,7 +495,7 @@ private fun HeroIconAction(
     onClick: () -> Unit
 ) {
     Column(
-        modifier = Modifier.clickable(enabled = enabled, onClick = onClick).padding(horizontal = 8.dp, vertical = 3.dp),
+        modifier = Modifier.cineverseTvFocusable().clickable(enabled = enabled, onClick = onClick).padding(horizontal = 8.dp, vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -527,7 +528,7 @@ private fun CollectionAction(
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier.cineverseTvFocusable().clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         color = if (selected) colors.primaryContainer else colors.surface,
         tonalElevation = if (selected) 2.dp else 0.dp
@@ -589,7 +590,7 @@ private fun InfoLine(label: String, value: String) {
 @Composable
 private fun RecommendationTab(label: String, selected: Boolean, onClick: () -> Unit) {
     Surface(
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier.cineverseTvFocusable().clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         color = if (selected) Color(0xFF8B9CFF) else Color.Transparent
     ) {
