@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
@@ -34,7 +35,7 @@ fun Modifier.cineverseTvFocusable(): Modifier = composed {
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
     val scale by animateFloatAsState(
-        targetValue = if (isFocused) 1.045f else 1f,
+        targetValue = if (isFocused) 1.075f else 1f,
         animationSpec = tween(durationMillis = 130),
         label = "cineverseTvFocusScale"
     )
@@ -50,13 +51,23 @@ fun Modifier.cineverseTvFocusable(): Modifier = composed {
             scaleX = scale
             scaleY = scale
         }
+        .shadow(
+            elevation = if (isFocused) 18.dp else 0.dp,
+            shape = shape,
+            clip = false
+        )
         .clip(shape)
         .background(
-            color = focusColor.copy(alpha = if (isFocused) 0.20f else 0f),
+            color = focusColor.copy(alpha = if (isFocused) 0.32f else 0f),
             shape = shape
         )
         .border(
-            width = if (isFocused) 4.dp else 0.dp,
+            width = if (isFocused) 5.dp else 0.dp,
+            color = if (isFocused) androidx.compose.ui.graphics.Color.White else focusColor.copy(alpha = 0f),
+            shape = shape
+        )
+        .border(
+            width = if (isFocused) 2.dp else 0.dp,
             color = if (isFocused) focusColor else focusColor.copy(alpha = 0f),
             shape = shape
         )
