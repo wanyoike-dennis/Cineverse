@@ -509,7 +509,7 @@ private fun TvShowHero(
                 overflow = TextOverflow.Ellipsis
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(Icons.Filled.Star, contentDescription = null, tint = Color(0xFFFFC247), modifier = Modifier.size(16.dp))
+                Icon(Icons.Filled.Star, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(16.dp))
                 Text("%.1f".format(show.voteAverage), color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 if (metadata.isNotBlank()) {
                     Text("·", color = Color.White.copy(alpha = 0.55f))
@@ -524,7 +524,7 @@ private fun TvShowHero(
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     contentPadding = PaddingValues(horizontal = 18.dp),
                     shape = RoundedCornerShape(14.dp),
-                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFFE9DFC9), contentColor = Color(0xFF171511)),
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
                     elevation = androidx.compose.material3.ButtonDefaults.buttonElevation(defaultElevation = 1.dp, pressedElevation = 0.dp)
                 ) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(21.dp))
@@ -563,7 +563,7 @@ private fun TvHeroIconAction(
             contentDescription = label,
             tint = when {
                 !enabled -> Color.White.copy(alpha = 0.30f)
-                selected -> Color(0xFFE9DFC9)
+                selected -> MaterialTheme.colorScheme.primary
                 else -> Color.White.copy(alpha = 0.82f)
             },
             modifier = Modifier.size(22.dp)
