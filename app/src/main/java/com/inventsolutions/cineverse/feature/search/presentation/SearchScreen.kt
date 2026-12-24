@@ -108,7 +108,7 @@ fun SearchScreen(
                         if (it == DiscoveryMediaType.MOVIES) SearchTab.MOVIES else SearchTab.PEOPLE
                     )
                 },
-                modifier = Modifier.width(154.dp),
+                modifier = Modifier.width(132.dp),
                 compact = true,
                 secondLabel = "People",
                 secondIcon = Icons.Outlined.PersonSearch
