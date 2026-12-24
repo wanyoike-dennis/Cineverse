@@ -259,7 +259,7 @@ private fun DetailsContent(
         }
         item {
             Column(
-                modifier = Modifier.fillMaxWidth().widthIn(max = 960.dp).wrapContentWidth(Alignment.CenterHorizontally).padding(horizontal = 20.dp, vertical = 22.dp),
+                modifier = Modifier.fillMaxWidth().widthIn(max = 1120.dp).wrapContentWidth(Alignment.CenterHorizontally).padding(horizontal = 20.dp, vertical = 22.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
                 OverviewSection(movie.overview)
@@ -369,6 +369,8 @@ private fun MovieHero(
 
     Box(
         modifier = Modifier.fillMaxWidth()
+            .widthIn(max = 1280.dp)
+            .wrapContentWidth(Alignment.CenterHorizontally)
             .height(570.dp)
             .background(Color(0xFF09090B))
     ) {
