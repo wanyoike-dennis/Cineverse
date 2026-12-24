@@ -1,7 +1,9 @@
 package com.inventsolutions.cineverse.feature.player.presentation
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,9 +20,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -43,6 +48,7 @@ fun PlaybackScreen(onBack: () -> Unit, viewModel: PlaybackViewModel = hiltViewMo
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val context = LocalContext.current
+    val hostView = LocalView.current
     var isScrubbing by remember { mutableStateOf(false) }
     var scrubPosition by remember { mutableFloatStateOf(0f) }
     var showRemainingTime by remember { mutableStateOf(false) }
@@ -52,6 +58,15 @@ fun PlaybackScreen(onBack: () -> Unit, viewModel: PlaybackViewModel = hiltViewMo
     var panel by remember { mutableStateOf(PlayerPanel.NONE) }
     var trackSnapshot by remember { mutableStateOf<Tracks?>(null) }
     var playerView by remember { mutableStateOf<PlayerView?>(null) }
+
+    DisposableEffect(hostView) {
+        val window = (context.findActivity())?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, hostView) }
+        controller?.systemBarsBehavior = WindowCompat.getInsetsController(window!!, hostView)
+            .systemBarsBehavior.let { WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE }
+        controller?.hide(WindowInsetsCompat.Type.systemBars())
+        onDispose { controller?.show(WindowInsetsCompat.Type.systemBars()) }
+    }
 
     DisposableEffect(viewModel.player, lifecycleOwner) {
         var resumeOnForeground = false
@@ -252,7 +267,7 @@ private fun PlayerControlsOverlay(
         Modifier.fillMaxSize().background(Brush.verticalGradient(colorStops = arrayOf(
             0f to Color.Black.copy(alpha = 0.84f), 0.25f to Color.Transparent,
             0.62f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.9f)
-        ))).padding(horizontal = 16.dp, vertical = 8.dp).statusBarsPadding().navigationBarsPadding(),
+        ))).padding(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -314,9 +329,15 @@ private fun PlayerControlsOverlay(
     }
 }
 
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
 @Composable
 private fun UnlockControl(modifier: Modifier = Modifier, onUnlock: () -> Unit) {
-    Surface(onClick = onUnlock, modifier = modifier.padding(14.dp).statusBarsPadding(), color = Color.Black.copy(alpha = 0.7f), shape = CircleShape) {
+    Surface(onClick = onUnlock, modifier = modifier.padding(14.dp), color = Color.Black.copy(alpha = 0.7f), shape = CircleShape) {
         Text("Unlock controls", color = Color.White, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
     }
 }
