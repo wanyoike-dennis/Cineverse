@@ -44,7 +44,7 @@ fun MediaTypeSelector(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
     ) {
         Row(
-            modifier = Modifier.padding(if (compact) 3.dp else 4.dp),
+            modifier = Modifier.padding(if (compact) 0.dp else 4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
