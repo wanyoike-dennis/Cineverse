@@ -2,12 +2,12 @@ package com.inventsolutions.cineverse.core.designsystem.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -91,7 +91,8 @@ fun CineverseTvNavigationRail(
         Column(
             modifier = Modifier
                 .padding(horizontal = 12.dp, vertical = 28.dp)
-                .size(width = 104.dp, height = 560.dp),
+                .size(width = 104.dp, height = 560.dp)
+                .focusGroup(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
         ) {
@@ -126,8 +127,7 @@ private fun TvNavigationItem(
                     BorderStroke(2.dp, NavigationOrange),
                     shape
                 ) else Modifier
-            )
-            .focusable(),
+            ),
         shape = shape,
         color = when {
             focused -> MaterialTheme.colorScheme.surfaceVariant
