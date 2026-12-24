@@ -107,11 +107,6 @@ private fun MovieExploreScreen(
             .padding(horizontal = 18.dp)
             .padding(top = 18.dp)
     ) {
-        MediaTypeSelector(
-            selected = DiscoveryMediaType.MOVIES,
-            onSelected = { if (it == DiscoveryMediaType.TV_SHOWS) onSwitchToTv() }
-        )
-        Spacer(Modifier.height(16.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -130,20 +125,12 @@ private fun MovieExploreScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = CircleShape,
-                modifier = Modifier.size(44.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Outlined.Movie,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-            }
+            MediaTypeSelector(
+                selected = DiscoveryMediaType.MOVIES,
+                onSelected = { if (it == DiscoveryMediaType.TV_SHOWS) onSwitchToTv() },
+                compact = true,
+                modifier = Modifier.width(132.dp)
+            )
         }
 
         Spacer(Modifier.height(20.dp))
