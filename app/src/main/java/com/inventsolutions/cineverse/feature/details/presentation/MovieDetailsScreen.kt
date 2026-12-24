@@ -94,7 +94,6 @@ fun MovieDetailsScreen(
                 onFavoriteClick = viewModel::toggleFavorite,
                 onWatchlistClick = viewModel::toggleWatchlist,
                 onWatchedClick = viewModel::toggleWatched,
-                onRatingChange = viewModel::setPersonalRating
             )
             else -> Column(
                 modifier = Modifier.padding(28.dp),
@@ -234,7 +233,6 @@ private fun DetailsContent(
     onFavoriteClick: () -> Unit,
     onWatchlistClick: () -> Unit,
     onWatchedClick: () -> Unit,
-    onRatingChange: (Int?) -> Unit
 ) {
     val movie = details.movie
     val trailer = details.trailers.firstOrNull { it.site.equals("YouTube", ignoreCase = true) && it.type.equals("Trailer", ignoreCase = true) && it.official && it.key.isNotBlank() }
@@ -262,28 +260,12 @@ private fun DetailsContent(
                 modifier = Modifier.fillMaxWidth().widthIn(max = 760.dp).padding(horizontal = 20.dp, vertical = 22.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SectionHeading("YOUR RATING", "How many stars would you give it?")
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        (1..5).forEach { rating ->
-                            IconButton(onClick = { onRatingChange(if (collection.personalRating == rating) null else rating) }) {
-                                Icon(
-                                    imageVector = if (collection.personalRating != null && rating <= collection.personalRating) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                                    contentDescription = rating.toString() + " star rating",
-                                    tint = if (collection.personalRating != null && rating <= collection.personalRating) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(28.dp)
-                                )
-                            }
-                        }
-                        if (collection.personalRating != null) TextButton(onClick = { onRatingChange(null) }) { Text("Clear") }
-                    }
-                }
                 OverviewSection(movie.overview)
                 if (details.cast.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         SectionHeading("TOP CAST", "The people who brought this story to life")
                         LazyRow(contentPadding = PaddingValues(end = 4.dp), horizontalArrangement = Arrangement.spacedBy(13.dp)) {
-                            items(details.cast.take(15), key = { it.id.toString() + it.character }) { person ->
+                            items(details.cast.take(8), key = { it.id.toString() + it.character }) { person ->
                                 Column(modifier = Modifier.width(116.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     AsyncImage(
                                         model = person.profilePath?.let { "https://image.tmdb.org/t/p/w342$it" },
@@ -298,85 +280,30 @@ private fun DetailsContent(
                         }
                     }
                 }
-                val crewByRole = details.crew
-                    .filter { it.job in setOf("Director", "Writer", "Screenplay", "Producer") }
-                    .distinctBy { it.id to it.job }
-                    .groupBy { if (it.job == "Screenplay") "Writer" else it.job }
-                    .mapValues { (_, people) -> people.map { it.name }.distinct() }
-                    .toList()
-                    .sortedBy { listOf("Director", "Writer", "Producer").indexOf(it.first).let { index -> if (index < 0) Int.MAX_VALUE else index } }
-                if (crewByRole.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SectionHeading("BEHIND THE FILM", "The creative team")
-                        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                            crewByRole.forEach { (role, names) ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                    verticalAlignment = Alignment.Top
-                                ) {
-                                    Text(role, modifier = Modifier.width(92.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                                    Text(names.joinToString(", "), modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                                }
-                            }
-                        }
-                    }
-                }
-                if (details.trailers.isNotEmpty()) {
+                trailer?.takeIf { it.site.equals("YouTube", true) && it.key.isNotBlank() }?.let { video ->
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        SectionHeading("TRAILERS", "")
-                        LazyRow(
-                            contentPadding = PaddingValues(end = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        SectionHeading("TRAILER", "")
+                        Column(
+                            modifier = Modifier.width(224.dp).clickable {
+                                onTrailerClick(video.key, video.name.ifBlank { movie.title })
+                            },
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
                         ) {
-                            items(details.trailers.take(8), key = { it.key + it.site + it.type }) { video ->
-                                val playable = video.site.equals("YouTube", ignoreCase = true) && video.key.isNotBlank()
-                                Column(
-                                    modifier = Modifier.width(224.dp)
-                                        .clickable(enabled = playable) {
-                                            onTrailerClick(video.key, video.name.ifBlank { movie.title })
-                                        },
-                                    verticalArrangement = Arrangement.spacedBy(7.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier.fillMaxWidth().height(126.dp)
-                                            .clip(RoundedCornerShape(14.dp))
-                                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        if (playable) {
-                                            AsyncImage(
-                                                model = "https://img.youtube.com/vi/${video.key}/hqdefault.jpg",
-                                                contentDescription = "Thumbnail for ${video.name.ifBlank { movie.title }}",
-                                                contentScale = ContentScale.Crop,
-                                                modifier = Modifier.fillMaxSize()
-                                            )
-                                        }
-                                        Box(
-                                            modifier = Modifier.size(38.dp).clip(CircleShape)
-                                                .background(Color.Black.copy(alpha = 0.34f)),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(Icons.Filled.PlayArrow, contentDescription = "Play trailer", tint = Color.White.copy(alpha = 0.96f), modifier = Modifier.size(24.dp))
-                                        }
-                                        Surface(
-                                            modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
-                                            shape = RoundedCornerShape(6.dp),
-                                            color = Color.Black.copy(alpha = 0.62f)
-                                        ) {
-                                            Text(
-                                                video.type.uppercase().ifBlank { "VIDEO" },
-                                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = Color.White,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                        }
-                                    }
-                                    Text(video.name.ifBlank { "Movie video" }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(video.type.ifBlank { video.site }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
+                            Box(
+                                modifier = Modifier.fillMaxWidth().height(126.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                AsyncImage(
+                                    model = "https://img.youtube.com/vi/${video.key}/hqdefault.jpg",
+                                    contentDescription = "Trailer for ${movie.title}",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                Icon(Icons.Filled.PlayArrow, contentDescription = "Play trailer", tint = Color.White, modifier = Modifier.size(34.dp))
                             }
+                            Text(video.name.ifBlank { "Official trailer" }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -407,7 +334,6 @@ private fun DetailsContent(
                         MovieShelf(selectedMovies, onMovieClick)
                     }
                 }
-                MovieInformation(details)
             }
         }
     }
@@ -631,53 +557,6 @@ private fun OverviewSection(overview: String) {
             TextButton(onClick = { expanded = !expanded }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp)) {
                 Text(if (expanded) "Show less" else "Read full synopsis")
                 Icon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null, modifier = Modifier.padding(start = 4.dp).size(18.dp))
-            }
-        }
-    }
-}
-
-private fun formatCompactMoney(amount: Long): String {
-    val value = amount.toDouble()
-    return when {
-        amount >= 1_000_000_000L -> "$" + String.format(java.util.Locale.US, "%.2fB", value / 1_000_000_000.0).trimEnd('0').trimEnd('.')
-        amount >= 1_000_000L -> "$" + String.format(java.util.Locale.US, "%.2fM", value / 1_000_000.0).trimEnd('0').trimEnd('.')
-        amount >= 1_000L -> "$" + String.format(java.util.Locale.US, "%.1fK", value / 1_000.0).trimEnd('0').trimEnd('.')
-        else -> "$" + amount.toString()
-    }
-}
-
-@Composable
-private fun MovieInformation(details: MovieDetails) {
-    val fields = buildList {
-        add("Original title" to details.originalTitle.ifBlank { details.movie.title })
-        add("Status" to details.status.ifBlank { "Not available" })
-        if (details.productionCountries.isNotEmpty()) add("Countries" to details.productionCountries.joinToString())
-        if (details.spokenLanguages.isNotEmpty()) add("Languages" to details.spokenLanguages.joinToString())
-        if (details.productionCompanies.isNotEmpty()) add("Production" to details.productionCompanies.joinToString { it.name })
-        if (details.budget > 0) add("Budget" to formatCompactMoney(details.budget))
-        if (details.revenue > 0) add("Gross" to formatCompactMoney(details.revenue))
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionHeading("MOVIE DETAILS", "")
-        Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface) {
-            Column(modifier = Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                fields.chunked(2).forEach { rowFields ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        rowFields.forEach { (label, value) ->
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-                        if (rowFields.size == 1) Spacer(modifier = Modifier.weight(1f))
-                    }
-                }
             }
         }
     }
