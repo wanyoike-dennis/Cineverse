@@ -64,6 +64,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.inventsolutions.cineverse.domain.model.MovieDiscoveryFilters
 import com.inventsolutions.cineverse.core.designsystem.components.DiscoveryMediaType
 import com.inventsolutions.cineverse.core.designsystem.components.MediaTypeSelector
+import com.inventsolutions.cineverse.core.designsystem.components.ShimmerPlaceholder
 import java.util.Calendar
 
 private val ExploreAccent = Color(0xFFF04B16)
@@ -496,11 +497,48 @@ private fun FilterDropdown(
 
 @Composable
 private fun ExploreLoading() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator(color = ExploreAccent)
-            Spacer(Modifier.height(12.dp))
-            Text("Finding films for you...", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                ShimmerPlaceholder(Modifier.width(142.dp).height(19.dp), cornerRadius = 6.dp)
+                ShimmerPlaceholder(Modifier.width(188.dp).height(12.dp), cornerRadius = 5.dp)
+            }
+            ShimmerPlaceholder(Modifier.size(34.dp), cornerRadius = 17.dp)
+        }
+
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 112.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 28.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            userScrollEnabled = false
+        ) {
+            items(12) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    ShimmerPlaceholder(
+                        modifier = Modifier.fillMaxWidth().aspectRatio(0.68f),
+                        cornerRadius = 11.dp
+                    )
+                    ShimmerPlaceholder(
+                        modifier = Modifier.fillMaxWidth(0.84f).height(12.dp),
+                        cornerRadius = 5.dp
+                    )
+                    ShimmerPlaceholder(
+                        modifier = Modifier.fillMaxWidth(0.58f).height(9.dp),
+                        cornerRadius = 5.dp
+                    )
+                }
+            }
         }
     }
 }
