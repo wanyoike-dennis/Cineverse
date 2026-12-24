@@ -90,145 +90,54 @@ fun PlaybackScreen(onBack: () -> Unit, viewModel: PlaybackViewModel = hiltViewMo
             .flatMap { group -> (0 until group.length).filter { group.isTrackSelected(it) }.mapNotNull { group.getTrackFormat(it).language } }.firstOrNull()
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
-        val landscape = maxWidth > maxHeight
-        if (landscape) {
-            AndroidView(
-                modifier = Modifier.fillMaxSize(),
-                factory = { PlayerView(context).apply {
-                    useController = false
-                    resizeMode = if (fillVideo) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
-                    player = viewModel.player; keepScreenOn = true; playerView = this
-                } },
-                update = { it.player = viewModel.player; it.resizeMode = if (fillVideo) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT },
-                onRelease = { it.player = null; it.keepScreenOn = false; playerView = null }
-            )
-            if (controlsLocked) UnlockControl(Modifier.align(Alignment.TopEnd)) { controlsLocked = false }
-            else PlayerControlsOverlay(
-                title = state.title, isPlaying = state.isPlaying, isBuffering = state.isBuffering,
-                errorMessage = state.errorMessage, canRetry = state.canRetry, positionMs = state.positionMs,
-                durationMs = state.durationMs, isScrubbing = isScrubbing, scrubPosition = scrubPosition,
-                showRemainingTime = showRemainingTime, onBack = onBack, onPlay = viewModel::togglePlayback,
-                onBack10 = { viewModel.seekBy(-10_000L) }, onForward10 = { viewModel.seekBy(10_000L) },
-                onScrubStart = { isScrubbing = true; scrubPosition = state.positionMs.toFloat() },
-                onScrubChange = { scrubPosition = it }, onScrubFinish = { viewModel.seekTo(scrubPosition.toLong()); isScrubbing = false },
-                onToggleTime = { showRemainingTime = !showRemainingTime }, onAudio = { panel = PlayerPanel.AUDIO_SUBTITLES },
-                onStream = { panel = PlayerPanel.STREAM }, onAspect = { fillVideo = !fillVideo },
-                onLock = { controlsLocked = true }, isFill = fillVideo, onRetry = viewModel::retry
-            )
-        } else {
-            Column(Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)) {
-                    AndroidView(
-                        modifier = Modifier.fillMaxSize(),
-                        factory = { PlayerView(context).apply {
-                            useController = false
-                            resizeMode = if (fillVideo) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
-                            player = viewModel.player; keepScreenOn = true; playerView = this
-                        } },
-                        update = { it.player = viewModel.player; it.resizeMode = if (fillVideo) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT },
-                        onRelease = { it.player = null; it.keepScreenOn = false; playerView = null }
-                    )
-                    if (controlsLocked) UnlockControl(Modifier.align(Alignment.TopEnd)) { controlsLocked = false }
-                    else PlayerControlsOverlay(
-                        title = state.title, isPlaying = state.isPlaying, isBuffering = state.isBuffering,
-                        errorMessage = state.errorMessage, canRetry = state.canRetry, positionMs = state.positionMs,
-                        durationMs = state.durationMs, isScrubbing = isScrubbing, scrubPosition = scrubPosition,
-                        showRemainingTime = showRemainingTime, onBack = onBack, onPlay = viewModel::togglePlayback,
-                        onBack10 = { viewModel.seekBy(-10_000L) }, onForward10 = { viewModel.seekBy(10_000L) },
-                        onScrubStart = { isScrubbing = true; scrubPosition = state.positionMs.toFloat() },
-                        onScrubChange = { scrubPosition = it }, onScrubFinish = { viewModel.seekTo(scrubPosition.toLong()); isScrubbing = false },
-                        onToggleTime = { showRemainingTime = !showRemainingTime }, onAudio = { panel = PlayerPanel.AUDIO_SUBTITLES },
-                        onStream = { panel = PlayerPanel.STREAM }, onAspect = { fillVideo = !fillVideo },
-                        onLock = { controlsLocked = true }, isFill = fillVideo, onRetry = viewModel::retry
-                    )
-                }
-                Column(
-                    Modifier.fillMaxWidth().weight(1f)
-                        .background(Color(0xFF0B0C10))
-                        .navigationBarsPadding()
-                        .padding(horizontal = 20.dp, vertical = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(18.dp)
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            "NOW PLAYING",
-                            color = Color(0xFFE9DFC9),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = MaterialTheme.typography.labelSmall.letterSpacing * 1.25f
-                        )
-                        Text(
-                            state.title.ifBlank { "Your video" },
-                            color = Color.White,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            "PLAYBACK OPTIONS",
-                            color = Color(0xFF858A96),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = MaterialTheme.typography.labelSmall.letterSpacing
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(
-                                selected = false,
-                                onClick = { panel = PlayerPanel.AUDIO_SUBTITLES },
-                                label = { Text("Audio & subtitles") },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    labelColor = Color.White,
-                                    selectedContainerColor = Color(0xFFE9DFC9),
-                                    selectedLabelColor = Color(0xFF171511)
-                                )
-                            )
-                            FilterChip(
-                                selected = false,
-                                onClick = { panel = PlayerPanel.STREAM },
-                                label = { Text("Stream") },
-                                colors = FilterChipDefaults.filterChipColors(labelColor = Color.White)
-                            )
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(
-                                selected = playbackSpeed != 1f,
-                                onClick = {
-                                    playbackSpeed = if (playbackSpeed >= 2f) 1f else playbackSpeed + 0.25f
-                                    viewModel.player.setPlaybackSpeed(playbackSpeed)
-                                },
-                                label = { Text("Speed  ${playbackSpeed}x") },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    labelColor = Color.White,
-                                    selectedContainerColor = Color(0xFFE9DFC9),
-                                    selectedLabelColor = Color(0xFF171511)
-                                )
-                            )
-                            FilterChip(
-                                selected = fillVideo,
-                                onClick = {
-                                    fillVideo = !fillVideo
-                                    playerView?.resizeMode = if (fillVideo) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
-                                },
-                                label = { Text(if (fillVideo) "Fill screen" else "Fit screen") },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    labelColor = Color.White,
-                                    selectedContainerColor = Color(0xFFE9DFC9),
-                                    selectedLabelColor = Color(0xFF171511)
-                                )
-                            )
-                        }
-                    }
-                    Text(
-                        "Playback controls are available over the video. Rotate your phone for an immersive fullscreen view.",
-                        color = Color(0xFF858A96),
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { PlayerView(context).apply {
+                useController = false
+                resizeMode = if (fillVideo) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
+                player = viewModel.player
+                keepScreenOn = true
+                playerView = this
+            } },
+            update = {
+                it.player = viewModel.player
+                it.resizeMode = if (fillVideo) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
+            },
+            onRelease = {
+                it.player = null
+                it.keepScreenOn = false
+                playerView = null
             }
+        )
+
+        if (controlsLocked) {
+            UnlockControl(Modifier.align(Alignment.TopEnd)) { controlsLocked = false }
+        } else {
+            PlayerControlsOverlay(
+                title = state.title,
+                isPlaying = state.isPlaying,
+                isBuffering = state.isBuffering,
+                errorMessage = state.errorMessage,
+                canRetry = state.canRetry,
+                positionMs = state.positionMs,
+                durationMs = state.durationMs,
+                isScrubbing = isScrubbing,
+                scrubPosition = scrubPosition,
+                showRemainingTime = showRemainingTime,
+                onBack = onBack,
+                onPlay = viewModel::togglePlayback,
+                onBack10 = { viewModel.seekBy(-10_000L) },
+                onForward10 = { viewModel.seekBy(10_000L) },
+                onScrubStart = { isScrubbing = true; scrubPosition = state.positionMs.toFloat() },
+                onScrubChange = { scrubPosition = it },
+                onScrubFinish = { viewModel.seekTo(scrubPosition.toLong()); isScrubbing = false },
+                onToggleTime = { showRemainingTime = !showRemainingTime },
+                onAudio = { panel = PlayerPanel.AUDIO_SUBTITLES },
+                onStream = { panel = PlayerPanel.STREAM },
+                onLock = { controlsLocked = true },
+                onRetry = viewModel::retry
+            )
         }
     }
 
@@ -336,7 +245,7 @@ private fun PlayerControlsOverlay(
     positionMs: Long, durationMs: Long, isScrubbing: Boolean, scrubPosition: Float, showRemainingTime: Boolean,
     onBack: () -> Unit, onPlay: () -> Unit, onBack10: () -> Unit, onForward10: () -> Unit,
     onScrubStart: () -> Unit, onScrubChange: (Float) -> Unit, onScrubFinish: () -> Unit, onToggleTime: () -> Unit,
-    onAudio: () -> Unit, onStream: () -> Unit, onAspect: () -> Unit, onLock: () -> Unit, isFill: Boolean,
+    onAudio: () -> Unit, onStream: () -> Unit, onLock: () -> Unit,
     onRetry: () -> Unit
 ) {
     Column(
@@ -401,16 +310,6 @@ private fun PlayerControlsOverlay(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun QuickPlayerAction(title: String, value: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Surface(modifier.clickable(onClick = onClick), color = Color(0xFF1B1E27), shape = RoundedCornerShape(16.dp)) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(title, color = Color(0xFF9DA2B0), style = MaterialTheme.typography.labelSmall)
-            Text(value, color = Color.White, fontWeight = FontWeight.SemiBold)
         }
     }
 }
