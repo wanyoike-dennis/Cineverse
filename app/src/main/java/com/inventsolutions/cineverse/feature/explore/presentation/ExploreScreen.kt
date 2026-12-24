@@ -60,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.inventsolutions.cineverse.core.designsystem.components.cineverseTvFocusable
 import com.inventsolutions.cineverse.domain.model.MovieDiscoveryFilters
 import com.inventsolutions.cineverse.core.designsystem.components.DiscoveryMediaType
 import com.inventsolutions.cineverse.core.designsystem.components.MediaTypeSelector
@@ -347,7 +348,8 @@ private fun ExploreMovieCard(
     onClick: () -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
+            .then(Modifier.cineverseTvFocusable()),
         verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         val posterModel = movie.posterPath?.takeIf { it.isNotBlank() }
@@ -414,6 +416,7 @@ private fun FilterDropdown(
             modifier = Modifier
                 .clip(RoundedCornerShape(13.dp))
                 .clickable { expanded = true }
+                .then(Modifier.cineverseTvFocusable())
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = if (compact) 7.dp else 12.dp, vertical = if (compact) 9.dp else 11.dp),
