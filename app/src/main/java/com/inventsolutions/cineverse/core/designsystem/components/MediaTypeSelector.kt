@@ -31,15 +31,16 @@ enum class DiscoveryMediaType {
 fun MediaTypeSelector(
     selected: DiscoveryMediaType,
     onSelected: (DiscoveryMediaType) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(if (compact) 14.dp else 18.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
     ) {
         Row(
-            modifier = Modifier.padding(4.dp),
+            modifier = Modifier.padding(if (compact) 3.dp else 4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -66,12 +67,13 @@ fun MediaTypeSelector(
                     onClick = { onSelected(mediaType) },
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(14.dp)),
-                    shape = RoundedCornerShape(14.dp),
+                        .clip(RoundedCornerShape(if (compact) 11.dp else 14.dp)),
+                    shape = RoundedCornerShape(if (compact) 11.dp else 14.dp),
                     color = containerColor
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                        modifier = Modifier.padding(horizontal = if (compact) 5.dp else 12.dp,
+                            vertical = if (compact) 8.dp else 12.dp),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -81,7 +83,7 @@ fun MediaTypeSelector(
                                 DiscoveryMediaType.TV_SHOWS -> Icons.Outlined.Tv
                             },
                             contentDescription = null,
-                            modifier = Modifier.size(19.dp),
+                            modifier = Modifier.size(if (compact) 15.dp else 19.dp),
                             tint = contentColor
                         )
                         Text(
@@ -89,8 +91,8 @@ fun MediaTypeSelector(
                                 DiscoveryMediaType.MOVIES -> "Movies"
                                 DiscoveryMediaType.TV_SHOWS -> "TV Shows"
                             },
-                            modifier = Modifier.padding(start = 8.dp),
-                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.padding(start = if (compact) 4.dp else 8.dp),
+                            style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             color = contentColor
                         )
