@@ -77,25 +77,27 @@ fun MediaTypeSelector(
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = if (compact) 5.dp else 12.dp,
-                            vertical = if (compact) 8.dp else 12.dp),
+                            vertical = if (compact) 7.dp else 12.dp),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = when (mediaType) {
-                                DiscoveryMediaType.MOVIES -> Icons.Outlined.Movie
-                                DiscoveryMediaType.TV_SHOWS -> secondIcon
-                            },
-                            contentDescription = null,
-                            modifier = Modifier.size(if (compact) 15.dp else 19.dp),
-                            tint = contentColor
-                        )
+                        if (!compact) {
+                            Icon(
+                                imageVector = when (mediaType) {
+                                    DiscoveryMediaType.MOVIES -> Icons.Outlined.Movie
+                                    DiscoveryMediaType.TV_SHOWS -> secondIcon
+                                },
+                                contentDescription = null,
+                                modifier = Modifier.size(19.dp),
+                                tint = contentColor
+                            )
+                        }
                         Text(
                             text = when (mediaType) {
                                 DiscoveryMediaType.MOVIES -> "Movies"
                                 DiscoveryMediaType.TV_SHOWS -> secondLabel
                             },
-                            modifier = Modifier.padding(start = if (compact) 4.dp else 8.dp),
+                            modifier = Modifier.padding(start = if (compact) 0.dp else 8.dp),
                             style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             color = contentColor
