@@ -115,6 +115,7 @@ private fun TvNavigationItem(
 ) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(16.dp)
+    val highlighted = selected || focused
     Surface(
         onClick = onClick,
         modifier = Modifier
@@ -123,15 +124,16 @@ private fun TvNavigationItem(
             .clip(shape)
             .onFocusChanged { focused = it.isFocused }
             .then(
-                if (focused) Modifier.border(
-                    BorderStroke(2.dp, NavigationOrange),
-                    shape
-                ) else Modifier
+                when {
+                    focused -> Modifier.border(BorderStroke(4.dp, NavigationOrange), shape)
+                    selected -> Modifier.border(BorderStroke(2.dp, NavigationOrange.copy(alpha = 0.9f)), shape)
+                    else -> Modifier
+                }
             ),
         shape = shape,
         color = when {
-            focused -> MaterialTheme.colorScheme.surfaceVariant
-            selected -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
+            focused -> NavigationOrange.copy(alpha = 0.24f)
+            selected -> NavigationOrange.copy(alpha = 0.13f)
             else -> Color.Transparent
         }
     ) {
@@ -143,12 +145,12 @@ private fun TvNavigationItem(
             Icon(
                 imageVector = item.icon,
                 contentDescription = null,
-                tint = if (selected || focused) NavigationOrange else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (highlighted) NavigationOrange else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(27.dp)
             )
             Text(
                 text = item.label,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = if (highlighted) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelMedium,
                 maxLines = 1
             )
