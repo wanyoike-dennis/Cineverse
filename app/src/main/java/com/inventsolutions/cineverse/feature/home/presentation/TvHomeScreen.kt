@@ -55,22 +55,23 @@ fun TvHomeScreen(
             .statusBarsPadding()
             .padding(top = 14.dp)
     ) {
-        MediaTypeSelector(
-            selected = DiscoveryMediaType.TV_SHOWS,
-            onSelected = { if (it == DiscoveryMediaType.MOVIES) onSwitchToMovies() },
-            modifier = Modifier.padding(horizontal = 20.dp)
-        )
         if (state.isLoading && !state.hasAnyContent) {
-            TvHomeLoading()
+            TvHomeLoading(onSwitchToMovies)
         } else if (!state.isLoading && !state.hasAnyContent) {
             Column(
-                modifier = Modifier.fillMaxSize().padding(28.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
+                modifier = Modifier.fillMaxSize().padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-                Text("TV discovery is unavailable right now.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(14.dp))
-                Button(onClick = viewModel::refresh) { Text("Try again") }
+                TvHomeTopBar(onSwitchToMovies)
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("TV discovery is unavailable right now.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(14.dp))
+                    Button(onClick = viewModel::refresh) { Text("Try again") }
+                }
             }
         } else {
             LazyColumn(
@@ -78,15 +79,7 @@ fun TvHomeScreen(
                 contentPadding = PaddingValues(top = 20.dp, bottom = 36.dp),
                 verticalArrangement = Arrangement.spacedBy(25.dp)
             ) {
-                item {
-                    Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("CINEVERSE", style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
-                        Text("Discover your next favourite series.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
+                item { TvHomeTopBar(onSwitchToMovies) }
                 state.featuredShow?.let { show ->
                     item { FeaturedTvShow(show) { onTvShowClick(show.id) } }
                 }
@@ -275,16 +268,36 @@ private fun TvSectionLoading(title: String) {
 }
 
 @Composable
-private fun TvHomeLoading() {
+private fun TvHomeLoading(onSwitchToMovies: () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(20.dp),
+        modifier = Modifier.fillMaxSize().padding(top = 14.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        TvHomeTopBar(onSwitchToMovies)
         Spacer(Modifier.height(4.dp))
-        ShimmerPlaceholder(Modifier.fillMaxWidth().height(220.dp), cornerRadius = 22.dp)
-        ShimmerPlaceholder(Modifier.width(150.dp).height(24.dp), cornerRadius = 8.dp)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        ShimmerPlaceholder(Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(220.dp), cornerRadius = 22.dp)
+        ShimmerPlaceholder(Modifier.padding(start = 20.dp).width(150.dp).height(24.dp), cornerRadius = 8.dp)
+        Row(modifier = Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             repeat(3) { ShimmerPlaceholder(Modifier.width(138.dp).height(202.dp)) }
         }
+    }
+}
+
+@Composable
+private fun TvHomeTopBar(onSwitchToMovies: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("CINEVERSE", style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+            Text("Discover your next favourite", style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        MediaTypeSelector(selected = DiscoveryMediaType.TV_SHOWS,
+            onSelected = { if (it == DiscoveryMediaType.MOVIES) onSwitchToMovies() },
+            compact = true, modifier = Modifier.width(154.dp))
     }
 }
