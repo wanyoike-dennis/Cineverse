@@ -1,6 +1,5 @@
 package com.inventsolutions.cineverse.feature.search.presentation
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +45,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -57,6 +55,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.inventsolutions.cineverse.domain.model.Movie
 import com.inventsolutions.cineverse.domain.model.Person
+import com.inventsolutions.cineverse.core.designsystem.components.DiscoveryMediaType
+import com.inventsolutions.cineverse.core.designsystem.components.MediaTypeSelector
 
 @Composable
 fun SearchScreen(
@@ -97,10 +97,21 @@ fun SearchScreen(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            SearchTypeSelector(
-                selectedTab = state.selectedTab,
-                onSelect = viewModel::selectTab,
-                modifier = Modifier.width(132.dp)
+            MediaTypeSelector(
+                selected = if (state.selectedTab == SearchTab.MOVIES) {
+                    DiscoveryMediaType.MOVIES
+                } else {
+                    DiscoveryMediaType.TV_SHOWS
+                },
+                onSelected = {
+                    viewModel.selectTab(
+                        if (it == DiscoveryMediaType.MOVIES) SearchTab.MOVIES else SearchTab.PEOPLE
+                    )
+                },
+                modifier = Modifier.width(154.dp),
+                compact = true,
+                secondLabel = "People",
+                secondIcon = Icons.Outlined.PersonSearch
             )
         }
         Spacer(Modifier.height(18.dp))
@@ -260,52 +271,6 @@ private fun SearchInput(
                         contentDescription = "Clear search",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SearchTypeSelector(
-    selectedTab: SearchTab,
-    onSelect: (SearchTab) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(15.dp),
-        modifier = modifier
-    ) {
-        Row(
-            modifier = Modifier.padding(3.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            SearchTab.entries.forEach { tab ->
-                val selected = selectedTab == tab
-                val background by animateColorAsState(
-                    targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                    label = "search-tab-background"
-                )
-                Surface(
-                    color = background,
-                    shape = RoundedCornerShape(11.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable(role = Role.Tab) { onSelect(tab) }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(vertical = 7.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = if (tab == SearchTab.MOVIES) "Movies" else "People",
-                            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                        )
-                    }
                 }
             }
         }
