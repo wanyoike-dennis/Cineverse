@@ -6,10 +6,11 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.weight
 import androidx.compose.material3.Scaffold
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,6 +58,14 @@ fun CineverseApp(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val deviceFormFactor = rememberDeviceFormFactor()
+    val showPrimaryNavigation = currentRoute != AppDestination.MovieDetails &&
+        currentRoute != AppDestination.TvShowDetails &&
+        currentRoute != AppDestination.PersonProfile &&
+        currentRoute != AppDestination.About &&
+        currentRoute != AppDestination.Privacy &&
+        currentRoute != AppDestination.Player &&
+        currentRoute != AppDestination.YouTubeTrailer &&
+        currentRoute != AppDestination.VidApiPlayer
 
     Scaffold(
         topBar = {
@@ -66,16 +75,7 @@ fun CineverseApp(
         },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            if (deviceFormFactor == DeviceFormFactor.PHONE && (
-                currentRoute != AppDestination.MovieDetails &&
-                currentRoute != AppDestination.TvShowDetails &&
-                currentRoute != AppDestination.PersonProfile &&
-                currentRoute != AppDestination.About &&
-                currentRoute != AppDestination.Privacy &&
-                currentRoute != AppDestination.Player &&
-                currentRoute != AppDestination.YouTubeTrailer &&
-                currentRoute != AppDestination.VidApiPlayer
-            )) {
+            if (deviceFormFactor == DeviceFormFactor.PHONE && showPrimaryNavigation) {
                 CineverseBottomBar(
                     currentRoute = currentRoute,
                     onDestinationClick = { route ->
@@ -89,8 +89,8 @@ fun CineverseApp(
             }
         }
     ) { innerPadding ->
-        Row(modifier = Modifier.padding(innerPadding)) {
-            when (deviceFormFactor) {
+        Row(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+            if (showPrimaryNavigation) when (deviceFormFactor) {
                 DeviceFormFactor.PHONE -> Unit
                 DeviceFormFactor.TABLET -> CineverseTabletNavigationRail(
                     currentRoute = currentRoute,
