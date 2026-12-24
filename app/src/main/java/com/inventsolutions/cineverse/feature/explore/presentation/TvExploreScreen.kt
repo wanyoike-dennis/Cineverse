@@ -65,11 +65,6 @@ fun TvExploreScreen(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
             .statusBarsPadding().padding(horizontal = 18.dp).padding(top = 18.dp)
     ) {
-        MediaTypeSelector(
-            selected = DiscoveryMediaType.TV_SHOWS,
-            onSelected = { if (it == DiscoveryMediaType.MOVIES) onSwitchToMovies() }
-        )
-        Spacer(Modifier.height(18.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.weight(1f)) {
@@ -77,13 +72,12 @@ fun TvExploreScreen(
                 Text("Find your next favourite series", style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.size(44.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.Tv, contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-                }
-            }
+            MediaTypeSelector(
+                selected = DiscoveryMediaType.TV_SHOWS,
+                onSelected = { if (it == DiscoveryMediaType.MOVIES) onSwitchToMovies() },
+                compact = true,
+                modifier = Modifier.width(132.dp)
+            )
         }
         Spacer(Modifier.height(18.dp))
         TvGenreDropdown(
