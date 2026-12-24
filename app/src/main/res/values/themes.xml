@@ -4,7 +4,7 @@
 
     <style name="Theme.Cineverse.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">#080B14</item>
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
         <item name="postSplashScreenTheme">@style/Theme.Cineverse</item>
     </style>
 </resources>
