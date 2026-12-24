@@ -501,7 +501,7 @@ private fun MovieHero(
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(Icons.Filled.Star, contentDescription = null, tint = Color(0xFFFFC46B), modifier = Modifier.size(16.dp))
+                Icon(Icons.Filled.Star, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(16.dp))
                 Text("%.1f".format(movie.voteAverage), color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 if (metadata.isNotBlank()) {
                     Text("·", color = Color.White.copy(alpha = 0.55f))
@@ -514,8 +514,8 @@ private fun MovieHero(
                 contentPadding = PaddingValues(horizontal = 18.dp),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.White,
-                    contentColor = Color(0xFF09090B)
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 ),
                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 1.dp, pressedElevation = 0.dp)
             ) {
@@ -575,7 +575,7 @@ private fun HeroIconAction(
             contentDescription = label,
             tint = when {
                 !enabled -> Color.White.copy(alpha = 0.30f)
-                selected -> Color(0xFFB8C2FF)
+                selected -> MaterialTheme.colorScheme.primary
                 else -> Color.White.copy(alpha = 0.82f)
             },
             modifier = Modifier.size(22.dp)
