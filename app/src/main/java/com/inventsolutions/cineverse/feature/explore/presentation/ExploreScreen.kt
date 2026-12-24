@@ -155,7 +155,7 @@ private fun MovieExploreScreen(
             Icon(
                 Icons.Outlined.Tune,
                 contentDescription = null,
-                tint = ExploreAccent,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(19.dp)
             )
             Spacer(Modifier.width(8.dp))
@@ -174,7 +174,7 @@ private fun MovieExploreScreen(
                         Icons.Outlined.RestartAlt,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
-                        tint = ExploreAccent
+                        tint = MaterialTheme.colorScheme.primary
                     )
                     Spacer(Modifier.width(4.dp))
                     Text("Reset", color = MaterialTheme.colorScheme.primary)
@@ -315,7 +315,7 @@ private fun MovieExploreScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 CircularProgressIndicator(
-                                    color = ExploreAccent,
+                                    color = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(22.dp),
                                     strokeWidth = 2.dp
                                 )
@@ -335,13 +335,13 @@ private fun MovieExploreScreen(
                                 ) {
                                     Text(
                                         "Load more movies",
-                                        color = ExploreAccent,
+                                        color = MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                     Icon(
                                         imageVector = Icons.Outlined.KeyboardArrowDown,
                                         contentDescription = null,
-                                        tint = ExploreAccent,
+                                        tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -422,7 +422,7 @@ private fun FilterDropdown(
 
     Box(modifier = modifier) {
         Surface(
-            color = if (isFiltered) ExploreAccent.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant,
+            color = if (isFiltered) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant,
             shape = RoundedCornerShape(13.dp),
             modifier = Modifier
                 .clip(RoundedCornerShape(13.dp))
@@ -436,7 +436,7 @@ private fun FilterDropdown(
                     Icon(
                         leadingIcon,
                         contentDescription = null,
-                        tint = ExploreAccent,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(17.dp)
                     )
                     Spacer(Modifier.width(7.dp))
@@ -446,7 +446,7 @@ private fun FilterDropdown(
                     Text(
                         selected,
                         style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
-                        color = if (isFiltered) ExploreAccent else MaterialTheme.colorScheme.onSurface,
+                        color = if (isFiltered) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -478,7 +478,7 @@ private fun FilterDropdown(
                             Icon(
                                 Icons.Outlined.Check,
                                 contentDescription = "Selected",
-                                tint = ExploreAccent
+                                tint = MaterialTheme.colorScheme.primary
                             )
                         }
                     } else null,
@@ -550,7 +550,7 @@ private fun ExploreEmpty() {
             Icon(
                 Icons.Outlined.Movie,
                 contentDescription = null,
-                tint = ExploreAccent,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(42.dp)
             )
             Spacer(Modifier.height(14.dp))
@@ -608,7 +608,7 @@ private fun InlineNotice(
                 overflow = TextOverflow.Ellipsis
             )
             TextButton(onClick = onAction) {
-                Text(action, color = ExploreAccent)
+                Text(action, color = MaterialTheme.colorScheme.primary)
             }
         }
     }
