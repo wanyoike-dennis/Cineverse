@@ -146,6 +146,14 @@ fun CineverseApp(
                     onThemeModeSelected = onThemeModeSelected,
                     onAboutClick = { navController.navigate(AppDestination.About) },
                     onPrivacyClick = { navController.navigate(AppDestination.Privacy) },
+                    onMedia3TestClick = {
+                        navController.navigate(
+                            AppDestination.player(
+                                "https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+                                "Media3 player test"
+                            )
+                        )
+                    },
                     modifier = if (isOnline == false) Modifier else Modifier.statusBarsPadding()
                 )
             }
