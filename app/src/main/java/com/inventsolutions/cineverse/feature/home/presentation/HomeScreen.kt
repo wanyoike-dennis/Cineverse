@@ -114,13 +114,11 @@ private fun MovieHomeScreen(
                 verticalArrangement = Arrangement.spacedBy(26.dp)
             ) {
                 item {
-                    MediaTypeSelector(
+                    HomeTopBar(
                         selected = DiscoveryMediaType.MOVIES,
-                        onSelected = { if (it == DiscoveryMediaType.TV_SHOWS) onSwitchToTv() },
-                        modifier = Modifier.padding(horizontal = 20.dp)
+                        onSelected = { if (it == DiscoveryMediaType.TV_SHOWS) onSwitchToTv() }
                     )
                 }
-                item { HomeHeader() }
 
                 state.featuredMovie?.let { movie ->
                     item { FeaturedMovieCard(movie, onClick = { onMovieClick(movie.id) }) }
@@ -240,24 +238,23 @@ private fun MovieHomeScreen(
 }
 
 @Composable
-private fun HomeHeader() {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+private fun HomeTopBar(
+    selected: DiscoveryMediaType,
+    onSelected: (DiscoveryMediaType) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            text = "CINEVERSE",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.primary
-        )
-        Text(
-            text = "Discover. Explore. Your next favourite movie.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("CINEVERSE", style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+            Text("Discover your next favourite", style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        MediaTypeSelector(selected = selected, onSelected = onSelected, compact = true,
+            modifier = Modifier.width(154.dp))
     }
 }
 
@@ -391,7 +388,7 @@ private fun HomeLoadingState(onSwitchToTv: () -> Unit) {
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        MediaTypeSelector(
+        HomeTopBar(
             selected = DiscoveryMediaType.MOVIES,
             onSelected = { if (it == DiscoveryMediaType.TV_SHOWS) onSwitchToTv() }
         )
@@ -461,7 +458,7 @@ private fun EmptyHomeState(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        MediaTypeSelector(
+        HomeTopBar(
             selected = DiscoveryMediaType.MOVIES,
             onSelected = { if (it == DiscoveryMediaType.TV_SHOWS) onSwitchToTv() }
         )
