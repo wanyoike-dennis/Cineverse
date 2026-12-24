@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.inventsolutions.cineverse.core.designsystem.components.cineverseTvFocusable
 import com.inventsolutions.cineverse.domain.model.Movie
 
 @Composable
@@ -58,7 +59,8 @@ fun MoviePosterCard(
                 indication = null,
                 role = Role.Button,
                 onClick = onClick
-            ),
+            )
+            .then(Modifier.cineverseTvFocusable()),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         val imageFallback = ColorPainter(MaterialTheme.colorScheme.surfaceVariant)
