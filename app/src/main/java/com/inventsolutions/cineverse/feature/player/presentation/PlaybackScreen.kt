@@ -205,6 +205,29 @@ fun PlaybackScreen(onBack: () -> Unit, viewModel: PlaybackViewModel = hiltViewMo
             }
         }
     }
+
+    if (panel == PlayerPanel.SPEED || panel == PlayerPanel.ASPECT) {
+        ModalBottomSheet(onDismissRequest = { panel = PlayerPanel.NONE }, containerColor = Color(0xFF191B22)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                if (panel == PlayerPanel.SPEED) {
+                    Text("Playback speed", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f).forEach { speed ->
+                            FilterChip(selected = playbackSpeed == speed, onClick = { playbackSpeed = speed; viewModel.player.setPlaybackSpeed(speed) }, label = { Text("${speed}x") })
+                        }
+                    }
+                } else {
+                    Text("Aspect ratio", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = !fillVideo, onClick = { fillVideo = false; playerView?.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT }, label = { Text("Fit") })
+                        FilterChip(selected = fillVideo, onClick = { fillVideo = true; playerView?.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM }, label = { Text("Fill") })
+                    }
+                }
+                TextButton(onClick = { panel = PlayerPanel.NONE }) { Text("Done", color = Color(0xFFE9DFC9)) }
+            }
+        }
+    }
+
     if (panel == PlayerPanel.STREAM) {
         ModalBottomSheet(
             onDismissRequest = { panel = PlayerPanel.NONE },
