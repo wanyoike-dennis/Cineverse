@@ -58,8 +58,6 @@ import coil.compose.AsyncImage
 import com.inventsolutions.cineverse.domain.model.Movie
 import com.inventsolutions.cineverse.domain.model.Person
 
-private val SearchAccent = Color(0xFFF04B16)
-
 @Composable
 fun SearchScreen(
     onMovieClick: (Int) -> Unit,
@@ -274,7 +272,7 @@ private fun SearchTypeSelector(
             SearchTab.entries.forEach { tab ->
                 val selected = selectedTab == tab
                 val background by animateColorAsState(
-                    targetValue = if (selected) SearchAccent else Color.Transparent,
+                    targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
                     label = "search-tab-background"
                 )
                 Surface(
@@ -291,7 +289,7 @@ private fun SearchTypeSelector(
                     ) {
                         Text(
                             text = if (tab == SearchTab.MOVIES) "Movies" else "People",
-                            color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                         )
