@@ -42,12 +42,12 @@ fun MediaTypeSelector(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(if (compact) 14.dp else 18.dp),
+        shape = RoundedCornerShape(if (compact) 11.dp else 18.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
     ) {
         Row(
             modifier = Modifier.padding(if (compact) 0.dp else 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             DiscoveryMediaType.entries.forEach { mediaType ->
