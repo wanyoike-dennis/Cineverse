@@ -58,7 +58,7 @@ fun TvHomeScreen(
             TvHomeLoading(onSwitchToMovies)
         } else if (!state.isLoading && !state.hasAnyContent) {
             Column(
-                modifier = Modifier.fillMaxSize().padding(20.dp),
+                modifier = Modifier.fillMaxSize().padding(28.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 TvHomeTopBar(onSwitchToMovies)
