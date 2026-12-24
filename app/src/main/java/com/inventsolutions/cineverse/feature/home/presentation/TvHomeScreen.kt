@@ -94,7 +94,8 @@ fun TvHomeScreen(
                                 FilterChip(
                                     selected = state.selectedGenre?.id == genre.id,
                                     onClick = { viewModel.selectGenre(genre) },
-                                    label = { Text(genre.name) }
+                                    label = { Text(genre.name) },
+                                    modifier = Modifier.cineverseTvFocusable()
                                 )
                             }
                         }
