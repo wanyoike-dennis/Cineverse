@@ -1,7 +1,6 @@
 package com.inventsolutions.cineverse.core.designsystem.components
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,5 +29,4 @@ fun Modifier.cineverseTvFocusable(): Modifier = composed {
             color = if (isFocused) focusColor else Color.Transparent,
             shape = shape
         )
-        .focusable()
 }
