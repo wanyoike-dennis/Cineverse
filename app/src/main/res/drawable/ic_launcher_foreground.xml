@@ -1,30 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:pathData="M31,63.928c0,0 6.4,-11 12.1,-13.1c7.2,-2.6 26,-1.4 26,-1.4l38.1,38.1L107,108.928l-32,-1L31,63.928z">
+    <!-- Bold cinematic C -->
+    <path android:fillType="evenOdd"
+        android:pathData="M78,20C68,11 57,8 45,10C22,13 8,31 8,54C8,77 23,95 45,98C58,100 70,96 80,87L67,73C61,78 54,81 46,80C32,78 24,68 24,54C24,40 32,30 46,28C54,27 61,30 67,36Z M55,39C47,36 38,41 36,50C34,60 41,68 51,68C59,68 65,62 65,54C65,47 61,42 55,39Z">
         <aapt:attr name="android:fillColor">
-            <gradient
-                android:endX="85.84757"
-                android:endY="92.4963"
-                android:startX="42.9492"
-                android:startY="49.59793"
-                android:type="linear">
-                <item
-                    android:color="#44000000"
-                    android:offset="0.0" />
-                <item
-                    android:color="#00000000"
-                    android:offset="1.0" />
+            <gradient android:type="linear" android:startX="14" android:startY="22" android:endX="82" android:endY="88">
+                <item android:offset="0" android:color="#FFD43B" />
+                <item android:offset="0.48" android:color="#FF6A00" />
+                <item android:offset="1" android:color="#8B2BFF" />
             </gradient>
         </aapt:attr>
     </path>
-    <path
-        android:fillColor="#FFFFFF"
-        android:fillType="nonZero"
-        android:pathData="M65.3,45.828l3.8,-6.6c0.2,-0.4 0.1,-0.9 -0.3,-1.1c-0.4,-0.2 -0.9,-0.1 -1.1,0.3l-3.9,6.7c-6.3,-2.8 -13.4,-2.8 -19.7,0l-3.9,-6.7c-0.2,-0.4 -0.7,-0.5 -1.1,-0.3C38.8,38.328 38.7,38.828 38.9,39.228l3.8,6.6C36.2,49.428 31.7,56.028 31,63.928h46C76.3,56.028 71.8,49.428 65.3,45.828zM43.4,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2c-0.3,-0.7 -0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C45.3,56.528 44.5,57.328 43.4,57.328L43.4,57.328zM64.6,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2s-0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C66.5,56.528 65.6,57.328 64.6,57.328L64.6,57.328z"
-        android:strokeWidth="1"
-        android:strokeColor="#00000000" />
+    <!-- Play symbol -->
+    <path android:pathData="M46,40C46,37 49,35 52,37L72,50C75,52 75,56 72,58L52,71C49,73 46,71 46,68Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="48" android:startY="38" android:endX="70" android:endY="70">
+                <item android:offset="0" android:color="#FFF27A" />
+                <item android:offset="1" android:color="#FF4B12" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Filmstrip sweep -->
+    <path android:fillColor="#7B35F2" android:pathData="M17,75C34,82 58,83 88,91L83,99C55,90 33,90 19,83Z" />
+    <path android:fillColor="#0B0B20" android:pathData="M24,79l5,2l-1,5l-5,-2zM38,83l5,1l-1,5l-5,-1zM53,85l5,1l-1,5l-5,-1zM68,88l5,2l-1,5l-5,-2zM81,92l4,2l-1,4l-4,-2z" />
 </vector>
