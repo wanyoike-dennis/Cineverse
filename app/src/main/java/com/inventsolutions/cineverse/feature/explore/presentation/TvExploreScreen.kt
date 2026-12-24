@@ -48,6 +48,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.inventsolutions.cineverse.core.adaptive.DeviceFormFactor
+import com.inventsolutions.cineverse.core.adaptive.rememberDeviceFormFactor
 import com.inventsolutions.cineverse.core.designsystem.components.cineverseTvFocusable
 import com.inventsolutions.cineverse.core.designsystem.components.DiscoveryMediaType
 import com.inventsolutions.cineverse.core.designsystem.components.MediaTypeSelector
@@ -61,6 +63,11 @@ fun TvExploreScreen(
     viewModel: TvExploreViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val gridMinPosterSize = when (rememberDeviceFormFactor()) {
+        DeviceFormFactor.PHONE -> 112.dp
+        DeviceFormFactor.TABLET -> 156.dp
+        DeviceFormFactor.TV -> 184.dp
+    }
     val selectedGenre = state.selectedGenre
 
     Column(
@@ -141,7 +148,7 @@ fun TvExploreScreen(
                     }
                 }
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 112.dp),
+                    columns = GridCells.Adaptive(minSize = gridMinPosterSize),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 28.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
