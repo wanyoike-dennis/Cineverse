@@ -216,7 +216,7 @@ private fun SearchInput(
             Icon(
                 imageVector = Icons.Outlined.Search,
                 contentDescription = null,
-                tint = SearchAccent,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(22.dp)
             )
             Spacer(Modifier.width(11.dp))
@@ -322,7 +322,7 @@ private fun RecentSearches(
                     Icon(
                         Icons.Outlined.Search,
                         contentDescription = null,
-                        tint = SearchAccent,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(29.dp)
                     )
                 }
@@ -355,7 +355,7 @@ private fun RecentSearches(
                     fontWeight = FontWeight.Bold
                 )
                 TextButton(onClick = onClear) {
-                    Text("Clear all", color = SearchAccent)
+                    Text("Clear all", color = MaterialTheme.colorScheme.primary)
                 }
             }
             searches.forEach { query ->
@@ -458,7 +458,7 @@ private fun MovieSearchResult(movie: Movie, onClick: () -> Unit) {
                     Icon(
                         Icons.Outlined.Star,
                         contentDescription = null,
-                        tint = SearchAccent,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(Modifier.width(4.dp))
@@ -470,7 +470,7 @@ private fun MovieSearchResult(movie: Movie, onClick: () -> Unit) {
                 }
                 Text(
                     "View movie details  →",
-                    color = SearchAccent,
+                    color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -514,7 +514,7 @@ private fun PersonSearchResult(person: Person, onClick: () -> Unit) {
                 Text(
                     person.knownForDepartment.ifBlank { "Film professional" },
                     style = MaterialTheme.typography.labelMedium,
-                    color = SearchAccent
+                    color = MaterialTheme.colorScheme.primary
                 )
                 if (person.knownFor.isNotEmpty()) {
                     Text(
@@ -550,7 +550,7 @@ private fun SearchEmptyState(
             Icon(
                 icon,
                 contentDescription = null,
-                tint = SearchAccent,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(42.dp)
             )
             Spacer(Modifier.height(14.dp))
@@ -569,7 +569,7 @@ private fun SearchEmptyState(
 private fun SearchLoading() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator(color = SearchAccent)
+            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(12.dp))
             Text("Finding matches...", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -599,6 +599,6 @@ private fun LoadingMore() {
             .padding(18.dp),
         contentAlignment = Alignment.Center
     ) {
-        CircularProgressIndicator(color = SearchAccent)
+        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
     }
 }
