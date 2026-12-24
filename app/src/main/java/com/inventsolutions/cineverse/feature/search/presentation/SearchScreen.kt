@@ -468,7 +468,7 @@ private fun PersonSearchResult(person: Person, onClick: () -> Unit) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
         shape = RoundedCornerShape(15.dp),
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
+        modifier = Modifier.fillMaxWidth().cineverseTvFocusable().clickable(role = Role.Button, onClick = onClick)
     ) {
         Row(
             modifier = Modifier.padding(10.dp),
