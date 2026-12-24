@@ -74,7 +74,7 @@ fun SearchScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
-            .widthIn(max = 1120.dp)
+            .widthIn(max = 1200.dp)
             .wrapContentWidth(Alignment.CenterHorizontally)
             .padding(horizontal = 18.dp)
             .padding(top = 18.dp)
