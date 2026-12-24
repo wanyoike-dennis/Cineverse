@@ -53,7 +53,6 @@ fun TvHomeScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
-            .padding(top = 14.dp)
     ) {
         if (state.isLoading && !state.hasAnyContent) {
             TvHomeLoading(onSwitchToMovies)
@@ -76,7 +75,7 @@ fun TvHomeScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 20.dp, bottom = 36.dp),
+                contentPadding = PaddingValues(top = 18.dp, bottom = 36.dp),
                 verticalArrangement = Arrangement.spacedBy(25.dp)
             ) {
                 item { TvHomeTopBar(onSwitchToMovies) }
@@ -270,7 +269,7 @@ private fun TvSectionLoading(title: String) {
 @Composable
 private fun TvHomeLoading(onSwitchToMovies: () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(top = 14.dp),
+        modifier = Modifier.fillMaxSize().padding(top = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         TvHomeTopBar(onSwitchToMovies)
