@@ -3,6 +3,7 @@ package com.inventsolutions.cineverse.feature.player.presentation
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.media.AudioManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -41,7 +42,7 @@ import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
-private enum class PlayerPanel { NONE, AUDIO_SUBTITLES, STREAM, SPEED, ASPECT }
+private enum class PlayerPanel { NONE, AUDIO_SUBTITLES, STREAM, SPEED, ASPECT, VOLUME }
 private enum class PlayerInfoTab { CHAPTERS, UP_NEXT, STREAM_INFO }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,6 +61,9 @@ fun PlaybackScreen(onBack: () -> Unit, viewModel: PlaybackViewModel = hiltViewMo
     var panel by remember { mutableStateOf(PlayerPanel.NONE) }
     var infoTab by remember { mutableStateOf(PlayerInfoTab.STREAM_INFO) }
     var previewError by remember { mutableStateOf(false) }
+    val audioManager = remember(context) { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
+    val maxVolume = remember(audioManager) { audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1).toFloat() }
+    var volumeLevel by remember(audioManager) { mutableFloatStateOf(audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()) }
     var trackSnapshot by remember { mutableStateOf<Tracks?>(null) }
     var playerView by remember { mutableStateOf<PlayerView?>(null) }
 
@@ -158,6 +162,7 @@ fun PlaybackScreen(onBack: () -> Unit, viewModel: PlaybackViewModel = hiltViewMo
                 onPreviewError = { previewError = true },
                 onSpeed = { panel = PlayerPanel.SPEED },
                 onAspect = { panel = PlayerPanel.ASPECT },
+                onVolume = { volumeLevel = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat(); panel = PlayerPanel.VOLUME },
                 onInfoTab = { infoTab = it }
             )
         }
@@ -206,7 +211,7 @@ fun PlaybackScreen(onBack: () -> Unit, viewModel: PlaybackViewModel = hiltViewMo
         }
     }
 
-    if (panel == PlayerPanel.SPEED || panel == PlayerPanel.ASPECT) {
+    if (panel == PlayerPanel.SPEED || panel == PlayerPanel.ASPECT || panel == PlayerPanel.VOLUME) {
         ModalBottomSheet(onDismissRequest = { panel = PlayerPanel.NONE }, containerColor = Color(0xFF191B22)) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (panel == PlayerPanel.SPEED) {
@@ -216,12 +221,23 @@ fun PlaybackScreen(onBack: () -> Unit, viewModel: PlaybackViewModel = hiltViewMo
                             FilterChip(selected = playbackSpeed == speed, onClick = { playbackSpeed = speed; viewModel.player.setPlaybackSpeed(speed) }, label = { Text("${speed}x") })
                         }
                     }
-                } else {
+                } else if (panel == PlayerPanel.ASPECT) {
                     Text("Aspect ratio", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(selected = !fillVideo, onClick = { fillVideo = false; playerView?.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT }, label = { Text("Fit") })
                         FilterChip(selected = fillVideo, onClick = { fillVideo = true; playerView?.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM }, label = { Text("Fill") })
                     }
+                } else {
+                    Text("Volume", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Slider(
+                        value = volumeLevel,
+                        onValueChange = {
+                            volumeLevel = it
+                            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, it.toInt(), 0)
+                        },
+                        valueRange = 0f..maxVolume
+                    )
+                    Text("${(volumeLevel / maxVolume * 100).toInt()}%", color = Color(0xFF9DA2B0), style = MaterialTheme.typography.labelMedium)
                 }
                 TextButton(onClick = { panel = PlayerPanel.NONE }) { Text("Done", color = Color(0xFFE9DFC9)) }
             }
@@ -291,7 +307,7 @@ private fun PlayerControlsOverlay(
     onBack: () -> Unit, onPlay: () -> Unit, onBack10: () -> Unit, onForward10: () -> Unit,
     onScrubStart: () -> Unit, onScrubChange: (Float) -> Unit, onScrubFinish: () -> Unit, onToggleTime: () -> Unit,
     onAudio: () -> Unit, onStream: () -> Unit, onLock: () -> Unit, onRetry: () -> Unit,
-    onPreviewError: () -> Unit, onSpeed: () -> Unit, onAspect: () -> Unit,
+    onPreviewError: () -> Unit, onSpeed: () -> Unit, onAspect: () -> Unit, onVolume: () -> Unit,
     onInfoTab: (PlayerInfoTab) -> Unit
 ) {
     var selectedTab by remember { mutableStateOf(PlayerInfoTab.STREAM_INFO) }
@@ -383,6 +399,7 @@ private fun PlayerControlsOverlay(
                 QuickRailItem("Audio", onAudio, Modifier.weight(1f))
                 QuickRailItem("Speed", onSpeed, Modifier.weight(1f))
                 QuickRailItem("Aspect", onAspect, Modifier.weight(1f))
+                QuickRailItem("Volume", onVolume, Modifier.weight(1f))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 PlayerInfoTab.values().forEach { tab ->
