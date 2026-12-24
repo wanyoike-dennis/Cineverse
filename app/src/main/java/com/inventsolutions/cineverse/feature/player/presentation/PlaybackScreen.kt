@@ -144,24 +144,89 @@ fun PlaybackScreen(onBack: () -> Unit, viewModel: PlaybackViewModel = hiltViewMo
                     )
                 }
                 Column(
-                    Modifier.fillMaxWidth().weight(1f).background(Color(0xFF101116)).navigationBarsPadding().padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    Modifier.fillMaxWidth().weight(1f)
+                        .background(Color(0xFF0B0C10))
+                        .navigationBarsPadding()
+                        .padding(horizontal = 20.dp, vertical = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
-                    Text("PLAYBACK", color = Color(0xFF9295A0), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        QuickPlayerAction("Stream source", "Current stream", Modifier.weight(1f)) { panel = PlayerPanel.STREAM }
-                        QuickPlayerAction("Audio & subtitles", "Choose language", Modifier.weight(1f)) { panel = PlayerPanel.AUDIO_SUBTITLES }
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            "NOW PLAYING",
+                            color = Color(0xFFE9DFC9),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = MaterialTheme.typography.labelSmall.letterSpacing * 1.25f
+                        )
+                        Text(
+                            state.title.ifBlank { "Your video" },
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        QuickPlayerAction("Playback speed", "${playbackSpeed}x", Modifier.weight(1f)) {
-                            playbackSpeed = if (playbackSpeed >= 2f) 1f else playbackSpeed + 0.25f
-                            viewModel.player.setPlaybackSpeed(playbackSpeed)
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            "PLAYBACK OPTIONS",
+                            color = Color(0xFF858A96),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = MaterialTheme.typography.labelSmall.letterSpacing
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(
+                                selected = false,
+                                onClick = { panel = PlayerPanel.AUDIO_SUBTITLES },
+                                label = { Text("Audio & subtitles") },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    labelColor = Color.White,
+                                    selectedContainerColor = Color(0xFFE9DFC9),
+                                    selectedLabelColor = Color(0xFF171511)
+                                )
+                            )
+                            FilterChip(
+                                selected = false,
+                                onClick = { panel = PlayerPanel.STREAM },
+                                label = { Text("Stream") },
+                                colors = FilterChipDefaults.filterChipColors(labelColor = Color.White)
+                            )
                         }
-                        QuickPlayerAction("Aspect ratio", if (fillVideo) "Fill" else "Fit", Modifier.weight(1f)) {
-                            fillVideo = !fillVideo
-                            playerView?.resizeMode = if (fillVideo) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(
+                                selected = playbackSpeed != 1f,
+                                onClick = {
+                                    playbackSpeed = if (playbackSpeed >= 2f) 1f else playbackSpeed + 0.25f
+                                    viewModel.player.setPlaybackSpeed(playbackSpeed)
+                                },
+                                label = { Text("Speed  ${playbackSpeed}x") },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    labelColor = Color.White,
+                                    selectedContainerColor = Color(0xFFE9DFC9),
+                                    selectedLabelColor = Color(0xFF171511)
+                                )
+                            )
+                            FilterChip(
+                                selected = fillVideo,
+                                onClick = {
+                                    fillVideo = !fillVideo
+                                    playerView?.resizeMode = if (fillVideo) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
+                                },
+                                label = { Text(if (fillVideo) "Fill screen" else "Fit screen") },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    labelColor = Color.White,
+                                    selectedContainerColor = Color(0xFFE9DFC9),
+                                    selectedLabelColor = Color(0xFF171511)
+                                )
+                            )
                         }
                     }
+                    Text(
+                        "Playback controls are available over the video. Rotate your phone for an immersive fullscreen view.",
+                        color = Color(0xFF858A96),
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
         }
@@ -218,13 +283,23 @@ fun PlaybackScreen(onBack: () -> Unit, viewModel: PlaybackViewModel = hiltViewMo
                 Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("Stream source & quality", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text("Direct stream", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text("Playback settings", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("STREAM", color = Color(0xFFE9DFC9), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                 Text(
-                    "The player is using the authorized stream URL supplied by Cineverse. Source switching and provider-specific quality choices will appear here when multiple licensed sources are configured.",
+                    "Playing from the stream supplied by Cineverse. Additional licensed sources and quality options will appear here when available.",
                     color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.bodySmall
                 )
-                Text("Playback speed", color = Color(0xFF9DA2B0), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                HorizontalDivider(color = Color.White.copy(alpha = 0.10f))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Audio & subtitles", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text("Choose language and captions", color = Color(0xFF9DA2B0), style = MaterialTheme.typography.bodySmall)
+                    }
+                    TextButton(onClick = { panel = PlayerPanel.AUDIO_SUBTITLES }) {
+                        Text("Open", color = Color(0xFFE9DFC9))
+                    }
+                }
+                Text("PLAYBACK SPEED", color = Color(0xFF9DA2B0), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf(1f, 1.25f, 1.5f, 1.75f, 2f).forEach { speed ->
                         FilterChip(
@@ -234,11 +309,20 @@ fun PlaybackScreen(onBack: () -> Unit, viewModel: PlaybackViewModel = hiltViewMo
                         )
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Aspect ratio", color = Color.White)
-                    Spacer(Modifier.weight(1f))
-                    TextButton(onClick = { fillVideo = false; playerView?.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT }) { Text("Fit") }
-                    TextButton(onClick = { fillVideo = true; playerView?.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM }) { Text("Fill") }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("SCREEN FIT", color = Color(0xFF9DA2B0), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = !fillVideo,
+                            onClick = { fillVideo = false; playerView?.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT },
+                            label = { Text("Fit") }
+                        )
+                        FilterChip(
+                            selected = fillVideo,
+                            onClick = { fillVideo = true; playerView?.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM },
+                            label = { Text("Fill") }
+                        )
+                    }
                 }
                 TextButton(onClick = { panel = PlayerPanel.NONE }) { Text("Done", color = Color(0xFFE9DFC9)) }
             }
@@ -268,9 +352,9 @@ private fun PlayerControlsOverlay(
                 Text(title.ifBlank { "Now playing" }, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("CINEVERSE", color = Color.White.copy(alpha = 0.62f), style = MaterialTheme.typography.labelSmall)
             }
-            TextButton(onClick = onStream) { Text("Source", color = Color.White) }
-            TextButton(onClick = onAudio) { Text("Audio", color = Color.White) }
-            TextButton(onClick = onAspect) { Text(if (isFill) "Fill" else "Fit", color = Color.White) }
+            TextButton(onClick = onStream) {
+                Text("Settings", color = Color(0xFFE9DFC9), fontWeight = FontWeight.SemiBold)
+            }
             TextButton(onClick = onLock) { Text("Lock", color = Color.White) }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
