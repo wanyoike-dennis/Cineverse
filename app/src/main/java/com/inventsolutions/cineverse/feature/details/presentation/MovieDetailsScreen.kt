@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -68,6 +69,7 @@ import com.inventsolutions.cineverse.domain.model.Movie
 import com.inventsolutions.cineverse.domain.model.MovieDetails
 import com.inventsolutions.cineverse.domain.model.MovieCollectionState
 import com.inventsolutions.cineverse.core.designsystem.components.ShimmerPlaceholder
+import com.inventsolutions.cineverse.core.designsystem.components.cineverseTvFocusable
 
 @Composable
 fun MovieDetailsScreen(
@@ -257,7 +259,7 @@ private fun DetailsContent(
         }
         item {
             Column(
-                modifier = Modifier.fillMaxWidth().widthIn(max = 760.dp).padding(horizontal = 20.dp, vertical = 22.dp),
+                modifier = Modifier.fillMaxWidth().widthIn(max = 960.dp).wrapContentWidth(Alignment.CenterHorizontally).padding(horizontal = 20.dp, vertical = 22.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
                 OverviewSection(movie.overview)
@@ -436,7 +438,7 @@ private fun MovieHero(
             }
             Button(
                 onClick = onPlayMovie,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
+                modifier = Modifier.fillMaxWidth().height(52.dp).cineverseTvFocusable(),
                 contentPadding = PaddingValues(horizontal = 18.dp),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
@@ -610,7 +612,7 @@ private fun MovieShelf(movies: List<Movie>, onMovieClick: (Int) -> Unit) {
             val unreleased = releaseDate == null || releaseDate > today
             val showRating = movie.voteAverage > 0.0 && !unreleased
             Column(
-                modifier = Modifier.width(138.dp).clickable { onMovieClick(movie.id) },
+                modifier = Modifier.width(138.dp).cineverseTvFocusable().clickable { onMovieClick(movie.id) },
                 verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Box(modifier = Modifier.width(138.dp).height(204.dp).clip(RoundedCornerShape(15.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
