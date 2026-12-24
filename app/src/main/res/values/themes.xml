@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
     <style name="Theme.Cineverse" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.Cineverse.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#080B14</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.Cineverse</item>
+    </style>
 </resources>
