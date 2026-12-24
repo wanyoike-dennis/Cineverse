@@ -53,10 +53,13 @@ class PlaybackViewModel @Inject constructor(
         }
 
         override fun onPlayerError(error: PlaybackException) {
+            val causeMessage = error.cause?.localizedMessage
+                ?.takeIf { it.isNotBlank() && !it.equals("Source error", ignoreCase = true) }
             _uiState.update {
                 it.copy(
                     isBuffering = false,
-                    errorMessage = error.localizedMessage ?: "This video could not be played."
+                    errorMessage = causeMessage
+                        ?: "Couldn't load this video. Check your connection or try another stream."
                 )
             }
         }
