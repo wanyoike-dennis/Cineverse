@@ -298,6 +298,6 @@ private fun TvHomeTopBar(onSwitchToMovies: () -> Unit) {
         }
         MediaTypeSelector(selected = DiscoveryMediaType.TV_SHOWS,
             onSelected = { if (it == DiscoveryMediaType.MOVIES) onSwitchToMovies() },
-            compact = true, modifier = Modifier.width(154.dp))
+            compact = true, modifier = Modifier.width(132.dp))
     }
 }
