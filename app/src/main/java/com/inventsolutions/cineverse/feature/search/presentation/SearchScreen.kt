@@ -458,7 +458,7 @@ private fun MovieSearchResult(movie: Movie, onClick: () -> Unit) {
                     Icon(
                         Icons.Outlined.Star,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.tertiary,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(Modifier.width(4.dp))
