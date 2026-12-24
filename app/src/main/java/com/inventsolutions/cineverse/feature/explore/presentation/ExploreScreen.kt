@@ -237,7 +237,7 @@ private fun MovieExploreScreen(
         Spacer(Modifier.height(15.dp))
 
         when {
-            state.isLoading && state.movies.isEmpty() -> ExploreLoading()
+            state.isLoading && state.movies.isEmpty() -> ExploreLoading(gridMinPosterSize)
 
             state.error != null && state.movies.isEmpty() -> ExploreError(
                 message = state.error.orEmpty(),
@@ -490,7 +490,7 @@ private fun FilterDropdown(
 }
 
 @Composable
-private fun ExploreLoading() {
+private fun ExploreLoading(minPosterSize: androidx.compose.ui.unit.Dp) {
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -507,7 +507,7 @@ private fun ExploreLoading() {
         }
 
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 112.dp),
+            columns = GridCells.Adaptive(minSize = minPosterSize),
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 28.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
