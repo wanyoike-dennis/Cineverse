@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -98,7 +100,7 @@ private fun MovieExploreScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val gridMinPosterSize = when (rememberDeviceFormFactor()) {
         DeviceFormFactor.PHONE -> 112.dp
-        DeviceFormFactor.TABLET -> 156.dp
+        DeviceFormFactor.TABLET -> 176.dp
         DeviceFormFactor.TV -> 184.dp
     }
     val currentYear = remember { Calendar.getInstance().get(Calendar.YEAR) }
@@ -112,8 +114,10 @@ private fun MovieExploreScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
-            .padding(horizontal = 18.dp)
-            .padding(top = 18.dp)
+            .widthIn(max = 1440.dp)
+            .wrapContentWidth(Alignment.CenterHorizontally)
+            .padding(horizontal = 24.dp)
+            .padding(top = 22.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
