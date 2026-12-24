@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.PersonSearch
 import androidx.compose.material.icons.outlined.Tv
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -32,7 +34,9 @@ fun MediaTypeSelector(
     selected: DiscoveryMediaType,
     onSelected: (DiscoveryMediaType) -> Unit,
     modifier: Modifier = Modifier,
-    compact: Boolean = false
+    compact: Boolean = false,
+    secondLabel: String = "TV Shows",
+    secondIcon: ImageVector = Icons.Outlined.Tv
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -80,7 +84,7 @@ fun MediaTypeSelector(
                         Icon(
                             imageVector = when (mediaType) {
                                 DiscoveryMediaType.MOVIES -> Icons.Outlined.Movie
-                                DiscoveryMediaType.TV_SHOWS -> Icons.Outlined.Tv
+                                DiscoveryMediaType.TV_SHOWS -> secondIcon
                             },
                             contentDescription = null,
                             modifier = Modifier.size(if (compact) 15.dp else 19.dp),
@@ -89,7 +93,7 @@ fun MediaTypeSelector(
                         Text(
                             text = when (mediaType) {
                                 DiscoveryMediaType.MOVIES -> "Movies"
-                                DiscoveryMediaType.TV_SHOWS -> "TV Shows"
+                                DiscoveryMediaType.TV_SHOWS -> secondLabel
                             },
                             modifier = Modifier.padding(start = if (compact) 4.dp else 8.dp),
                             style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
