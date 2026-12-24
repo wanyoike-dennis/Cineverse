@@ -29,6 +29,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.inventsolutions.cineverse.core.adaptive.DeviceFormFactor
+import com.inventsolutions.cineverse.core.adaptive.rememberDeviceFormFactor
 import coil.compose.AsyncImage
 import com.inventsolutions.cineverse.core.designsystem.components.cineverseTvFocusable
 import com.inventsolutions.cineverse.domain.model.Movie
@@ -41,6 +43,17 @@ fun MoviePosterCard(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    val formFactor = rememberDeviceFormFactor()
+    val posterWidth = when (formFactor) {
+        DeviceFormFactor.PHONE -> 138.dp
+        DeviceFormFactor.TABLET -> 164.dp
+        DeviceFormFactor.TV -> 184.dp
+    }
+    val posterHeight = when (formFactor) {
+        DeviceFormFactor.PHONE -> 202.dp
+        DeviceFormFactor.TABLET -> 240.dp
+        DeviceFormFactor.TV -> 270.dp
+    }
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.97f else 1f,
         animationSpec = tween(durationMillis = 110),
@@ -49,7 +62,7 @@ fun MoviePosterCard(
 
     Column(
         modifier = modifier
-            .width(138.dp)
+            .width(posterWidth)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -67,7 +80,7 @@ fun MoviePosterCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(202.dp)
+                .height(posterHeight)
                 .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
         ) {
