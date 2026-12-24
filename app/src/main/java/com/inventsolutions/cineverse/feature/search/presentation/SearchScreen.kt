@@ -74,19 +74,36 @@ fun SearchScreen(
             .padding(horizontal = 18.dp)
             .padding(top = 18.dp)
     ) {
-        Text(
-            text = "Find your next favourite",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground
-        )
-        Spacer(Modifier.height(5.dp))
-        Text(
-            text = "Search movies, actors and filmmakers",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(20.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Find your next favourite",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = "Search movies, actors and filmmakers",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            SearchTypeSelector(
+                selectedTab = state.selectedTab,
+                onSelect = viewModel::selectTab,
+                modifier = Modifier.width(132.dp)
+            )
+        }
+        Spacer(Modifier.height(18.dp))
 
         SearchInput(
             query = state.query,
@@ -95,12 +112,6 @@ fun SearchScreen(
             onSearch = viewModel::submitSearch
         )
         Spacer(Modifier.height(16.dp))
-
-        SearchTypeSelector(
-            selectedTab = state.selectedTab,
-            onSelect = viewModel::selectTab
-        )
-        Spacer(Modifier.height(14.dp))
 
         when {
             state.query.isBlank() -> RecentSearches(
@@ -258,15 +269,16 @@ private fun SearchInput(
 @Composable
 private fun SearchTypeSelector(
     selectedTab: SearchTab,
-    onSelect: (SearchTab) -> Unit
+    onSelect: (SearchTab) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
         shape = RoundedCornerShape(15.dp),
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier
     ) {
         Row(
-            modifier = Modifier.padding(4.dp),
+            modifier = Modifier.padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             SearchTab.entries.forEach { tab ->
@@ -283,14 +295,14 @@ private fun SearchTypeSelector(
                         .clickable(role = Role.Tab) { onSelect(tab) }
                 ) {
                     Row(
-                        modifier = Modifier.padding(vertical = 11.dp),
+                        modifier = Modifier.padding(vertical = 7.dp),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = if (tab == SearchTab.MOVIES) "Movies" else "People",
                             color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelSmall,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                         )
                     }
