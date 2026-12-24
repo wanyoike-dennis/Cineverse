@@ -254,7 +254,7 @@ private fun HomeTopBar(
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         MediaTypeSelector(selected = selected, onSelected = onSelected, compact = true,
-            modifier = Modifier.width(154.dp))
+            modifier = Modifier.width(132.dp))
     }
 }
 
