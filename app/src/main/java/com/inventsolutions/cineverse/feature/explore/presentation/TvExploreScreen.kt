@@ -103,7 +103,7 @@ fun TvExploreScreen(
         }
         Spacer(Modifier.height(14.dp))
         when {
-            state.isLoading && state.shows.isEmpty() -> TvExploreLoading()
+            state.isLoading && state.shows.isEmpty() -> TvExploreLoading(gridMinPosterSize)
             state.error != null && state.shows.isEmpty() -> Column(
                 modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
@@ -254,7 +254,7 @@ private fun TvGenreDropdown(
 
 
 @Composable
-private fun TvExploreLoading() {
+private fun TvExploreLoading(minPosterSize: androidx.compose.ui.unit.Dp) {
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -271,7 +271,7 @@ private fun TvExploreLoading() {
         }
 
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 112.dp),
+            columns = GridCells.Adaptive(minSize = minPosterSize),
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 28.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
