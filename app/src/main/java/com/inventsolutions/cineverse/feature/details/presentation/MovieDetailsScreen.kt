@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -73,11 +74,12 @@ fun MovieDetailsScreen(
     onBack: () -> Unit,
     onMovieClick: (Int) -> Unit,
     onTrailerClick: (String, String) -> Unit,
+    onPlayMovie: (Int, String) -> Unit,
     viewModel: MovieDetailsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     Box(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        modifier = Modifier.fillMaxSize().background(Color(0xFF09090B)),
         contentAlignment = Alignment.Center
     ) {
         when {
@@ -88,10 +90,10 @@ fun MovieDetailsScreen(
                 onBack = onBack,
                 onMovieClick = onMovieClick,
                 onTrailerClick = onTrailerClick,
+                onPlayMovie = onPlayMovie,
                 onFavoriteClick = viewModel::toggleFavorite,
                 onWatchlistClick = viewModel::toggleWatchlist,
                 onWatchedClick = viewModel::toggleWatched,
-                onRatingChange = viewModel::setPersonalRating
             )
             else -> Column(
                 modifier = Modifier.padding(28.dp),
@@ -227,25 +229,30 @@ private fun DetailsContent(
     onBack: () -> Unit,
     onMovieClick: (Int) -> Unit,
     onTrailerClick: (String, String) -> Unit,
+    onPlayMovie: (Int, String) -> Unit,
     onFavoriteClick: () -> Unit,
     onWatchlistClick: () -> Unit,
     onWatchedClick: () -> Unit,
-    onRatingChange: (Int?) -> Unit
 ) {
     val movie = details.movie
     val trailer = details.trailers.firstOrNull { it.site.equals("YouTube", ignoreCase = true) && it.type.equals("Trailer", ignoreCase = true) && it.official && it.key.isNotBlank() }
         ?: details.trailers.firstOrNull { it.site.equals("YouTube", ignoreCase = true) && it.type.equals("Trailer", ignoreCase = true) && it.key.isNotBlank() }
     LazyColumn(
-        modifier = Modifier.fillMaxSize().statusBarsPadding(),
+        modifier = Modifier.fillMaxSize().background(Color(0xFF09090B)).statusBarsPadding(),
         contentPadding = PaddingValues(bottom = 40.dp)
     ) {
         item {
             MovieHero(
                 details = details,
+                collection = collection,
                 onBack = onBack,
                 onTrailerClick = {
                     trailer?.let { onTrailerClick(it.key, it.name.ifBlank { movie.title }) }
-                }
+                },
+                onPlayMovie = { onPlayMovie(movie.id, movie.title) },
+                onFavoriteClick = onFavoriteClick,
+                onWatchlistClick = onWatchlistClick,
+                onWatchedClick = onWatchedClick
             )
         }
         item {
@@ -253,51 +260,12 @@ private fun DetailsContent(
                 modifier = Modifier.fillMaxWidth().widthIn(max = 760.dp).padding(horizontal = 20.dp, vertical = 22.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
-                if (details.genres.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SectionHeading("GENRES", "The kind of story you're stepping into")
-                        Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            details.genres.forEach { genre ->
-                                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant) {
-                                    Text(genre.name, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                        }
-                    }
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SectionHeading("YOUR COLLECTION", "Keep track of your movie journey")
-                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        CollectionAction(Modifier.weight(1f), "Favorite", "Favorited", collection.isFavorite, if (collection.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, onFavoriteClick)
-                        CollectionAction(Modifier.weight(1f), "Watchlist", "Saved", collection.isWatchlisted, if (collection.isWatchlisted) Icons.Filled.BookmarkAdd else Icons.Outlined.BookmarkBorder, onWatchlistClick)
-                        CollectionAction(Modifier.weight(1f), "Watched", "Watched", collection.isWatched, if (collection.isWatched) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircleOutline, onWatchedClick)
-                    }
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SectionHeading("YOUR RATING", "How many stars would you give it?")
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        (1..5).forEach { rating ->
-                            IconButton(onClick = { onRatingChange(if (collection.personalRating == rating) null else rating) }) {
-                                Icon(
-                                    imageVector = if (collection.personalRating != null && rating <= collection.personalRating) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                                    contentDescription = rating.toString() + " star rating",
-                                    tint = if (collection.personalRating != null && rating <= collection.personalRating) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(28.dp)
-                                )
-                            }
-                        }
-                        if (collection.personalRating != null) TextButton(onClick = { onRatingChange(null) }) { Text("Clear") }
-                    }
-                }
                 OverviewSection(movie.overview)
                 if (details.cast.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         SectionHeading("TOP CAST", "The people who brought this story to life")
                         LazyRow(contentPadding = PaddingValues(end = 4.dp), horizontalArrangement = Arrangement.spacedBy(13.dp)) {
-                            items(details.cast.take(15), key = { it.id.toString() + it.character }) { person ->
+                            items(details.cast.take(8), key = { it.id.toString() + it.character }) { person ->
                                 Column(modifier = Modifier.width(116.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     AsyncImage(
                                         model = person.profilePath?.let { "https://image.tmdb.org/t/p/w342$it" },
@@ -312,78 +280,122 @@ private fun DetailsContent(
                         }
                     }
                 }
-                val keyCrew = details.crew.filter { it.job in setOf("Director", "Writer", "Screenplay", "Producer") }.distinctBy { it.id to it.job }.take(8)
-                if (keyCrew.isNotEmpty()) {
+                trailer?.takeIf { it.site.equals("YouTube", true) && it.key.isNotBlank() }?.let { video ->
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        SectionHeading("BEHIND THE FILM", "Key creative contributors")
-                        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
-                            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                keyCrew.forEachIndexed { index, member ->
-                                    InfoLine(member.job, member.name)
-                                    if (index != keyCrew.lastIndex) {
-                                        androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                if (details.trailers.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        SectionHeading("TRAILERS", "Official trailer first, followed by other available trailers")
-                        details.trailers.take(5).forEach { video ->
-                            Surface(
-                                modifier = Modifier.fillMaxWidth().clickable(
-                                    enabled = video.site.equals("YouTube", ignoreCase = true) && video.key.isNotBlank()
-                                ) {
-                                    onTrailerClick(video.key, video.name.ifBlank { movie.title })
-                                },
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.surface
+                        SectionHeading("TRAILER", "")
+                        Column(
+                            modifier = Modifier.width(224.dp).clickable {
+                                onTrailerClick(video.key, video.name.ifBlank { movie.title })
+                            },
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().height(126.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Box(modifier = Modifier.size(46.dp).clip(RoundedCornerShape(13.dp)).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Filled.PlayArrow, contentDescription = "Play video", tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                                    }
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(video.name.ifBlank { "Movie video" }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(video.type.ifBlank { video.site }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
-                                }
+                                AsyncImage(
+                                    model = "https://img.youtube.com/vi/${video.key}/hqdefault.jpg",
+                                    contentDescription = "Trailer for ${movie.title}",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                Icon(Icons.Filled.PlayArrow, contentDescription = "Play trailer", tint = Color.White, modifier = Modifier.size(34.dp))
                             }
+                            Text(video.name.ifBlank { "Official trailer" }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
-                if (details.similarMovies.isNotEmpty()) MovieShelf("SIMILAR MOVIES", "More films with a similar feel", details.similarMovies, onMovieClick)
-                if (details.recommendedMovies.isNotEmpty()) MovieShelf("PICKED FOR YOU", "You might enjoy these next", details.recommendedMovies, onMovieClick)
-                MovieInformation(details)
+                if (details.similarMovies.isNotEmpty() || details.recommendedMovies.isNotEmpty()) {
+                    var showRecommended by remember(movie.id) { mutableStateOf(false) }
+                    val similarAvailable = details.similarMovies.isNotEmpty()
+                    val recommendedAvailable = details.recommendedMovies.isNotEmpty()
+                    val selectedMovies = if (showRecommended && recommendedAvailable) details.recommendedMovies else details.similarMovies
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            SectionHeading("MORE LIKE THIS", "Discover your next watch")
+                            if (similarAvailable && recommendedAvailable) {
+                                Row(
+                                    modifier = Modifier.clip(RoundedCornerShape(20.dp))
+                                        .background(Color.White.copy(alpha = 0.07f))
+                                        .padding(3.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    RecommendationTab("Similar", !showRecommended) { showRecommended = false }
+                                    RecommendationTab("For you", showRecommended) { showRecommended = true }
+                                }
+                            }
+                        }
+                        MovieShelf(selectedMovies, onMovieClick)
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun MovieHero(details: MovieDetails, onBack: () -> Unit, onTrailerClick: () -> Unit) {
+private fun MovieHero(
+    details: MovieDetails,
+    collection: MovieCollectionState,
+    onBack: () -> Unit,
+    onTrailerClick: () -> Unit,
+    onPlayMovie: () -> Unit,
+    onFavoriteClick: () -> Unit,
+    onWatchlistClick: () -> Unit,
+    onWatchedClick: () -> Unit
+) {
     val movie = details.movie
     val backdrop = movie.backdropPath ?: movie.posterPath
-    Box(modifier = Modifier.fillMaxWidth().height(470.dp).background(MaterialTheme.colorScheme.surfaceVariant)) {
+    val trailerAvailable = details.trailers.any {
+        it.site.equals("YouTube", ignoreCase = true) &&
+            it.type.equals("Trailer", ignoreCase = true) && it.key.isNotBlank()
+    }
+    val runtime = details.runtimeMinutes?.let { minutes ->
+        if (minutes >= 60) "${minutes / 60}h ${minutes % 60}m" else "${minutes}m"
+    }
+    val metadata = buildList {
+        movie.releaseDate?.take(4)?.takeIf { it.isNotBlank() }?.let { add(it) }
+        runtime?.let { add(it) }
+        details.genres.take(2).map { it.name }.takeIf { it.isNotEmpty() }?.let { add(it.joinToString(", ")) }
+    }.joinToString("  ·  ")
+
+    Box(
+        modifier = Modifier.fillMaxWidth()
+            .height(570.dp)
+            .background(Color(0xFF09090B))
+    ) {
         if (backdrop != null) {
             AsyncImage(
                 model = "https://image.tmdb.org/t/p/w1280$backdrop",
                 contentDescription = "Backdrop artwork for " + movie.title,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxWidth().height(430.dp)
             )
         }
         Box(
             modifier = Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
-                    colors = listOf(Color.Black.copy(alpha = 0.42f), Color.Black.copy(alpha = 0.08f), Color.Black.copy(alpha = 0.48f), Color.Black.copy(alpha = 0.96f))
+                    colorStops = arrayOf(
+                        0.0f to Color.Black.copy(alpha = 0.18f),
+                        0.34f to Color.Black.copy(alpha = 0.20f),
+                        0.62f to Color(0xFF09090B).copy(alpha = 0.68f),
+                        0.82f to Color(0xFF09090B).copy(alpha = 0.96f),
+                        1.0f to Color(0xFF09090B)
+                    )
                 )
             )
         )
         Surface(
-            modifier = Modifier.align(Alignment.TopStart).padding(start = 18.dp, top = 44.dp).size(44.dp).clickable(onClick = onBack),
+            modifier = Modifier.align(Alignment.TopStart)
+                .padding(start = 18.dp, top = 16.dp)
+                .size(42.dp)
+                .clickable(onClick = onBack),
             shape = CircleShape,
             color = Color.Black.copy(alpha = 0.42f)
         ) {
@@ -391,47 +403,114 @@ private fun MovieHero(details: MovieDetails, onBack: () -> Unit, onTrailerClick:
                 Icon(Icons.Filled.ArrowBack, contentDescription = "Go back", tint = Color.White)
             }
         }
-        Row(
-            modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp),
-            horizontalArrangement = Arrangement.spacedBy(17.dp),
-            verticalAlignment = Alignment.Bottom
+        Column(
+            modifier = Modifier.align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(11.dp)
         ) {
-            AsyncImage(
-                model = movie.posterPath?.let { "https://image.tmdb.org/t/p/w500$it" },
-                contentDescription = "Poster for " + movie.title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.width(116.dp).height(172.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.12f))
+            Text(
+                movie.title,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(movie.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                if (details.tagline.isNotBlank()) {
-                    Text(details.tagline, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.78f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Icon(Icons.Filled.Star, contentDescription = null, tint = Color(0xFFFFC46B), modifier = Modifier.size(17.dp))
-                    Text("%.1f".format(movie.voteAverage), color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                    Text("  •  " + (movie.releaseDate?.take(4)?.ifBlank { "Year unknown" } ?: "Year unknown"), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium)
-                }
-                val runtime = details.runtimeMinutes?.let { if (it >= 60) (it / 60).toString() + "h " + (it % 60) + "m" else it.toString() + "m" }
-                if (runtime != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Icon(Icons.Filled.Schedule, contentDescription = null, tint = Color.White.copy(alpha = 0.78f), modifier = Modifier.size(15.dp))
-                        Text(runtime, color = Color.White.copy(alpha = 0.82f), style = MaterialTheme.typography.labelMedium)
-                    }
-                }
-                if (details.trailers.any { it.site.equals("YouTube", ignoreCase = true) && it.type.equals("Trailer", ignoreCase = true) && it.key.isNotBlank() }) {
-                    Button(
-                        onClick = onTrailerClick,
-                        contentPadding = PaddingValues(horizontal = 15.dp, vertical = 7.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
-                    ) {
-                        Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text("  Watch trailer", style = MaterialTheme.typography.labelLarge)
-                    }
+            if (details.tagline.isNotBlank()) {
+                Text(
+                    details.tagline,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.76f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(Icons.Filled.Star, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(16.dp))
+                Text("%.1f".format(movie.voteAverage), color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                if (metadata.isNotBlank()) {
+                    Text("·", color = Color.White.copy(alpha = 0.55f))
+                    Text(metadata, color = Color.White.copy(alpha = 0.78f), style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
+            Button(
+                onClick = onPlayMovie,
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                contentPadding = PaddingValues(horizontal = 18.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 1.dp, pressedElevation = 0.dp)
+            ) {
+                Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(21.dp))
+                Text("  Play", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                HeroIconAction(
+                    icon = Icons.Filled.PlayArrow,
+                    label = "Trailer",
+                    selected = false,
+                    enabled = trailerAvailable,
+                    onClick = onTrailerClick
+                )
+                HeroIconAction(
+                    icon = if (collection.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                    label = "Favorite",
+                    selected = collection.isFavorite,
+                    onClick = onFavoriteClick
+                )
+                HeroIconAction(
+                    icon = if (collection.isWatchlisted) Icons.Filled.BookmarkAdd else Icons.Outlined.BookmarkBorder,
+                    label = "Watchlist",
+                    selected = collection.isWatchlisted,
+                    onClick = onWatchlistClick
+                )
+                HeroIconAction(
+                    icon = if (collection.isWatched) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircleOutline,
+                    label = "Watched",
+                    selected = collection.isWatched,
+                    onClick = onWatchedClick
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun HeroIconAction(
+    icon: ImageVector,
+    label: String,
+    selected: Boolean,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier.clickable(enabled = enabled, onClick = onClick).padding(horizontal = 8.dp, vertical = 3.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = when {
+                !enabled -> Color.White.copy(alpha = 0.30f)
+                selected -> MaterialTheme.colorScheme.primary
+                else -> Color.White.copy(alpha = 0.82f)
+            },
+            modifier = Modifier.size(22.dp)
+        )
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (enabled) Color.White.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.30f)
+        )
     }
 }
 
@@ -484,29 +563,12 @@ private fun OverviewSection(overview: String) {
 }
 
 @Composable
-private fun MovieInformation(details: MovieDetails) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionHeading("MOVIE DETAILS", "A few more details about this production")
-        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                InfoLine("Original title", details.originalTitle.ifBlank { details.movie.title })
-                InfoLine("Status", details.status.ifBlank { "Not available" })
-                InfoLine("Language", details.movie.originalLanguage.uppercase().ifBlank { "Not available" })
-                if (details.productionCountries.isNotEmpty()) InfoLine("Countries", details.productionCountries.joinToString())
-                if (details.spokenLanguages.isNotEmpty()) InfoLine("Spoken languages", details.spokenLanguages.joinToString())
-                if (details.productionCompanies.isNotEmpty()) InfoLine("Production", details.productionCompanies.joinToString { it.name })
-                if (details.budget > 0) InfoLine("Budget", "$" + "%,d".format(details.budget))
-                if (details.revenue > 0) InfoLine("Revenue", "$" + "%,d".format(details.revenue))
-            }
-        }
-    }
-}
-
-@Composable
 private fun SectionHeading(title: String, subtitle: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(if (subtitle.isBlank()) 0.dp else 4.dp)) {
         Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold, letterSpacing = MaterialTheme.typography.labelLarge.letterSpacing * 1.15f)
-        Text(subtitle, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold)
+        if (subtitle.isNotBlank()) {
+            Text(subtitle, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 
@@ -523,29 +585,62 @@ private fun InfoLine(label: String, value: String) {
 }
 
 @Composable
-private fun MovieShelf(title: String, subtitle: String, movies: List<Movie>, onMovieClick: (Int) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionHeading(title, subtitle)
-        LazyRow(contentPadding = PaddingValues(end = 4.dp), horizontalArrangement = Arrangement.spacedBy(13.dp)) {
-            items(movies, key = { it.id }) { movie ->
-                Column(
-                    modifier = Modifier.width(138.dp).clickable { onMovieClick(movie.id) },
-                    verticalArrangement = Arrangement.spacedBy(7.dp)
-                ) {
-                    Box(modifier = Modifier.width(138.dp).height(204.dp).clip(RoundedCornerShape(15.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
-                        movie.posterPath?.let { path ->
-                            AsyncImage(
-                                model = "https://image.tmdb.org/t/p/w500$path",
-                                contentDescription = "Poster for " + movie.title,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
+private fun RecommendationTab(label: String, selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier.clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) Color(0xFF8B9CFF) else Color.Transparent
+    ) {
+        Text(
+            label,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            style = MaterialTheme.typography.labelSmall,
+            color = if (selected) Color(0xFF09090B) else MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+        )
+    }
+}
+
+@Composable
+private fun MovieShelf(movies: List<Movie>, onMovieClick: (Int) -> Unit) {
+    LazyRow(contentPadding = PaddingValues(end = 4.dp), horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+        items(movies.distinctBy { it.id }, key = { it.id }) { movie ->
+            val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+            val releaseDate = movie.releaseDate?.takeIf { it.length >= 10 }?.take(10)
+            val unreleased = releaseDate == null || releaseDate > today
+            val showRating = movie.voteAverage > 0.0 && !unreleased
+            Column(
+                modifier = Modifier.width(138.dp).clickable { onMovieClick(movie.id) },
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Box(modifier = Modifier.width(138.dp).height(204.dp).clip(RoundedCornerShape(15.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                    movie.posterPath?.let { path ->
+                        AsyncImage(
+                            model = "https://image.tmdb.org/t/p/w500$path",
+                            contentDescription = "Poster for " + movie.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
                     }
-                    Text(movie.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                }
+                Text(
+                    movie.title,
+                    modifier = Modifier.fillMaxWidth().height(40.dp),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Row(
+                    modifier = Modifier.height(18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (showRating) {
                         Icon(Icons.Filled.Star, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(14.dp))
-                        Text("%.1f".format(movie.voteAverage), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("%.1f".format(java.util.Locale.US, movie.voteAverage), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        Text("TBA", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
                     }
                 }
             }

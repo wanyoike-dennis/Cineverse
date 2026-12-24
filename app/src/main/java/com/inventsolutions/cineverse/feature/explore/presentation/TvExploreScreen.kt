@@ -51,6 +51,7 @@ import coil.compose.AsyncImage
 import com.inventsolutions.cineverse.core.designsystem.components.DiscoveryMediaType
 import com.inventsolutions.cineverse.core.designsystem.components.MediaTypeSelector
 import com.inventsolutions.cineverse.domain.model.TvShow
+import com.inventsolutions.cineverse.core.designsystem.components.ShimmerPlaceholder
 
 @Composable
 fun TvExploreScreen(
@@ -65,11 +66,6 @@ fun TvExploreScreen(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
             .statusBarsPadding().padding(horizontal = 18.dp).padding(top = 18.dp)
     ) {
-        MediaTypeSelector(
-            selected = DiscoveryMediaType.TV_SHOWS,
-            onSelected = { if (it == DiscoveryMediaType.MOVIES) onSwitchToMovies() }
-        )
-        Spacer(Modifier.height(18.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.weight(1f)) {
@@ -77,13 +73,12 @@ fun TvExploreScreen(
                 Text("Find your next favourite series", style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.size(44.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.Tv, contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-                }
-            }
+            MediaTypeSelector(
+                selected = DiscoveryMediaType.TV_SHOWS,
+                onSelected = { if (it == DiscoveryMediaType.MOVIES) onSwitchToMovies() },
+                compact = true,
+                modifier = Modifier.width(132.dp)
+            )
         }
         Spacer(Modifier.height(18.dp))
         TvGenreDropdown(
@@ -100,9 +95,7 @@ fun TvExploreScreen(
         }
         Spacer(Modifier.height(14.dp))
         when {
-            state.isLoading && state.shows.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
+            state.isLoading && state.shows.isEmpty() -> TvExploreLoading()
             state.error != null && state.shows.isEmpty() -> Column(
                 modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
@@ -244,6 +237,55 @@ private fun TvGenreDropdown(
                     expanded = false
                     onSelected(genre)
                 })
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun TvExploreLoading() {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                ShimmerPlaceholder(Modifier.width(142.dp).height(19.dp), cornerRadius = 6.dp)
+                ShimmerPlaceholder(Modifier.width(188.dp).height(12.dp), cornerRadius = 5.dp)
+            }
+            ShimmerPlaceholder(Modifier.size(34.dp), cornerRadius = 17.dp)
+        }
+
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 112.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 28.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            userScrollEnabled = false
+        ) {
+            items(12) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    ShimmerPlaceholder(
+                        modifier = Modifier.fillMaxWidth().aspectRatio(0.68f),
+                        cornerRadius = 11.dp
+                    )
+                    ShimmerPlaceholder(
+                        modifier = Modifier.fillMaxWidth(0.84f).height(12.dp),
+                        cornerRadius = 5.dp
+                    )
+                    ShimmerPlaceholder(
+                        modifier = Modifier.fillMaxWidth(0.58f).height(9.dp),
+                        cornerRadius = 5.dp
+                    )
+                }
             }
         }
     }

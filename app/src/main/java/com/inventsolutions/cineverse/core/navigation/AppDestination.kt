@@ -15,6 +15,7 @@ object AppDestination {
     const val PersonProfile = "person/{personId}"
     const val Player = "player?mediaUrl={mediaUrl}&title={title}"
     const val YouTubeTrailer = "trailer?videoId={videoId}&title={title}"
+    const val VidApiPlayer = "vidapi?tmdbId={tmdbId}&mediaType={mediaType}&title={title}&season={season}&episode={episode}"
 
     fun movieDetails(movieId: Int) = "movie/$movieId"
     fun tvShowDetails(tvShowId: Int) = "tv/$tvShowId"
@@ -22,4 +23,6 @@ object AppDestination {
     fun player(mediaUrl: String, title: String = "") =
         "player?mediaUrl=${Uri.encode(mediaUrl)}&title=${Uri.encode(title)}"
     fun youTubeTrailer(videoId: String, title: String = "") = "trailer?videoId=${Uri.encode(videoId)}&title=${Uri.encode(title)}"
+    fun vidApiPlayback(tmdbId: Int, mediaType: String, title: String, season: Int? = null, episode: Int? = null) =
+        "vidapi?tmdbId=$tmdbId&mediaType=${Uri.encode(mediaType)}&title=${Uri.encode(title)}&season=${season ?: 0}&episode=${episode ?: 0}"
 }

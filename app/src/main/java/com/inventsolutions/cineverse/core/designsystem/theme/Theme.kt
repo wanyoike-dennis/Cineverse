@@ -26,7 +26,7 @@ private val CineverseDarkColorScheme = darkColorScheme(
 )
 
 private val CineverseLightColorScheme = lightColorScheme(
-    primary = Color(0xFF4355B9),
+    primary = Color(0xFFB85C00),
     onPrimary = Color.White,
     secondary = Color(0xFF087E70),
     onSecondary = Color.White,

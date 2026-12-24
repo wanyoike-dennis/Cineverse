@@ -53,7 +53,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
@@ -64,9 +63,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.inventsolutions.cineverse.domain.model.MovieDiscoveryFilters
 import com.inventsolutions.cineverse.core.designsystem.components.DiscoveryMediaType
 import com.inventsolutions.cineverse.core.designsystem.components.MediaTypeSelector
+import com.inventsolutions.cineverse.core.designsystem.components.ShimmerPlaceholder
 import java.util.Calendar
-
-private val ExploreAccent = Color(0xFFF04B16)
 
 @Composable
 fun ExploreScreen(
@@ -109,11 +107,6 @@ private fun MovieExploreScreen(
             .padding(horizontal = 18.dp)
             .padding(top = 18.dp)
     ) {
-        MediaTypeSelector(
-            selected = DiscoveryMediaType.MOVIES,
-            onSelected = { if (it == DiscoveryMediaType.TV_SHOWS) onSwitchToTv() }
-        )
-        Spacer(Modifier.height(16.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -132,20 +125,12 @@ private fun MovieExploreScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = CircleShape,
-                modifier = Modifier.size(44.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Outlined.Movie,
-                        contentDescription = null,
-                        tint = ExploreAccent,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-            }
+            MediaTypeSelector(
+                selected = DiscoveryMediaType.MOVIES,
+                onSelected = { if (it == DiscoveryMediaType.TV_SHOWS) onSwitchToTv() },
+                compact = true,
+                modifier = Modifier.width(132.dp)
+            )
         }
 
         Spacer(Modifier.height(20.dp))
@@ -157,7 +142,7 @@ private fun MovieExploreScreen(
             Icon(
                 Icons.Outlined.Tune,
                 contentDescription = null,
-                tint = ExploreAccent,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(19.dp)
             )
             Spacer(Modifier.width(8.dp))
@@ -176,10 +161,10 @@ private fun MovieExploreScreen(
                         Icons.Outlined.RestartAlt,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
-                        tint = ExploreAccent
+                        tint = MaterialTheme.colorScheme.primary
                     )
                     Spacer(Modifier.width(4.dp))
-                    Text("Reset", color = ExploreAccent)
+                    Text("Reset", color = MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -276,7 +261,7 @@ private fun MovieExploreScreen(
                     if (state.isLoading) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
-                            color = ExploreAccent,
+                            color = MaterialTheme.colorScheme.primary,
                             strokeWidth = 2.dp
                         )
                     }
@@ -317,7 +302,7 @@ private fun MovieExploreScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 CircularProgressIndicator(
-                                    color = ExploreAccent,
+                                    color = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(22.dp),
                                     strokeWidth = 2.dp
                                 )
@@ -337,13 +322,13 @@ private fun MovieExploreScreen(
                                 ) {
                                     Text(
                                         "Load more movies",
-                                        color = ExploreAccent,
+                                        color = MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                     Icon(
                                         imageVector = Icons.Outlined.KeyboardArrowDown,
                                         contentDescription = null,
-                                        tint = ExploreAccent,
+                                        tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -424,7 +409,7 @@ private fun FilterDropdown(
 
     Box(modifier = modifier) {
         Surface(
-            color = if (isFiltered) ExploreAccent.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant,
+            color = if (isFiltered) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant,
             shape = RoundedCornerShape(13.dp),
             modifier = Modifier
                 .clip(RoundedCornerShape(13.dp))
@@ -438,7 +423,7 @@ private fun FilterDropdown(
                     Icon(
                         leadingIcon,
                         contentDescription = null,
-                        tint = ExploreAccent,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(17.dp)
                     )
                     Spacer(Modifier.width(7.dp))
@@ -448,7 +433,7 @@ private fun FilterDropdown(
                     Text(
                         selected,
                         style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
-                        color = if (isFiltered) ExploreAccent else MaterialTheme.colorScheme.onSurface,
+                        color = if (isFiltered) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -480,7 +465,7 @@ private fun FilterDropdown(
                             Icon(
                                 Icons.Outlined.Check,
                                 contentDescription = "Selected",
-                                tint = ExploreAccent
+                                tint = MaterialTheme.colorScheme.primary
                             )
                         }
                     } else null,
@@ -496,11 +481,48 @@ private fun FilterDropdown(
 
 @Composable
 private fun ExploreLoading() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator(color = ExploreAccent)
-            Spacer(Modifier.height(12.dp))
-            Text("Finding films for you...", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                ShimmerPlaceholder(Modifier.width(142.dp).height(19.dp), cornerRadius = 6.dp)
+                ShimmerPlaceholder(Modifier.width(188.dp).height(12.dp), cornerRadius = 5.dp)
+            }
+            ShimmerPlaceholder(Modifier.size(34.dp), cornerRadius = 17.dp)
+        }
+
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 112.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 28.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            userScrollEnabled = false
+        ) {
+            items(12) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    ShimmerPlaceholder(
+                        modifier = Modifier.fillMaxWidth().aspectRatio(0.68f),
+                        cornerRadius = 11.dp
+                    )
+                    ShimmerPlaceholder(
+                        modifier = Modifier.fillMaxWidth(0.84f).height(12.dp),
+                        cornerRadius = 5.dp
+                    )
+                    ShimmerPlaceholder(
+                        modifier = Modifier.fillMaxWidth(0.58f).height(9.dp),
+                        cornerRadius = 5.dp
+                    )
+                }
+            }
         }
     }
 }
@@ -515,7 +537,7 @@ private fun ExploreEmpty() {
             Icon(
                 Icons.Outlined.Movie,
                 contentDescription = null,
-                tint = ExploreAccent,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(42.dp)
             )
             Spacer(Modifier.height(14.dp))
@@ -573,7 +595,7 @@ private fun InlineNotice(
                 overflow = TextOverflow.Ellipsis
             )
             TextButton(onClick = onAction) {
-                Text(action, color = ExploreAccent)
+                Text(action, color = MaterialTheme.colorScheme.primary)
             }
         }
     }

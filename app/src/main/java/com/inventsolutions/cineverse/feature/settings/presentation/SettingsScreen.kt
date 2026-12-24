@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LightMode
@@ -61,6 +62,7 @@ fun SettingsScreen(
     onThemeModeSelected: (ThemeMode) -> Unit,
     onAboutClick: () -> Unit,
     onPrivacyClick: () -> Unit,
+    onMedia3TestClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
@@ -260,6 +262,29 @@ fun SettingsScreen(
                                     }
                                 }
                             }
+                        }
+                    }
+                }
+            }
+
+            if (BuildConfig.DEBUG) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SettingsSectionHeader(
+                            title = "Developer tools",
+                            subtitle = "Debug-only tools for testing playback."
+                        )
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(22.dp),
+                            colors = CardDefaults.cardColors(containerColor = colors.surface)
+                        ) {
+                            SettingsActionRow(
+                                icon = { Icon(Icons.Outlined.PlayCircle, contentDescription = null) },
+                                title = "Test Media3 player",
+                                description = "Open a sample video in the native player and test its controls.",
+                                onClick = onMedia3TestClick
+                            )
                         }
                     }
                 }

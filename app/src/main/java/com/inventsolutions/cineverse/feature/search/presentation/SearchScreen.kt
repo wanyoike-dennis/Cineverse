@@ -1,6 +1,5 @@
 package com.inventsolutions.cineverse.feature.search.presentation
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +45,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -57,8 +55,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.inventsolutions.cineverse.domain.model.Movie
 import com.inventsolutions.cineverse.domain.model.Person
-
-private val SearchAccent = Color(0xFFF04B16)
+import com.inventsolutions.cineverse.core.designsystem.components.DiscoveryMediaType
+import com.inventsolutions.cineverse.core.designsystem.components.MediaTypeSelector
 
 @Composable
 fun SearchScreen(
@@ -76,19 +74,47 @@ fun SearchScreen(
             .padding(horizontal = 18.dp)
             .padding(top = 18.dp)
     ) {
-        Text(
-            text = "Find your next favourite",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground
-        )
-        Spacer(Modifier.height(5.dp))
-        Text(
-            text = "Search movies, actors and filmmakers",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(20.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Find your next favourite",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = "Search movies, actors and filmmakers",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            MediaTypeSelector(
+                selected = if (state.selectedTab == SearchTab.MOVIES) {
+                    DiscoveryMediaType.MOVIES
+                } else {
+                    DiscoveryMediaType.TV_SHOWS
+                },
+                onSelected = {
+                    viewModel.selectTab(
+                        if (it == DiscoveryMediaType.MOVIES) SearchTab.MOVIES else SearchTab.PEOPLE
+                    )
+                },
+                modifier = Modifier.width(132.dp),
+                compact = true,
+                secondLabel = "People",
+                secondIcon = Icons.Outlined.PersonSearch
+            )
+        }
+        Spacer(Modifier.height(18.dp))
 
         SearchInput(
             query = state.query,
@@ -97,12 +123,6 @@ fun SearchScreen(
             onSearch = viewModel::submitSearch
         )
         Spacer(Modifier.height(16.dp))
-
-        SearchTypeSelector(
-            selectedTab = state.selectedTab,
-            onSelect = viewModel::selectTab
-        )
-        Spacer(Modifier.height(14.dp))
 
         when {
             state.query.isBlank() -> RecentSearches(
@@ -218,7 +238,7 @@ private fun SearchInput(
             Icon(
                 imageVector = Icons.Outlined.Search,
                 contentDescription = null,
-                tint = SearchAccent,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(22.dp)
             )
             Spacer(Modifier.width(11.dp))
@@ -258,51 +278,6 @@ private fun SearchInput(
 }
 
 @Composable
-private fun SearchTypeSelector(
-    selectedTab: SearchTab,
-    onSelect: (SearchTab) -> Unit
-) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(15.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            SearchTab.entries.forEach { tab ->
-                val selected = selectedTab == tab
-                val background by animateColorAsState(
-                    targetValue = if (selected) SearchAccent else Color.Transparent,
-                    label = "search-tab-background"
-                )
-                Surface(
-                    color = background,
-                    shape = RoundedCornerShape(11.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable(role = Role.Tab) { onSelect(tab) }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(vertical = 11.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = if (tab == SearchTab.MOVIES) "Movies" else "People",
-                            color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun RecentSearches(
     searches: List<String>,
     onSelect: (String) -> Unit,
@@ -324,7 +299,7 @@ private fun RecentSearches(
                     Icon(
                         Icons.Outlined.Search,
                         contentDescription = null,
-                        tint = SearchAccent,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(29.dp)
                     )
                 }
@@ -357,7 +332,7 @@ private fun RecentSearches(
                     fontWeight = FontWeight.Bold
                 )
                 TextButton(onClick = onClear) {
-                    Text("Clear all", color = SearchAccent)
+                    Text("Clear all", color = MaterialTheme.colorScheme.primary)
                 }
             }
             searches.forEach { query ->
@@ -460,7 +435,7 @@ private fun MovieSearchResult(movie: Movie, onClick: () -> Unit) {
                     Icon(
                         Icons.Outlined.Star,
                         contentDescription = null,
-                        tint = SearchAccent,
+                        tint = MaterialTheme.colorScheme.tertiary,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(Modifier.width(4.dp))
@@ -472,7 +447,7 @@ private fun MovieSearchResult(movie: Movie, onClick: () -> Unit) {
                 }
                 Text(
                     "View movie details  →",
-                    color = SearchAccent,
+                    color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -516,7 +491,7 @@ private fun PersonSearchResult(person: Person, onClick: () -> Unit) {
                 Text(
                     person.knownForDepartment.ifBlank { "Film professional" },
                     style = MaterialTheme.typography.labelMedium,
-                    color = SearchAccent
+                    color = MaterialTheme.colorScheme.primary
                 )
                 if (person.knownFor.isNotEmpty()) {
                     Text(
@@ -552,7 +527,7 @@ private fun SearchEmptyState(
             Icon(
                 icon,
                 contentDescription = null,
-                tint = SearchAccent,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(42.dp)
             )
             Spacer(Modifier.height(14.dp))
@@ -571,7 +546,7 @@ private fun SearchEmptyState(
 private fun SearchLoading() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator(color = SearchAccent)
+            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(12.dp))
             Text("Finding matches...", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -601,6 +576,6 @@ private fun LoadingMore() {
             .padding(18.dp),
         contentAlignment = Alignment.Center
     ) {
-        CircularProgressIndicator(color = SearchAccent)
+        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
     }
 }
