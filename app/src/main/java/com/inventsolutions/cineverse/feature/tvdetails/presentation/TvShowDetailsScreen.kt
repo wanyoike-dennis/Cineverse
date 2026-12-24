@@ -621,7 +621,7 @@ private fun TvEpisodeDetailsDialog(
                     modifier = Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("★ %.1f".format(details?.episode?.voteAverage ?: episode.voteAverage), color = Color(0xFFFFC247), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    Text("★ %.1f".format(details?.episode?.voteAverage ?: episode.voteAverage), color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                     (details?.episode?.runtimeMinutes ?: episode.runtimeMinutes)?.let { Text(it.toString() + " min", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     (details?.episode?.airDate ?: episode.airDate)?.let { Text(formatAirDate(it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
