@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -186,7 +187,7 @@ private fun FeaturedTvShow(show: TvShow, onClick: () -> Unit) {
                 color = Color.White, fontWeight = FontWeight.Bold,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text("★  ${"%.1f".format(show.voteAverage)}  •  ${show.firstAirDate?.take(4).orEmpty()}",
-                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f))
+                style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.82f))
         }
     }
 }
