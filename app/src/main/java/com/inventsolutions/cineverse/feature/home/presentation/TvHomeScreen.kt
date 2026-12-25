@@ -181,9 +181,9 @@ private fun FeaturedTvShow(show: TvShow, onClick: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Text("FEATURED SERIES", style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
+                color = Color.White, fontWeight = FontWeight.Bold)
             Text(show.name, style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold,
+                color = Color.White, fontWeight = FontWeight.Bold,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text("★  ${"%.1f".format(show.voteAverage)}  •  ${show.firstAirDate?.take(4).orEmpty()}",
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f))
