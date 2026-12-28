@@ -618,6 +618,7 @@ private class VidApiPlayerHostLayout(
         customViewCallback?.onCustomViewHidden()
         customViewCallback = null
         restoreWindowAndOrientation()
+        playerWebView?.requestFocus()
         onFullscreenChanged(false)
     }
 
@@ -638,7 +639,10 @@ private class VidApiPlayerHostLayout(
         activity?.let { host ->
             previousRequestedOrientation = host.requestedOrientation
             previousSystemUiVisibility = host.window.decorView.systemUiVisibility
-            host.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            val uiModeManager = host.getSystemService(Context.UI_MODE_SERVICE) as? android.app.UiModeManager
+            if (uiModeManager?.currentModeType != android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) {
+                host.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            }
             host.window.decorView.systemUiVisibility = (
                 View.SYSTEM_UI_FLAG_FULLSCREEN or
                     View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
@@ -716,13 +720,27 @@ private class VidApiProgressBridge(
 
 private class VidApiAspectRatioFrameLayout(context: Context) : FrameLayout(context) {
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val availableWidth = MeasureSpec.getSize(widthMeasureSpec)
-        val availableHeight = MeasureSpec.getSize(heightMeasureSpec)
-        val width = minOf(availableWidth, (availableHeight * 16f / 9f).toInt())
-        val height = (width * 9f / 16f).toInt()
+        val widthMode = MeasureSpec.getMode(widthMeasureSpec)
+        val heightMode = MeasureSpec.getMode(heightMeasureSpec)
+        val widthLimit = MeasureSpec.getSize(widthMeasureSpec)
+        val heightLimit = MeasureSpec.getSize(heightMeasureSpec)
+
+        val maxWidth = if (widthMode == MeasureSpec.UNSPECIFIED) {
+            resources.displayMetrics.widthPixels
+        } else widthLimit
+        val maxHeight = if (heightMode == MeasureSpec.UNSPECIFIED) {
+            resources.displayMetrics.heightPixels
+        } else heightLimit
+
+        // Fit a 16:9 player inside the available window without stretching or
+        // allowing an unspecified measure dimension to collapse the video.
+        val widthFromHeight = (maxHeight * 16f / 9f).toInt()
+        val measuredWidth = minOf(maxWidth, widthFromHeight).coerceAtLeast(1)
+        val measuredHeight = (measuredWidth * 9f / 16f).toInt().coerceAtLeast(1)
+
         super.onMeasure(
-            MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
-            MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY)
+            MeasureSpec.makeMeasureSpec(measuredWidth, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(measuredHeight, MeasureSpec.EXACTLY)
         )
     }
 }
