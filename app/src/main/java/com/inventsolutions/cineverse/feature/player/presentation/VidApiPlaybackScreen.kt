@@ -18,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.content.pm.ActivityInfo
 import android.content.res.ColorStateList
 import android.graphics.Color as AndroidColor
@@ -176,7 +177,7 @@ private class VidApiPlayerHostLayout(
     season: Int?,
     episode: Int?,
     savedProgress: PlaybackProgressEntity?,
-    progressDao: PlaybackProgressDao,
+    private val progressDao: PlaybackProgressDao,
     private val onWebViewCreated: (WebView?) -> Unit,
     private val onFullscreenChanged: (Boolean) -> Unit,
     private val onBack: () -> Unit
@@ -203,6 +204,7 @@ private class VidApiPlayerHostLayout(
     private var previousSystemUiVisibility: Int? = null
     private var playerWebView: WebView? = null
     private var progressBridge: VidApiProgressBridge? = null
+    private val hostScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     init {
         setBackgroundColor(AndroidColor.BLACK)
@@ -295,6 +297,48 @@ private class VidApiPlayerHostLayout(
                 layoutParams = LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)
             }
             addView(titleView)
+
+            if (savedProgress != null) {
+                val startOverButton = TextView(context).apply {
+                    text = "Start over"
+                    textSize = 13f
+                    gravity = Gravity.CENTER
+                    setTextColor(AndroidColor.WHITE)
+                    isFocusable = true
+                    isFocusableInTouchMode = true
+                    contentDescription = "Start playback from the beginning"
+                    background = GradientDrawable().apply {
+                        cornerRadius = dp(10).toFloat()
+                        setColor(0xFF35415A.toInt())
+                        setStroke(dp(1), 0xFF65718B.toInt())
+                    }
+                    setPadding(dp(14), dp(9), dp(14), dp(9))
+                    setOnClickListener {
+                        hostScope.launch {
+                            withContext(Dispatchers.IO) {
+                                progressDao.clearProgress(progressKey)
+                            }
+                            val restartUrl = buildVidApiEmbedUrl(
+                                tmdbId = tmdbId,
+                                mediaType = mediaType,
+                                season = season,
+                                episode = episode,
+                                resumeAtSeconds = null
+                            )
+                            val quotedUrl = org.json.JSONObject.quote(restartUrl)
+                            playerWebView?.evaluateJavascript(
+                                "document.getElementById('vidapi-player').src = $quotedUrl;",
+                                null
+                            )
+                        }
+                    }
+                    layoutParams = LinearLayout.LayoutParams(
+                        LayoutParams.WRAP_CONTENT,
+                        dp(40)
+                    )
+                }
+                addView(startOverButton)
+            }
         }
         mainContent.addView(header)
 
@@ -512,6 +556,7 @@ private class VidApiPlayerHostLayout(
     }
 
     fun dispose() {
+        hostScope.cancel()
         exitFullscreen()
         progressBridge?.dispose()
         progressBridge = null
