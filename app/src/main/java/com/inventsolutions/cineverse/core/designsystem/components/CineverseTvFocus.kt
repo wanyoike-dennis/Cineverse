@@ -15,18 +15,21 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.compose.material3.MaterialTheme
 import kotlinx.coroutines.launch
 
 /**
  * High-contrast focus treatment for TV remote and keyboard navigation.
- * Focused targets are also brought into view so D-pad navigation does not
- * leave the active item clipped at the edge of a scrolling container.
+ *
+ * Apply this modifier before clickable/focusable so its focus observer is
+ * positioned before the focus target. The decoration deliberately does not
+ * clip its content: poster titles and metadata remain readable while focused.
  */
 fun Modifier.cineverseTvFocusable(): Modifier = composed {
     var isFocused by remember { mutableStateOf(false) }
@@ -35,40 +38,42 @@ fun Modifier.cineverseTvFocusable(): Modifier = composed {
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
     val scale by animateFloatAsState(
-        targetValue = if (isFocused) 1.11f else 1f,
-        animationSpec = tween(durationMillis = 130),
+        targetValue = if (isFocused) 1.07f else 1f,
+        animationSpec = tween(durationMillis = 150),
         label = "cineverseTvFocusScale"
     )
+
     this
         .bringIntoViewRequester(bringIntoViewRequester)
-        .onFocusChanged {
-            isFocused = it.isFocused
-            if (it.isFocused) {
+        .onFocusChanged { state ->
+            isFocused = state.isFocused
+            if (state.isFocused) {
                 scope.launch { bringIntoViewRequester.bringIntoView() }
             }
         }
+        .zIndex(if (isFocused) 1f else 0f)
         .graphicsLayer {
             scaleX = scale
             scaleY = scale
+            clip = false
         }
         .shadow(
-            elevation = if (isFocused) 26.dp else 0.dp,
+            elevation = if (isFocused) 22.dp else 0.dp,
             shape = shape,
             clip = false
         )
-        .clip(shape)
         .background(
-            color = focusColor.copy(alpha = if (isFocused) 0.48f else 0f),
+            color = if (isFocused) focusColor.copy(alpha = 0.20f) else Color.Transparent,
             shape = shape
         )
         .border(
-            width = if (isFocused) 7.dp else 0.dp,
-            color = if (isFocused) androidx.compose.ui.graphics.Color.White else focusColor.copy(alpha = 0f),
+            width = if (isFocused) 4.dp else 0.dp,
+            color = if (isFocused) Color.White else Color.Transparent,
             shape = shape
         )
         .border(
-            width = if (isFocused) 3.dp else 0.dp,
-            color = if (isFocused) focusColor else focusColor.copy(alpha = 0f),
+            width = if (isFocused) 2.dp else 0.dp,
+            color = if (isFocused) focusColor else Color.Transparent,
             shape = shape
         )
 }
