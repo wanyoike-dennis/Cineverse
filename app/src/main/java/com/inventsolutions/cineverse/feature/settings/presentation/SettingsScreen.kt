@@ -83,21 +83,33 @@ fun SettingsScreen(
                 horizontal = 20.dp,
                 vertical = 22.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             item {
-                SettingsHero()
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        "Settings",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = colors.onBackground,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "Manage your Cineverse experience.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant
+                    )
+                }
             }
 
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SettingsSectionHeader(
                         title = "Appearance",
-                        subtitle = "Set the mood for your next movie night."
+                        subtitle = "Choose how Cineverse looks."
                     )
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(18.dp),
                         colors = CardDefaults.cardColors(containerColor = colors.surface)
                     ) {
                         Column(
@@ -143,7 +155,7 @@ fun SettingsScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SettingsSectionHeader(
                         title = "Your data",
-                        subtitle = "Keep your local app data tidy and in your control."
+                        subtitle = "Manage space and your local activity."
                     )
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -267,34 +279,11 @@ fun SettingsScreen(
                 }
             }
 
-            if (BuildConfig.DEBUG) {
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        SettingsSectionHeader(
-                            title = "Developer tools",
-                            subtitle = "Debug-only tools for testing playback."
-                        )
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(22.dp),
-                            colors = CardDefaults.cardColors(containerColor = colors.surface)
-                        ) {
-                            SettingsActionRow(
-                                icon = { Icon(Icons.Outlined.PlayCircle, contentDescription = null) },
-                                title = "Test Media3 player",
-                                description = "Open a sample video in the native player and test its controls.",
-                                onClick = onMedia3TestClick
-                            )
-                        }
-                    }
-                }
-            }
-
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SettingsSectionHeader(
                         title = "About Cineverse",
-                        subtitle = "A little more about the app."
+                        subtitle = "App details and policies."
                     )
                     Card(
                         modifier = Modifier.fillMaxWidth(),
