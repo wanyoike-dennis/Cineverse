@@ -9,6 +9,7 @@ import com.inventsolutions.cineverse.data.local.dao.CachedMovieDetailsDao
 import com.inventsolutions.cineverse.data.local.dao.CachedTvDetailsDao
 import com.inventsolutions.cineverse.data.local.dao.CachedMovieCollectionDao
 import com.inventsolutions.cineverse.data.local.dao.CachedTvCollectionDao
+import com.inventsolutions.cineverse.data.local.dao.PlaybackProgressDao
 import com.inventsolutions.cineverse.data.local.dao.SavedMovieDao
 import com.inventsolutions.cineverse.data.local.dao.SavedTvShowDao
 import com.inventsolutions.cineverse.data.local.dao.WatchedTvEpisodeDao
@@ -38,7 +39,7 @@ object DatabaseModule {
             context,
             PersonalDatabase::class.java,
             PersonalDatabase.DATABASE_NAME
-        ).build()
+        ).addMigrations(PersonalDatabaseMigrations.MIGRATION_1_2).build()
 
         // Complete the legacy transfer before any personal-data DAO is exposed.
         LegacyPersonalDataMigration.migrateIfNeeded(context, database)
@@ -62,6 +63,9 @@ object DatabaseModule {
 
     @Provides fun provideWatchedTvEpisodeDao(database: PersonalDatabase): WatchedTvEpisodeDao =
         database.watchedTvEpisodeDao()
+
+    @Provides fun providePlaybackProgressDao(database: PersonalDatabase): PlaybackProgressDao =
+        database.playbackProgressDao()
 
     @Provides fun provideCachedMovieDao(database: CacheDatabase): CachedMovieDao =
         database.cachedMovieDao()
