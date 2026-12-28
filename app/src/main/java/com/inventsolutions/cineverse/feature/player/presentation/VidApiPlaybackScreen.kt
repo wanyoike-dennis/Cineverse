@@ -50,6 +50,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
@@ -101,6 +102,7 @@ fun VidApiPlaybackScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val screenScope = rememberCoroutineScope()
     val progressDao = remember(context) {
         EntryPointAccessors.fromApplication(context.applicationContext, PlaybackProgressEntryPoint::class.java)
             .playbackProgressDao()
@@ -154,7 +156,7 @@ fun VidApiPlaybackScreen(
                 TextButton(onClick = {
                     playbackDecisionMade = true
                     savedProgress = null
-                    kotlinx.coroutines.MainScope().launch {
+                    screenScope.launch {
                         withContext(Dispatchers.IO) {
                             progressDao.clearProgress(progressKey)
                         }
