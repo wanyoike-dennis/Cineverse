@@ -334,6 +334,14 @@ private class VidApiPlayerHostLayout(
                 backButton.requestFocus()
             }
 
+            val titleBlock = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(14), 0, dp(8), 0)
+                layoutParams = LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)
+                isClickable = false
+                isFocusable = false
+            }
             val titleView = TextView(context).apply {
                 text = title
                 textSize = 16f
@@ -341,11 +349,28 @@ private class VidApiPlayerHostLayout(
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 setTextColor(AndroidColor.WHITE)
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setPadding(dp(14), 0, 0, 0)
                 gravity = Gravity.CENTER_VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)
             }
-            addView(titleView)
+            val playbackContext = TextView(context).apply {
+                text = if (mediaType == "tv") {
+                    "SEASON ${season ?: 1}  •  EPISODE ${episode ?: 1}"
+                } else {
+                    "NOW PLAYING  •  MOVIE"
+                }
+                textSize = 10f
+                maxLines = 1
+                letterSpacing = 0.08f
+                setTextColor(0xFFB7C1D8.toInt())
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(3), 0, 0)
+            }
+            titleBlock.addView(titleView, LinearLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT
+            ))
+            titleBlock.addView(playbackContext, LinearLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT
+            ))
+            addView(titleBlock)
 
 
         }
