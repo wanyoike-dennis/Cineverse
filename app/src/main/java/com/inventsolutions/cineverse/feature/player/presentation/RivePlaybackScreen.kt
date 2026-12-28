@@ -8,7 +8,6 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.content.res.ColorStateList
 import android.graphics.Color as AndroidColor
-import android.net.Uri
 import android.view.Gravity
 import android.graphics.drawable.GradientDrawable
 import android.util.Log
@@ -52,19 +51,15 @@ internal fun buildRiveEmbedUrl(
     require(tmdbId > 0) { "TMDB ID must be positive." }
     require(mediaType == "movie" || mediaType == "tv") { "Unsupported media type." }
 
-    val builder = Uri.parse("$RIVE_EMBED_ORIGIN/embed/agg").buildUpon()
-        .appendQueryParameter("type", mediaType)
-        .appendQueryParameter("id", tmdbId.toString())
+    val baseUrl = "$RIVE_EMBED_ORIGIN/embed/agg?type=$mediaType&id=$tmdbId"
 
-    if (mediaType == "tv") {
-        require(season != null && season > 0 && episode != null && episode > 0) {
-            "TV playback requires a valid season and episode."
-        }
-        builder.appendQueryParameter("season", season.toString())
-            .appendQueryParameter("episode", episode.toString())
+    if (mediaType == "movie") return baseUrl
+
+    require(season != null && season > 0 && episode != null && episode > 0) {
+        "TV playback requires a valid season and episode."
     }
 
-    return builder.build().toString()
+    return "$baseUrl&season=$season&episode=$episode"
 }
 
 @Composable
