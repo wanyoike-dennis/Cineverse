@@ -479,57 +479,136 @@ private fun PlayerControlsOverlay(
         }
 
         if (errorMessage == null) {
-            Column(
-                Modifier.align(Alignment.BottomCenter)
-                    .widthIn(max = if (isLandscape) 820.dp else 620.dp)
-                    .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(if (isLandscape) 5.dp else 7.dp)
-            ) {
-                val maxPosition = durationMs.coerceAtLeast(1L).toFloat()
-                val shown = (if (isScrubbing) scrubPosition else positionMs.toFloat()).coerceIn(0f, maxPosition)
-                Slider(
-                    modifier = Modifier.fillMaxWidth().height(24.dp),
-                    value = shown,
-                    onValueChange = {
-                        if (!isScrubbing) onScrubStart()
-                        onScrubChange(it)
-                    },
-                    onValueChangeFinished = onScrubFinish,
-                    valueRange = 0f..maxPosition,
-                    enabled = durationMs > 0L,
-                    colors = SliderDefaults.colors(
-                        thumbColor = Color.White,
-                        activeTrackColor = Color(0xFFE8E2D5),
-                        inactiveTrackColor = Color.White.copy(alpha = 0.32f),
-                        activeTickColor = Color.Transparent,
-                        inactiveTickColor = Color.Transparent
+            if (isLandscape) {
+                Row(
+                    Modifier.align(Alignment.BottomCenter)
+                        .widthIn(max = 1_200.dp)
+                        .fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(24.dp)
+                ) {
+                    PlaybackTimeline(
+                        modifier = Modifier.weight(1.35f),
+                        positionMs = positionMs,
+                        durationMs = durationMs,
+                        isScrubbing = isScrubbing,
+                        scrubPosition = scrubPosition,
+                        showRemainingTime = showRemainingTime,
+                        onScrubStart = onScrubStart,
+                        onScrubChange = onScrubChange,
+                        onScrubFinish = onScrubFinish,
+                        onToggleTime = onToggleTime,
+                        compact = true
                     )
-                )
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(formatPlaybackTime(shown.toLong()), color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
-                    Spacer(Modifier.weight(1f))
-                    TextButton(onClick = onToggleTime, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
-                        val remaining = (durationMs - shown.toLong()).coerceAtLeast(0L)
-                        Text(
-                            if (showRemainingTime) "-${formatPlaybackTime(remaining)}" else formatPlaybackTime(durationMs),
-                            color = Color.White.copy(alpha = 0.86f),
-                            style = MaterialTheme.typography.labelMedium
-                        )
+                    Column(
+                        Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            QuickRailItem(Icons.Filled.ClosedCaption, "Audio", onAudio, compact = true)
+                            QuickRailItem(Icons.Filled.MoreHoriz, "More", onStream, compact = true)
+                            QuickRailItem(Icons.Filled.Speed, "Speed", onSpeed, compact = true)
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            QuickRailItem(Icons.Filled.CropFree, "Fit", onAspect, compact = true)
+                            QuickRailItem(Icons.Filled.VolumeUp, "Volume", onVolume, compact = true)
+                            QuickRailItem(Icons.Filled.ScreenRotation, "Portrait", onRotate, compact = true)
+                        }
                     }
                 }
-                Spacer(Modifier.height(if (isLandscape) 4.dp else 8.dp))
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+            } else {
+                Column(
+                    Modifier.align(Alignment.BottomCenter)
+                        .widthIn(max = 620.dp)
+                        .fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    QuickRailItem(Icons.Filled.ClosedCaption, "Audio", onAudio)
-                    QuickRailItem(Icons.Filled.MoreHoriz, "More", onStream)
-                    QuickRailItem(Icons.Filled.Speed, "Speed", onSpeed)
-                    QuickRailItem(Icons.Filled.CropFree, "Fit", onAspect)
-                    QuickRailItem(Icons.Filled.VolumeUp, "Volume", onVolume)
-                    QuickRailItem(Icons.Filled.ScreenRotation, if (isLandscape) "Portrait" else "Rotate", onRotate)
+                    PlaybackTimeline(
+                        positionMs = positionMs,
+                        durationMs = durationMs,
+                        isScrubbing = isScrubbing,
+                        scrubPosition = scrubPosition,
+                        showRemainingTime = showRemainingTime,
+                        onScrubStart = onScrubStart,
+                        onScrubChange = onScrubChange,
+                        onScrubFinish = onScrubFinish,
+                        onToggleTime = onToggleTime
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        QuickRailItem(Icons.Filled.ClosedCaption, "Audio", onAudio)
+                        QuickRailItem(Icons.Filled.MoreHoriz, "More", onStream)
+                        QuickRailItem(Icons.Filled.Speed, "Speed", onSpeed)
+                        QuickRailItem(Icons.Filled.CropFree, "Fit", onAspect)
+                        QuickRailItem(Icons.Filled.VolumeUp, "Volume", onVolume)
+                        QuickRailItem(Icons.Filled.ScreenRotation, "Rotate", onRotate)
+                    }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlaybackTimeline(
+    modifier: Modifier = Modifier,
+    positionMs: Long,
+    durationMs: Long,
+    isScrubbing: Boolean,
+    scrubPosition: Float,
+    showRemainingTime: Boolean,
+    onScrubStart: () -> Unit,
+    onScrubChange: (Float) -> Unit,
+    onScrubFinish: () -> Unit,
+    onToggleTime: () -> Unit,
+    compact: Boolean = false
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(if (compact) 1.dp else 3.dp)
+    ) {
+        val maxPosition = durationMs.coerceAtLeast(1L).toFloat()
+        val shown = (if (isScrubbing) scrubPosition else positionMs.toFloat()).coerceIn(0f, maxPosition)
+        Slider(
+            modifier = Modifier.fillMaxWidth().height(if (compact) 22.dp else 24.dp),
+            value = shown,
+            onValueChange = {
+                if (!isScrubbing) onScrubStart()
+                onScrubChange(it)
+            },
+            onValueChangeFinished = onScrubFinish,
+            valueRange = 0f..maxPosition,
+            enabled = durationMs > 0L,
+            colors = SliderDefaults.colors(
+                thumbColor = Color.White,
+                activeTrackColor = Color(0xFFE8E2D5),
+                inactiveTrackColor = Color.White.copy(alpha = 0.32f),
+                activeTickColor = Color.Transparent,
+                inactiveTickColor = Color.Transparent
+            )
+        )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                formatPlaybackTime(shown.toLong()),
+                color = Color.White,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Medium
+            )
+            Spacer(Modifier.weight(1f))
+            TextButton(
+                onClick = onToggleTime,
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+            ) {
+                val remaining = (durationMs - shown.toLong()).coerceAtLeast(0L)
+                Text(
+                    if (showRemainingTime) "-${formatPlaybackTime(remaining)}" else formatPlaybackTime(durationMs),
+                    color = Color.White.copy(alpha = 0.86f),
+                    style = MaterialTheme.typography.labelMedium
+                )
             }
         }
     }
@@ -539,21 +618,22 @@ private fun PlayerControlsOverlay(
 private fun QuickRailItem(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    compact: Boolean = false
 ) {
     Surface(
         onClick = onClick,
-        modifier = Modifier.widthIn(min = 48.dp).height(54.dp),
+        modifier = Modifier.widthIn(min = if (compact) 44.dp else 48.dp).height(if (compact) 46.dp else 54.dp),
         color = Color.Transparent,
         shape = RoundedCornerShape(12.dp)
     ) {
         Column(
-            Modifier.padding(horizontal = 5.dp, vertical = 3.dp),
+            Modifier.padding(horizontal = if (compact) 3.dp else 5.dp, vertical = 2.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Icon(icon, contentDescription = label, tint = Color.White.copy(alpha = 0.92f), modifier = Modifier.size(20.dp))
-            Spacer(Modifier.height(4.dp))
+            Icon(icon, contentDescription = label, tint = Color.White.copy(alpha = 0.92f), modifier = Modifier.size(if (compact) 18.dp else 20.dp))
+            Spacer(Modifier.height(if (compact) 2.dp else 4.dp))
             Text(
                 label,
                 color = Color.White.copy(alpha = 0.72f),
