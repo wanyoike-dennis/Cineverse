@@ -26,6 +26,8 @@ import android.content.pm.ActivityInfo
 import android.content.res.ColorStateList
 import android.graphics.Color as AndroidColor
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.graphics.drawable.GradientDrawable
 import android.view.View
@@ -236,6 +238,11 @@ private class VidApiPlayerHostLayout(
     private var playerWebView: WebView? = null
     private var progressBridge: VidApiProgressBridge? = null
     private val hostScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var embedLoaded = false
+    private val embedLoadTimeout = Runnable {
+        if (!embedLoaded) showPlayerError("VidAPI is taking too long to respond. Check your connection and try again.")
+    }
 
     init {
         setBackgroundColor(AndroidColor.BLACK)
@@ -267,7 +274,10 @@ private class VidApiPlayerHostLayout(
             settings.javaScriptCanOpenWindowsAutomatically = false
             settings.setSupportMultipleWindows(true)
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-            progressBridge = VidApiProgressBridge(progressDao, progressKey, tmdbId, mediaType, season, episode)
+            progressBridge = VidApiProgressBridge(
+                progressDao, progressKey, tmdbId, mediaType, season, episode,
+                onEmbedLoaded = { handleEmbedLoaded() }
+            )
             addJavascriptInterface(progressBridge!!, "CineverseBridge")
         }
         playerWebView = webView
@@ -338,6 +348,17 @@ private class VidApiPlayerHostLayout(
             indeterminateTintList = ColorStateList.valueOf(AndroidColor.rgb(139, 156, 255))
         }
         mainContent.addView(loading, FrameLayout.LayoutParams(dp(44), dp(44), Gravity.CENTER))
+        val loadingLabel = TextView(context).apply {
+            text = "Connecting to VidAPI…"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(0xFFCBD2E2.toInt())
+            layoutParams = FrameLayout.LayoutParams(
+                LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER
+            ).apply { topMargin = dp(76) }
+        }
+        loadingLabel.tag = "vidapi_loading_label"
+        mainContent.addView(loadingLabel)
 
         val errorPanel = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -381,6 +402,8 @@ private class VidApiPlayerHostLayout(
             setOnClickListener {
                 errorPanel.visibility = View.GONE
                 loading.visibility = View.VISIBLE
+                loadingLabel.text = "Reconnecting to VidAPI…"
+                beginEmbedLoadAttempt()
                 webView.reload()
             }
             layoutParams = LinearLayout.LayoutParams(
@@ -390,6 +413,7 @@ private class VidApiPlayerHostLayout(
         }
         errorPanel.addView(errorMessage)
         errorPanel.addView(retryButton)
+        errorPanel.tag = "vidapi_error_panel"
         mainContent.addView(errorPanel)
 
         webView.webChromeClient = object : WebChromeClient() {
@@ -423,10 +447,14 @@ private class VidApiPlayerHostLayout(
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
                 loading.visibility = View.VISIBLE
+                loadingLabel.text = "Connecting to VidAPI…"
+                errorPanel.visibility = View.GONE
+                beginEmbedLoadAttempt()
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
-                loading.visibility = View.GONE
+                // This is only the local wrapper document. The embedded VidAPI
+                // player reports its own load event through CineverseBridge.
             }
 
             override fun onReceivedError(
@@ -435,9 +463,7 @@ private class VidApiPlayerHostLayout(
                 error: WebResourceError?
             ) {
                 if (request?.isForMainFrame == true) {
-                    loading.visibility = View.GONE
-                    errorPanel.visibility = View.VISIBLE
-                    errorPanel.requestFocus()
+                    showPlayerError("We couldn't load the VidAPI player. Check your connection and try again.")
                 }
             }
 
@@ -449,9 +475,7 @@ private class VidApiPlayerHostLayout(
                 if (request?.isForMainFrame == true &&
                     (errorResponse?.statusCode ?: 200) >= 400
                 ) {
-                    loading.visibility = View.GONE
-                    errorPanel.visibility = View.VISIBLE
-                    errorPanel.requestFocus()
+                    showPlayerError("VidAPI returned an error while loading the player. Please try again.")
                 }
             }
         }
@@ -471,6 +495,11 @@ private class VidApiPlayerHostLayout(
                 allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
                 allowfullscreen webkitallowfullscreen></iframe>
               <script>
+                document.getElementById('vidapi-player').addEventListener('load', function() {
+                  try { CineverseBridge.onEmbedLoaded(); } catch (ignored) {}
+                });
+              </script>
+              <script>
                 window.addEventListener('message', function(event) {
                   if (![ '$VIDAPI_EMBED_ORIGIN', '$VIDAPI_DOCUMENTATION_ORIGIN' ].includes(event.origin)) return;
                   if (!event.data || event.data.type !== 'PLAYER_EVENT' || !event.data.data) return;
@@ -489,7 +518,41 @@ private class VidApiPlayerHostLayout(
             "UTF-8",
             null
         )
+        beginEmbedLoadAttempt()
         onWebViewCreated(webView)
+    }
+
+    private fun beginEmbedLoadAttempt() {
+        embedLoaded = false
+        mainHandler.removeCallbacks(embedLoadTimeout)
+        mainHandler.postDelayed(embedLoadTimeout, 25_000L)
+    }
+
+    private fun handleEmbedLoaded() {
+        hostScope.launch {
+            embedLoaded = true
+            mainHandler.removeCallbacks(embedLoadTimeout)
+            // The iframe has loaded; keep the provider's own controls unobstructed.
+            findLoadingViews().forEach { it.visibility = View.GONE }
+        }
+    }
+
+    private fun showPlayerError(message: String) {
+        mainHandler.removeCallbacks(embedLoadTimeout)
+        embedLoaded = false
+        val panel = findViewWithTag<LinearLayout>("vidapi_error_panel") ?: return
+        val label = panel.getChildAt(0) as? TextView
+        label?.text = message
+        panel.visibility = View.VISIBLE
+        findLoadingViews().forEach { it.visibility = View.GONE }
+        panel.requestFocus()
+    }
+
+    private fun findLoadingViews(): List<View> = buildList {
+        for (index in 0 until mainContent.childCount) {
+            val child = mainContent.getChildAt(index)
+            if (child is ProgressBar || child.tag == "vidapi_loading_label") add(child)
+        }
     }
 
     private fun dp(value: Int): Int =
@@ -547,6 +610,7 @@ private class VidApiPlayerHostLayout(
     }
 
     fun dispose() {
+        mainHandler.removeCallbacks(embedLoadTimeout)
         hostScope.cancel()
         exitFullscreen()
         progressBridge?.dispose()
@@ -570,9 +634,15 @@ private class VidApiProgressBridge(
     private val tmdbId: Int,
     private val mediaType: String,
     private val season: Int?,
-    private val episode: Int?
+    private val episode: Int?,
+    private val onEmbedLoaded: () -> Unit
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    @JavascriptInterface
+    fun onEmbedLoaded() {
+        onEmbedLoaded()
+    }
 
     @JavascriptInterface
     fun onPlayerEvent(payload: String) {
