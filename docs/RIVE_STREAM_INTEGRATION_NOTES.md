@@ -2,7 +2,7 @@
 
 ## Scope
 
-Rive Stream is an optional playback-provider experiment for Cineverse. It is separate from TMDB metadata and does not change the app's discovery, collection, or trailer data flows. The previous VidAPI player implementation is retained as an isolated fallback experiment.
+Rive Stream is an optional playback-provider experiment for Cineverse. It is separate from TMDB metadata and does not change the app's discovery, collection, or trailer data flows. The previous VidAPI player source remains in the repository for rollback, but movie and episode actions currently open Rive.
 
 ## Documented embed endpoints
 
