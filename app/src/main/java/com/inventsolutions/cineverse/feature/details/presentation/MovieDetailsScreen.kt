@@ -451,7 +451,7 @@ private fun MovieHero(
                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 1.dp, pressedElevation = 0.dp)
             ) {
                 Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(21.dp))
-                Text("  Play", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text("  Play with Rive", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
