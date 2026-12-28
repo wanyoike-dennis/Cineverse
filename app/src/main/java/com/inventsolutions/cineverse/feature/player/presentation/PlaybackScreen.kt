@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.media.AudioManager
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -63,6 +65,7 @@ fun PlaybackScreen(onBack: () -> Unit, viewModel: PlaybackViewModel = hiltViewMo
     var scrubPosition by remember { mutableFloatStateOf(0f) }
     var showRemainingTime by remember { mutableStateOf(false) }
     var controlsLocked by remember { mutableStateOf(false) }
+    var controlsVisible by remember { mutableStateOf(true) }
     var playbackSpeed by remember { mutableFloatStateOf(1f) }
     var fillVideo by remember { mutableStateOf(false) }
     var panel by remember { mutableStateOf(PlayerPanel.NONE) }
@@ -107,6 +110,12 @@ fun PlaybackScreen(onBack: () -> Unit, viewModel: PlaybackViewModel = hiltViewMo
     LaunchedEffect(viewModel) {
         while (isActive) { viewModel.refreshProgress(); delay(400L) }
     }
+    LaunchedEffect(state.isPlaying, controlsVisible, panel, controlsLocked) {
+        if (state.isPlaying && controlsVisible && panel == PlayerPanel.NONE && !controlsLocked) {
+            delay(3_000L)
+            controlsVisible = false
+        }
+    }
 
     val audioLanguages = remember(trackSnapshot) {
         trackSnapshot?.groups.orEmpty().filter { it.type == C.TRACK_TYPE_AUDIO }
@@ -142,44 +151,53 @@ fun PlaybackScreen(onBack: () -> Unit, viewModel: PlaybackViewModel = hiltViewMo
             }
         )
 
-        if (controlsLocked) {
-            UnlockControl(Modifier.align(Alignment.TopEnd)) { controlsLocked = false }
-        } else {
-            PlayerControlsOverlay(
-                title = state.title,
-                isPlaying = state.isPlaying,
-                isBuffering = state.isBuffering,
-                errorMessage = state.errorMessage,
-                canRetry = state.canRetry,
-                positionMs = state.positionMs,
-                durationMs = state.durationMs,
-                isScrubbing = isScrubbing,
-                scrubPosition = scrubPosition,
-                showRemainingTime = showRemainingTime,
-                onBack = onBack,
-                onPlay = viewModel::togglePlayback,
-                onBack10 = { viewModel.seekBy(-10_000L) },
-                onForward10 = { viewModel.seekBy(10_000L) },
-                onScrubStart = { isScrubbing = true; scrubPosition = state.positionMs.toFloat() },
-                onScrubChange = { scrubPosition = it },
-                onScrubFinish = { viewModel.seekTo(scrubPosition.toLong()); isScrubbing = false },
-                onToggleTime = { showRemainingTime = !showRemainingTime },
-                onAudio = { panel = PlayerPanel.AUDIO_SUBTITLES },
-                onStream = { panel = PlayerPanel.STREAM },
-                onLock = { controlsLocked = true },
-                onRetry = viewModel::retry,
-                onSpeed = { panel = PlayerPanel.SPEED },
-                onAspect = { panel = PlayerPanel.ASPECT },
-                onVolume = { volumeLevel = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat(); panel = PlayerPanel.VOLUME },
-                onRotate = {
-                    activity?.requestedOrientation = if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-                        ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                    } else {
-                        ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-                    }
-                },
-                isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-            )
+        Box(
+            Modifier.fillMaxSize().clickable(
+                indication = null,
+                interactionSource = remember { MutableInteractionSource() }
+            ) { controlsVisible = true }
+        )
+
+        if (controlsVisible) {
+            if (controlsLocked) {
+                UnlockControl(Modifier.align(Alignment.TopEnd)) { controlsLocked = false; controlsVisible = true }
+            } else {
+                PlayerControlsOverlay(
+                    title = state.title,
+                    isPlaying = state.isPlaying,
+                    isBuffering = state.isBuffering,
+                    errorMessage = state.errorMessage,
+                    canRetry = state.canRetry,
+                    positionMs = state.positionMs,
+                    durationMs = state.durationMs,
+                    isScrubbing = isScrubbing,
+                    scrubPosition = scrubPosition,
+                    showRemainingTime = showRemainingTime,
+                    onBack = onBack,
+                    onPlay = viewModel::togglePlayback,
+                    onBack10 = { viewModel.seekBy(-10_000L) },
+                    onForward10 = { viewModel.seekBy(10_000L) },
+                    onScrubStart = { isScrubbing = true; scrubPosition = state.positionMs.toFloat() },
+                    onScrubChange = { scrubPosition = it },
+                    onScrubFinish = { viewModel.seekTo(scrubPosition.toLong()); isScrubbing = false },
+                    onToggleTime = { showRemainingTime = !showRemainingTime },
+                    onAudio = { panel = PlayerPanel.AUDIO_SUBTITLES },
+                    onStream = { panel = PlayerPanel.STREAM },
+                    onLock = { controlsLocked = true },
+                    onRetry = viewModel::retry,
+                    onSpeed = { panel = PlayerPanel.SPEED },
+                    onAspect = { panel = PlayerPanel.ASPECT },
+                    onVolume = { volumeLevel = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat(); panel = PlayerPanel.VOLUME },
+                    onRotate = {
+                        activity?.requestedOrientation = if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+                            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                        } else {
+                            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                        }
+                    },
+                    isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+                )
+            }
         }
     }
 
@@ -325,24 +343,22 @@ private fun PlayerControlsOverlay(
     onSpeed: () -> Unit, onAspect: () -> Unit, onVolume: () -> Unit,
     onRotate: () -> Unit, isLandscape: Boolean
 ) {
-    Column(
+    BoxWithConstraints(
         Modifier.fillMaxSize()
             .background(
                 Brush.verticalGradient(
                     colorStops = arrayOf(
                         0f to Color.Black.copy(alpha = 0.78f),
-                        0.20f to Color.Transparent,
-                        0.62f to Color.Transparent,
-                        1f to Color.Black.copy(alpha = 0.92f)
+                        0.22f to Color.Transparent,
+                        0.72f to Color.Transparent,
+                        1f to Color.Black.copy(alpha = 0.88f)
                     )
                 )
             )
-            .padding(horizontal = 22.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.SpaceBetween
+            .padding(horizontal = if (isLandscape) 28.dp else 18.dp, vertical = 14.dp)
     ) {
-        // Header
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            Modifier.align(Alignment.TopStart).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
@@ -357,68 +373,41 @@ private fun PlayerControlsOverlay(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    "CINEVERSE PLAYER",
-                    color = Color.White.copy(alpha = 0.62f),
-                    style = MaterialTheme.typography.labelSmall
-                )
+                Text("CINEVERSE PLAYER", color = Color.White.copy(alpha = 0.62f), style = MaterialTheme.typography.labelSmall)
             }
-            TextButton(onClick = onLock) {
-                Text("Lock controls", color = Color.White)
-            }
+            TextButton(onClick = onLock) { Text("Lock", color = Color.White) }
         }
 
-        // Main transport controls
         if (errorMessage != null) {
-            Column(
-                Modifier.fillMaxWidth().weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+            Surface(
+                modifier = Modifier.align(Alignment.Center).widthIn(max = 360.dp),
+                shape = RoundedCornerShape(22.dp),
+                color = Color(0xE61A1D25),
+                tonalElevation = 8.dp
             ) {
-                Surface(
-                    shape = RoundedCornerShape(22.dp),
-                    color = Color(0xE61A1D25),
-                    tonalElevation = 8.dp
+                Column(
+                    Modifier.padding(horizontal = 28.dp, vertical = 28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Column(
-                        Modifier.widthIn(max = 360.dp).padding(horizontal = 28.dp, vertical = 28.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            "Playback unavailable",
-                            color = Color.White,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            errorMessage,
-                            color = Color.White.copy(alpha = 0.76f),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        Button(onClick = onRetry, enabled = canRetry) {
-                            Icon(Icons.Filled.Replay10, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Try again")
-                        }
+                    Text("Playback unavailable", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(errorMessage, color = Color.White.copy(alpha = 0.76f), style = MaterialTheme.typography.bodyMedium)
+                    Button(onClick = onRetry, enabled = canRetry) {
+                        Icon(Icons.Filled.Replay10, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Try again")
                     }
                 }
             }
         } else {
             Row(
-                Modifier.fillMaxWidth().weight(1f),
+                Modifier.align(Alignment.Center),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
+                horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 44.dp else 28.dp)
             ) {
                 IconButton(onClick = onBack10, modifier = Modifier.size(64.dp)) {
-                    Icon(
-                        Icons.Filled.Replay10,
-                        contentDescription = "Back 10 seconds",
-                        tint = Color.White,
-                        modifier = Modifier.size(42.dp)
-                    )
+                    Icon(Icons.Filled.Replay10, contentDescription = "Back 10 seconds", tint = Color.White, modifier = Modifier.size(42.dp))
                 }
-                Spacer(Modifier.width(30.dp))
                 Surface(
                     onClick = onPlay,
                     modifier = Modifier.size(82.dp),
@@ -428,11 +417,7 @@ private fun PlayerControlsOverlay(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         if (isBuffering) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(38.dp),
-                                color = Color.White,
-                                strokeWidth = 3.dp
-                            )
+                            CircularProgressIndicator(Modifier.size(38.dp), color = Color.White, strokeWidth = 3.dp)
                         } else {
                             Icon(
                                 if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
@@ -443,29 +428,23 @@ private fun PlayerControlsOverlay(
                         }
                     }
                 }
-                Spacer(Modifier.width(30.dp))
                 IconButton(onClick = onForward10, modifier = Modifier.size(64.dp)) {
-                    Icon(
-                        Icons.Filled.Forward10,
-                        contentDescription = "Forward 10 seconds",
-                        tint = Color.White,
-                        modifier = Modifier.size(42.dp)
-                    )
+                    Icon(Icons.Filled.Forward10, contentDescription = "Forward 10 seconds", tint = Color.White, modifier = Modifier.size(42.dp))
                 }
             }
         }
 
-        // Timeline and player tools
-        Column(
-            Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(7.dp)
-        ) {
-            if (errorMessage == null) {
+        if (errorMessage == null) {
+            Column(
+                Modifier.align(Alignment.BottomCenter)
+                    .widthIn(max = if (isLandscape) 760.dp else 620.dp)
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
                 val maxPosition = durationMs.coerceAtLeast(1L).toFloat()
-                val shown = (if (isScrubbing) scrubPosition else positionMs.toFloat())
-                    .coerceIn(0f, maxPosition)
+                val shown = (if (isScrubbing) scrubPosition else positionMs.toFloat()).coerceIn(0f, maxPosition)
                 Slider(
-                    modifier = Modifier.fillMaxWidth().height(34.dp),
+                    modifier = Modifier.fillMaxWidth().height(30.dp),
                     value = shown,
                     onValueChange = {
                         if (!isScrubbing) onScrubStart()
@@ -480,35 +459,20 @@ private fun PlayerControlsOverlay(
                         inactiveTrackColor = Color.White.copy(alpha = 0.30f)
                     )
                 )
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        formatPlaybackTime(shown.toLong()),
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelMedium
-                    )
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(formatPlaybackTime(shown.toLong()), color = Color.White, style = MaterialTheme.typography.labelMedium)
                     Spacer(Modifier.weight(1f))
-                    TextButton(
-                        onClick = onToggleTime,
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
-                    ) {
+                    TextButton(onClick = onToggleTime, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
                         val remaining = (durationMs - shown.toLong()).coerceAtLeast(0L)
                         Text(
-                            if (showRemainingTime) "-${formatPlaybackTime(remaining)}"
-                            else formatPlaybackTime(durationMs),
+                            if (showRemainingTime) "-${formatPlaybackTime(remaining)}" else formatPlaybackTime(durationMs),
                             color = Color.White,
                             style = MaterialTheme.typography.labelMedium
                         )
                     }
                 }
                 HorizontalDivider(color = Color.White.copy(alpha = 0.16f))
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     QuickRailItem("CC", "Audio", onAudio, Modifier.weight(1f))
                     QuickRailItem("⋯", "More", onStream, Modifier.weight(1f))
                     QuickRailItem("1×", "Speed", onSpeed, Modifier.weight(1f))
@@ -520,7 +484,6 @@ private fun PlayerControlsOverlay(
         }
     }
 }
-
 @Composable
 private fun QuickRailItem(
     symbol: String,
