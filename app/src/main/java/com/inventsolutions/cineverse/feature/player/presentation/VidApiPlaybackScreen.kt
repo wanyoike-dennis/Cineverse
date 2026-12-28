@@ -4,6 +4,20 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.LaunchedEffect
+import dagger.hilt.android.EntryPointAccessors
+import com.inventsolutions.cineverse.core.database.PlaybackProgressEntryPoint
+import com.inventsolutions.cineverse.data.local.dao.PlaybackProgressDao
+import com.inventsolutions.cineverse.data.local.entity.PlaybackProgressEntity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import android.content.pm.ActivityInfo
 import android.content.res.ColorStateList
 import android.graphics.Color as AndroidColor
@@ -82,6 +96,18 @@ fun VidApiPlaybackScreen(
     episode: Int? = null,
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
+    val progressDao = remember(context) {
+        EntryPointAccessors.fromApplication(context.applicationContext, PlaybackProgressEntryPoint::class.java)
+            .playbackProgressDao()
+    }
+    val progressKey = if (mediaType == "tv") "tv_${tmdbId}_s${season}_e$episode" else "movie_$tmdbId"
+    var savedProgress by remember(tmdbId, mediaType, season, episode) { mutableStateOf<PlaybackProgressEntity?>(null) }
+    var progressLoaded by remember(tmdbId, mediaType, season, episode) { mutableStateOf(false) }
+    LaunchedEffect(progressDao, progressKey) {
+        savedProgress = VidApiWatchProgressStore.read(progressDao, progressKey)
+        progressLoaded = true
+    }
     var playerWebView by remember(tmdbId, mediaType, season, episode) { mutableStateOf<WebView?>(null) }
     var playerHost by remember(tmdbId, mediaType, season, episode) { mutableStateOf<VidApiPlayerHostLayout?>(null) }
     var isFullscreen by remember(tmdbId, mediaType, season, episode) { mutableStateOf(false) }
@@ -106,17 +132,21 @@ fun VidApiPlaybackScreen(
         }
     }
 
-    AndroidView(
+    if (!progressLoaded) {
+        Box(Modifier.fillMaxSize().background(Color.Black))
+    } else AndroidView(
         modifier = if (isFullscreen) Modifier.fillMaxSize()
         else Modifier.fillMaxSize().statusBarsPadding(),
-        factory = { context ->
+        factory = { viewContext ->
             VidApiPlayerHostLayout(
-                context = context,
+                context = viewContext,
                 tmdbId = tmdbId,
                 mediaType = mediaType,
                 title = title,
                 season = season,
                 episode = episode,
+                savedProgress = savedProgress,
+                progressDao = progressDao,
                 onWebViewCreated = { playerWebView = it },
                 onFullscreenChanged = { isFullscreen = it },
                 onBack = onBack
@@ -145,6 +175,8 @@ private class VidApiPlayerHostLayout(
     title: String,
     season: Int?,
     episode: Int?,
+    savedProgress: PlaybackProgressEntity?,
+    progressDao: PlaybackProgressDao,
     private val onWebViewCreated: (WebView?) -> Unit,
     private val onFullscreenChanged: (Boolean) -> Unit,
     private val onBack: () -> Unit
@@ -170,13 +202,13 @@ private class VidApiPlayerHostLayout(
     private var previousRequestedOrientation: Int? = null
     private var previousSystemUiVisibility: Int? = null
     private var playerWebView: WebView? = null
+    private var progressBridge: VidApiProgressBridge? = null
 
     init {
         setBackgroundColor(AndroidColor.BLACK)
         addView(mainContent)
         addView(fullscreenContainer)
 
-        val savedProgress = VidApiWatchProgressStore.read(context, progressKey)
         val embedUrl = buildVidApiEmbedUrl(
             tmdbId = tmdbId,
             mediaType = mediaType,
@@ -202,10 +234,8 @@ private class VidApiPlayerHostLayout(
             settings.javaScriptCanOpenWindowsAutomatically = false
             settings.setSupportMultipleWindows(true)
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-            addJavascriptInterface(
-                VidApiProgressBridge(context.applicationContext, progressKey, tmdbId, mediaType, season, episode),
-                "CineverseBridge"
-            )
+            progressBridge = VidApiProgressBridge(progressDao, progressKey, tmdbId, mediaType, season, episode)
+            addJavascriptInterface(progressBridge!!, "CineverseBridge")
         }
         playerWebView = webView
 
@@ -483,6 +513,8 @@ private class VidApiPlayerHostLayout(
 
     fun dispose() {
         exitFullscreen()
+        progressBridge?.dispose()
+        progressBridge = null
         playerWebView?.let { webView ->
             webView.stopLoading()
             webView.loadUrl("about:blank")
@@ -497,13 +529,15 @@ private class VidApiPlayerHostLayout(
 }
 
 private class VidApiProgressBridge(
-    private val context: Context,
+    private val progressDao: PlaybackProgressDao,
     private val progressKey: String,
     private val tmdbId: Int,
     private val mediaType: String,
     private val season: Int?,
     private val episode: Int?
 ) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     @JavascriptInterface
     fun onPlayerEvent(payload: String) {
         val event = runCatching { org.json.JSONObject(payload) }.getOrNull() ?: return
@@ -513,8 +547,14 @@ private class VidApiProgressBridge(
         if (mediaType == "tv" &&
             (info.optString("season") != season.toString() || info.optString("episode") != episode.toString())
         ) return
-        VidApiWatchProgressStore.saveEvent(context, progressKey, payload)
+        scope.launch {
+            VidApiWatchProgressStore.saveEvent(
+                progressDao, progressKey, tmdbId, mediaType, season, episode, payload
+            )
+        }
     }
+
+    fun dispose() = scope.cancel()
 }
 
 private class VidApiAspectRatioFrameLayout(context: Context) : FrameLayout(context) {
