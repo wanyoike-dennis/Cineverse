@@ -30,6 +30,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.StateListDrawable
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -265,6 +266,7 @@ private class VidApiPlayerHostLayout(
             settings.loadsImagesAutomatically = true
             // Keep Chromium's native device identity. Spoofing a mobile user-agent
             // on Android TV can make providers select an incompatible player layout.
+            id = View.generateViewId()
             isFocusable = true
             isFocusableInTouchMode = true
             descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
@@ -315,16 +317,18 @@ private class VidApiPlayerHostLayout(
                 textSize = 31f
                 gravity = Gravity.CENTER
                 setTextColor(AndroidColor.WHITE)
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(0x33252D45)
-                    setStroke(dp(1), 0x557F8BA8)
-                }
+                background = createTvFocusBackground(oval = true, defaultColor = 0x33252D45)
+                isFocusable = true
+                isFocusableInTouchMode = true
                 contentDescription = "Back"
                 setOnClickListener { onBack() }
-                layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
+                layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply {
+                    rightMargin = dp(4)
+                }
             }
             addView(backButton)
+            backButton.nextFocusDownId = webView.id
+            webView.nextFocusUpId = backButton.id
 
             val titleView = TextView(context).apply {
                 text = title
@@ -342,6 +346,13 @@ private class VidApiPlayerHostLayout(
 
         }
         mainContent.addView(header)
+
+        // Give TV users an obvious starting focus target. Down moves into the
+        // player WebView; Up returns to Back without trapping the D-pad.
+        val uiModeManager = context.getSystemService(Context.UI_MODE_SERVICE) as? android.app.UiModeManager
+        if (uiModeManager?.currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) {
+            backButton.requestFocus()
+        }
 
         val loading = ProgressBar(context).apply {
             isIndeterminate = true
@@ -394,11 +405,10 @@ private class VidApiPlayerHostLayout(
             setTextColor(AndroidColor.WHITE)
             isFocusable = true
             isFocusableInTouchMode = true
-            background = GradientDrawable().apply {
-                cornerRadius = dp(10).toFloat()
-                setColor(0xFF5368D8.toInt())
-            }
+            background = createTvFocusBackground(oval = false, defaultColor = 0xFF5368D8.toInt())
             setPadding(dp(24), dp(12), dp(24), dp(12))
+            minimumWidth = dp(132)
+            nextFocusUpId = webView.id
             setOnClickListener {
                 errorPanel.visibility = View.GONE
                 loading.visibility = View.VISIBLE
@@ -548,6 +558,28 @@ private class VidApiPlayerHostLayout(
         for (index in 0 until mainContent.childCount) {
             val child = mainContent.getChildAt(index)
             if (child is ProgressBar || child.tag == "vidapi_loading_label") add(child)
+        }
+    }
+
+    private fun createTvFocusBackground(oval: Boolean, defaultColor: Int): StateListDrawable {
+        fun drawable(color: Int, strokeColor: Int, strokeWidth: Int): GradientDrawable =
+            GradientDrawable().apply {
+                shape = if (oval) GradientDrawable.OVAL else GradientDrawable.RECTANGLE
+                if (!oval) cornerRadius = dp(10).toFloat()
+                setColor(color)
+                if (strokeWidth > 0) setStroke(dp(strokeWidth), strokeColor)
+            }
+
+        return StateListDrawable().apply {
+            addState(
+                intArrayOf(android.R.attr.state_focused),
+                drawable(0xFF263B75.toInt(), AndroidColor.WHITE, 3)
+            )
+            addState(
+                intArrayOf(android.R.attr.state_pressed),
+                drawable(0xFF344B91.toInt(), 0xFFB8C5FF.toInt(), 2)
+            )
+            addState(intArrayOf(), drawable(defaultColor, 0x557F8BA8, 1))
         }
     }
 
