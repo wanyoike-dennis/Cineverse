@@ -5,7 +5,6 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
-import android.content.res.Configuration
 import android.content.res.ColorStateList
 import android.graphics.Color as AndroidColor
 import android.net.Uri
@@ -18,6 +17,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -192,21 +192,12 @@ private class VidApiPlayerHostLayout(
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = true
             settings.loadsImagesAutomatically = true
-
-            // TV-only experiment: some providers serve a different startup player
-            // to Android TV user agents. Add the standard mobile UA token while
-            // retaining this WebView's actual Chromium version and platform details.
-            val isTelevision = (context.resources.configuration.uiMode and
-                Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION
-            if (isTelevision) {
-                val defaultUserAgent = WebSettings.getDefaultUserAgent(context)
-                settings.userAgentString = if (" Mobile " in defaultUserAgent) {
-                    defaultUserAgent
-                } else {
-                    defaultUserAgent.replace(" Safari/", " Mobile Safari/")
-                        .let { if (it == defaultUserAgent) "$defaultUserAgent Mobile" else it }
-                }
-            }
+            // Keep Chromium's native device identity. Spoofing a mobile user-agent
+            // on Android TV can make providers select an incompatible player layout.
+            isFocusable = true
+            isFocusableInTouchMode = true
+            descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             // Keep the provider iframe working, but do not allow scripts to open
             // unsolicited browser-style windows from the player.
             settings.javaScriptCanOpenWindowsAutomatically = false
@@ -284,6 +275,59 @@ private class VidApiPlayerHostLayout(
         }
         mainContent.addView(loading, FrameLayout.LayoutParams(dp(44), dp(44), Gravity.CENTER))
 
+        val errorPanel = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(28), dp(24), dp(28), dp(24))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(18).toFloat()
+                setColor(0xEE151D2E.toInt())
+                setStroke(dp(1), 0xFF35415A.toInt())
+            }
+            visibility = View.GONE
+            isFocusable = true
+            isFocusableInTouchMode = true
+            layoutParams = FrameLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT,
+                LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            ).apply {
+                leftMargin = dp(28)
+                rightMargin = dp(28)
+            }
+        }
+        val errorMessage = TextView(context).apply {
+            text = "We couldn't load the VidAPI player. Check your connection and try again."
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setTextColor(AndroidColor.WHITE)
+        }
+        val retryButton = TextView(context).apply {
+            text = "Try again"
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setTextColor(AndroidColor.WHITE)
+            isFocusable = true
+            isFocusableInTouchMode = true
+            background = GradientDrawable().apply {
+                cornerRadius = dp(10).toFloat()
+                setColor(0xFF5368D8.toInt())
+            }
+            setPadding(dp(24), dp(12), dp(24), dp(12))
+            setOnClickListener {
+                errorPanel.visibility = View.GONE
+                loading.visibility = View.VISIBLE
+                webView.reload()
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LayoutParams.WRAP_CONTENT,
+                dp(48)
+            ).apply { topMargin = dp(18) }
+        }
+        errorPanel.addView(errorMessage)
+        errorPanel.addView(retryButton)
+        mainContent.addView(errorPanel)
+
         webView.webChromeClient = object : WebChromeClient() {
             // VidAPI's player is embedded in the page. Reject target=_blank,
             // window.open(), and other popup-window requests instead of creating
@@ -326,7 +370,25 @@ private class VidApiPlayerHostLayout(
                 request: WebResourceRequest?,
                 error: WebResourceError?
             ) {
-                if (request?.isForMainFrame == true) loading.visibility = View.GONE
+                if (request?.isForMainFrame == true) {
+                    loading.visibility = View.GONE
+                    errorPanel.visibility = View.VISIBLE
+                    errorPanel.requestFocus()
+                }
+            }
+
+            override fun onReceivedHttpError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                errorResponse: WebResourceResponse?
+            ) {
+                if (request?.isForMainFrame == true &&
+                    (errorResponse?.statusCode ?: 200) >= 400
+                ) {
+                    loading.visibility = View.GONE
+                    errorPanel.visibility = View.VISIBLE
+                    errorPanel.requestFocus()
+                }
             }
         }
 
