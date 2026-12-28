@@ -43,7 +43,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
 private enum class PlayerPanel { NONE, AUDIO_SUBTITLES, STREAM, SPEED, ASPECT, VOLUME }
-private enum class PlayerInfoTab { CHAPTERS, UP_NEXT, STREAM_INFO }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,8 +58,6 @@ fun PlaybackScreen(onBack: () -> Unit, viewModel: PlaybackViewModel = hiltViewMo
     var playbackSpeed by remember { mutableFloatStateOf(1f) }
     var fillVideo by remember { mutableStateOf(false) }
     var panel by remember { mutableStateOf(PlayerPanel.NONE) }
-    var infoTab by remember { mutableStateOf(PlayerInfoTab.STREAM_INFO) }
-    var previewError by remember { mutableStateOf(false) }
     val audioManager = remember(context) { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     val maxVolume = remember(audioManager) { audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1).toFloat() }
     var volumeLevel by remember(audioManager) { mutableFloatStateOf(audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()) }
@@ -140,7 +137,7 @@ fun PlaybackScreen(onBack: () -> Unit, viewModel: PlaybackViewModel = hiltViewMo
                 title = state.title,
                 isPlaying = state.isPlaying,
                 isBuffering = state.isBuffering,
-                errorMessage = if (previewError) "Preview error: this stream is unavailable." else state.errorMessage,
+                errorMessage = state.errorMessage,
                 canRetry = state.canRetry,
                 positionMs = state.positionMs,
                 durationMs = state.durationMs,
@@ -158,12 +155,10 @@ fun PlaybackScreen(onBack: () -> Unit, viewModel: PlaybackViewModel = hiltViewMo
                 onAudio = { panel = PlayerPanel.AUDIO_SUBTITLES },
                 onStream = { panel = PlayerPanel.STREAM },
                 onLock = { controlsLocked = true },
-                onRetry = { previewError = false; viewModel.retry() },
-                onPreviewError = { previewError = true },
+                onRetry = viewModel::retry,
                 onSpeed = { panel = PlayerPanel.SPEED },
                 onAspect = { panel = PlayerPanel.ASPECT },
-                onVolume = { volumeLevel = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat(); panel = PlayerPanel.VOLUME },
-                onInfoTab = { infoTab = it }
+                onVolume = { volumeLevel = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat(); panel = PlayerPanel.VOLUME }
             )
         }
     }
@@ -307,130 +302,198 @@ private fun PlayerControlsOverlay(
     onBack: () -> Unit, onPlay: () -> Unit, onBack10: () -> Unit, onForward10: () -> Unit,
     onScrubStart: () -> Unit, onScrubChange: (Float) -> Unit, onScrubFinish: () -> Unit, onToggleTime: () -> Unit,
     onAudio: () -> Unit, onStream: () -> Unit, onLock: () -> Unit, onRetry: () -> Unit,
-    onPreviewError: () -> Unit, onSpeed: () -> Unit, onAspect: () -> Unit, onVolume: () -> Unit,
-    onInfoTab: (PlayerInfoTab) -> Unit
+    onSpeed: () -> Unit, onAspect: () -> Unit, onVolume: () -> Unit
 ) {
-    var selectedTab by remember { mutableStateOf(PlayerInfoTab.STREAM_INFO) }
     Column(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(colorStops = arrayOf(
-            0f to Color.Black.copy(alpha = 0.78f), 0.22f to Color.Transparent,
-            0.60f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.94f)
-        ))).padding(horizontal = 18.dp, vertical = 14.dp),
+        Modifier.fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0f to Color.Black.copy(alpha = 0.78f),
+                        0.20f to Color.Transparent,
+                        0.62f to Color.Transparent,
+                        1f to Color.Black.copy(alpha = 0.92f)
+                    )
+                )
+            )
+            .padding(horizontal = 22.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "Back", tint = Color.White) }
-            Column(Modifier.weight(1f)) {
-                Text(title.ifBlank { "Now playing" }, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("CINEVERSE  ·  NOW PLAYING", color = Color.White.copy(alpha = 0.62f), style = MaterialTheme.typography.labelSmall)
+        // Header
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
             }
-            TextButton(onClick = onPreviewError) { Text("Preview error", color = Color(0xFFFFC27A), style = MaterialTheme.typography.labelSmall) }
-            TextButton(onClick = onLock) { Text("Lock", color = Color.White) }
+            Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                Text(
+                    title.ifBlank { "Now playing" },
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    "CINEVERSE PLAYER",
+                    color = Color.White.copy(alpha = 0.62f),
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
+            TextButton(onClick = onLock) {
+                Text("Lock controls", color = Color.White)
+            }
         }
 
+        // Main transport controls
         if (errorMessage != null) {
             Column(
                 Modifier.fillMaxWidth().weight(1f),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Surface(shape = RoundedCornerShape(24.dp), color = Color(0xE61A1D25), tonalElevation = 8.dp) {
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = Color(0xE61A1D25),
+                    tonalElevation = 8.dp
+                ) {
                     Column(
-                        Modifier.widthIn(max = 340.dp).padding(horizontal = 28.dp, vertical = 30.dp),
+                        Modifier.widthIn(max = 360.dp).padding(horizontal = 28.dp, vertical = 28.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Text("Playback unavailable", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text(errorMessage, color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            "Playback unavailable",
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            errorMessage,
+                            color = Color.White.copy(alpha = 0.76f),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
                         Button(onClick = onRetry, enabled = canRetry) {
-                            Icon(Icons.Filled.Replay10, null)
+                            Icon(Icons.Filled.Replay10, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
-                            Text("Retry playback")
+                            Text("Try again")
                         }
                     }
                 }
             }
         } else {
-            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                if (isBuffering) CircularProgressIndicator(color = Color(0xFFE9DFC9), strokeWidth = 3.dp)
-                else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(34.dp)) {
-                    IconButton(onClick = onBack10, modifier = Modifier.size(58.dp)) {
-                        Icon(Icons.Filled.Replay10, "Back 10 seconds", tint = Color.White, modifier = Modifier.size(38.dp))
-                    }
-                    Surface(onClick = onPlay, modifier = Modifier.size(86.dp), shape = CircleShape, color = Color.White.copy(alpha = 0.20f)) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (isPlaying) "Pause" else "Play", tint = Color.White, modifier = Modifier.size(58.dp))
+            Row(
+                Modifier.fillMaxWidth().weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                IconButton(onClick = onBack10, modifier = Modifier.size(64.dp)) {
+                    Icon(
+                        Icons.Filled.Replay10,
+                        contentDescription = "Back 10 seconds",
+                        tint = Color.White,
+                        modifier = Modifier.size(42.dp)
+                    )
+                }
+                Spacer(Modifier.width(30.dp))
+                Surface(
+                    onClick = onPlay,
+                    modifier = Modifier.size(82.dp),
+                    shape = CircleShape,
+                    color = Color.White.copy(alpha = 0.22f),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.55f))
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        if (isBuffering) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(38.dp),
+                                color = Color.White,
+                                strokeWidth = 3.dp
+                            )
+                        } else {
+                            Icon(
+                                if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                contentDescription = if (isPlaying) "Pause" else "Play",
+                                tint = Color.White,
+                                modifier = Modifier.size(52.dp)
+                            )
                         }
                     }
-                    IconButton(onClick = onForward10, modifier = Modifier.size(58.dp)) {
-                        Icon(Icons.Filled.Forward10, "Forward 10 seconds", tint = Color.White, modifier = Modifier.size(38.dp))
-                    }
+                }
+                Spacer(Modifier.width(30.dp))
+                IconButton(onClick = onForward10, modifier = Modifier.size(64.dp)) {
+                    Icon(
+                        Icons.Filled.Forward10,
+                        contentDescription = "Forward 10 seconds",
+                        tint = Color.White,
+                        modifier = Modifier.size(42.dp)
+                    )
                 }
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Timeline and player tools
+        Column(
+            Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
             if (errorMessage == null) {
                 val maxPosition = durationMs.coerceAtLeast(1L).toFloat()
-                val shown = (if (isScrubbing) scrubPosition else positionMs.toFloat()).coerceIn(0f, maxPosition)
+                val shown = (if (isScrubbing) scrubPosition else positionMs.toFloat())
+                    .coerceIn(0f, maxPosition)
                 Slider(
-                    modifier = Modifier.fillMaxWidth().height(38.dp),
+                    modifier = Modifier.fillMaxWidth().height(34.dp),
                     value = shown,
-                    onValueChange = { if (!isScrubbing) onScrubStart(); onScrubChange(it) },
+                    onValueChange = {
+                        if (!isScrubbing) onScrubStart()
+                        onScrubChange(it)
+                    },
                     onValueChangeFinished = onScrubFinish,
                     valueRange = 0f..maxPosition,
-                    enabled = durationMs > 0L
+                    enabled = durationMs > 0L,
+                    colors = SliderDefaults.colors(
+                        thumbColor = Color.White,
+                        activeTrackColor = Color(0xFFE9DFC9),
+                        inactiveTrackColor = Color.White.copy(alpha = 0.30f)
+                    )
                 )
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(formatPlaybackTime(shown.toLong()), color = Color.White, style = MaterialTheme.typography.labelSmall)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        formatPlaybackTime(shown.toLong()),
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelMedium
+                    )
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = onToggleTime, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
-                        val remaining = (durationMs - shown.toLong()).coerceAtLeast(0L)
-                        Text(if (showRemainingTime) "-${formatPlaybackTime(remaining)}" else formatPlaybackTime(durationMs), color = Color.White, style = MaterialTheme.typography.labelSmall)
-                    }
-                }
-            }
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                QuickRailItem("Source", onStream, Modifier.weight(1f))
-                QuickRailItem("Audio", onAudio, Modifier.weight(1f))
-                QuickRailItem("Speed", onSpeed, Modifier.weight(1f))
-                QuickRailItem("Aspect", onAspect, Modifier.weight(1f))
-                QuickRailItem("Volume", onVolume, Modifier.weight(1f))
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                PlayerInfoTab.values().forEach { tab ->
-                    val label = when (tab) {
-                        PlayerInfoTab.CHAPTERS -> "Chapters"
-                        PlayerInfoTab.UP_NEXT -> "Up next"
-                        PlayerInfoTab.STREAM_INFO -> "Stream info"
-                    }
                     TextButton(
-                        onClick = { selectedTab = tab; onInfoTab(tab) },
-                        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)
+                        onClick = onToggleTime,
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
                     ) {
-                        Text(label, color = if (selectedTab == tab) Color(0xFFE9DFC9) else Color.White.copy(alpha = 0.62f), fontWeight = if (selectedTab == tab) FontWeight.Bold else FontWeight.Normal)
+                        val remaining = (durationMs - shown.toLong()).coerceAtLeast(0L)
+                        Text(
+                            if (showRemainingTime) "-${formatPlaybackTime(remaining)}"
+                            else formatPlaybackTime(durationMs),
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelMedium
+                        )
                     }
                 }
-            }
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = Color(0xA61A1D25),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Text(
-                    when (selectedTab) {
-                        PlayerInfoTab.CHAPTERS -> "Chapter markers will appear when the stream provides chapter metadata."
-                        PlayerInfoTab.UP_NEXT -> "There are no queued episodes. Choose an episode from the series page."
-                        PlayerInfoTab.STREAM_INFO -> "Media3 playback · Direct stream · Subtitles follow the selected media track."
-                    },
-                    Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
-                    color = Color.White.copy(alpha = 0.72f),
-                    style = MaterialTheme.typography.labelSmall
-                )
+                HorizontalDivider(color = Color.White.copy(alpha = 0.16f))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    QuickRailItem("Audio", onAudio, Modifier.weight(1f))
+                    QuickRailItem("More", onStream, Modifier.weight(1f))
+                    QuickRailItem("Speed", onSpeed, Modifier.weight(1f))
+                    QuickRailItem("Fit", onAspect, Modifier.weight(1f))
+                    QuickRailItem("Volume", onVolume, Modifier.weight(1f))
+                }
             }
         }
     }
