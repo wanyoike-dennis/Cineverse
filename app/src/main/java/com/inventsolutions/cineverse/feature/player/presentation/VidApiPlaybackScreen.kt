@@ -329,6 +329,10 @@ private class VidApiPlayerHostLayout(
             addView(backButton)
             backButton.nextFocusDownId = webView.id
             webView.nextFocusUpId = backButton.id
+            val uiModeManager = context.getSystemService(Context.UI_MODE_SERVICE) as? android.app.UiModeManager
+            if (uiModeManager?.currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) {
+                backButton.requestFocus()
+            }
 
             val titleView = TextView(context).apply {
                 text = title
@@ -347,12 +351,6 @@ private class VidApiPlayerHostLayout(
         }
         mainContent.addView(header)
 
-        // Give TV users an obvious starting focus target. Down moves into the
-        // player WebView; Up returns to Back without trapping the D-pad.
-        val uiModeManager = context.getSystemService(Context.UI_MODE_SERVICE) as? android.app.UiModeManager
-        if (uiModeManager?.currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) {
-            backButton.requestFocus()
-        }
 
         val loading = ProgressBar(context).apply {
             isIndeterminate = true
