@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import dagger.hilt.android.EntryPointAccessors
 import com.inventsolutions.cineverse.core.database.PlaybackProgressEntryPoint
 import com.inventsolutions.cineverse.data.local.dao.PlaybackProgressDao
@@ -105,9 +108,11 @@ fun VidApiPlaybackScreen(
     val progressKey = if (mediaType == "tv") "tv_${tmdbId}_s${season}_e$episode" else "movie_$tmdbId"
     var savedProgress by remember(tmdbId, mediaType, season, episode) { mutableStateOf<PlaybackProgressEntity?>(null) }
     var progressLoaded by remember(tmdbId, mediaType, season, episode) { mutableStateOf(false) }
+    var playbackDecisionMade by remember(tmdbId, mediaType, season, episode) { mutableStateOf(false) }
     LaunchedEffect(progressDao, progressKey) {
         savedProgress = VidApiWatchProgressStore.read(progressDao, progressKey)
         progressLoaded = true
+        playbackDecisionMade = savedProgress == null
     }
     var playerWebView by remember(tmdbId, mediaType, season, episode) { mutableStateOf<WebView?>(null) }
     var playerHost by remember(tmdbId, mediaType, season, episode) { mutableStateOf<VidApiPlayerHostLayout?>(null) }
@@ -135,6 +140,30 @@ fun VidApiPlaybackScreen(
 
     if (!progressLoaded) {
         Box(Modifier.fillMaxSize().background(Color.Black))
+    } else if (savedProgress != null && !playbackDecisionMade) {
+        AlertDialog(
+            onDismissRequest = { playbackDecisionMade = true },
+            title = { Text("Continue watching?") },
+            text = { Text("You have saved progress for this title. Would you like to resume where you left off or start from the beginning?") },
+            confirmButton = {
+                TextButton(onClick = { playbackDecisionMade = true }) {
+                    Text("Resume")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    playbackDecisionMade = true
+                    savedProgress = null
+                    kotlinx.coroutines.MainScope().launch {
+                        withContext(Dispatchers.IO) {
+                            progressDao.clearProgress(progressKey)
+                        }
+                    }
+                }) {
+                    Text("Start over")
+                }
+            }
+        )
     } else AndroidView(
         modifier = if (isFullscreen) Modifier.fillMaxSize()
         else Modifier.fillMaxSize().statusBarsPadding(),
@@ -298,47 +327,7 @@ private class VidApiPlayerHostLayout(
             }
             addView(titleView)
 
-            if (savedProgress != null) {
-                val startOverButton = TextView(context).apply {
-                    text = "Start over"
-                    textSize = 13f
-                    gravity = Gravity.CENTER
-                    setTextColor(AndroidColor.WHITE)
-                    isFocusable = true
-                    isFocusableInTouchMode = true
-                    contentDescription = "Start playback from the beginning"
-                    background = GradientDrawable().apply {
-                        cornerRadius = dp(10).toFloat()
-                        setColor(0xFF35415A.toInt())
-                        setStroke(dp(1), 0xFF65718B.toInt())
-                    }
-                    setPadding(dp(14), dp(9), dp(14), dp(9))
-                    setOnClickListener {
-                        hostScope.launch {
-                            withContext(Dispatchers.IO) {
-                                progressDao.clearProgress(progressKey)
-                            }
-                            val restartUrl = buildVidApiEmbedUrl(
-                                tmdbId = tmdbId,
-                                mediaType = mediaType,
-                                season = season,
-                                episode = episode,
-                                resumeAtSeconds = null
-                            )
-                            val quotedUrl = org.json.JSONObject.quote(restartUrl)
-                            playerWebView?.evaluateJavascript(
-                                "document.getElementById('vidapi-player').src = $quotedUrl;",
-                                null
-                            )
-                        }
-                    }
-                    layoutParams = LinearLayout.LayoutParams(
-                        LayoutParams.WRAP_CONTENT,
-                        dp(40)
-                    )
-                }
-                addView(startOverButton)
-            }
+
         }
         mainContent.addView(header)
 
