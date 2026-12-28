@@ -11,6 +11,8 @@ import android.graphics.Color as AndroidColor
 import android.net.Uri
 import android.view.Gravity
 import android.graphics.drawable.GradientDrawable
+import android.util.Log
+import android.webkit.ConsoleMessage
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -265,7 +267,7 @@ private class RivePlayerHostLayout(
         mainContent.addView(loading, FrameLayout.LayoutParams(dp(44), dp(44), Gravity.CENTER))
 
         webView.webChromeClient = object : WebChromeClient() {
-            // VidAPI's player is embedded in the page. Reject target=_blank,
+            // Rive's player is embedded in the page. Reject target=_blank,
             // window.open(), and other popup-window requests instead of creating
             // an unmanaged WebView or sending users to an external browser.
             override fun onCreateWindow(
@@ -281,6 +283,14 @@ private class RivePlayerHostLayout(
 
             override fun onHideCustomView() {
                 exitFullscreen()
+            }
+
+            override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
+                Log.w(
+                    "CineverseRive",
+                    "${consoleMessage.message()} (line ${consoleMessage.lineNumber()}: ${consoleMessage.sourceId()})"
+                )
+                return true
             }
         }
         webView.webViewClient = object : WebViewClient() {
@@ -306,7 +316,22 @@ private class RivePlayerHostLayout(
                 request: WebResourceRequest?,
                 error: WebResourceError?
             ) {
+                Log.w(
+                    "CineverseRive",
+                    "WebView load error ${error?.errorCode}: ${error?.description} (${request?.url})"
+                )
                 if (request?.isForMainFrame == true) loading.visibility = View.GONE
+            }
+
+            override fun onReceivedHttpError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                errorResponse: android.webkit.WebResourceResponse?
+            ) {
+                Log.w(
+                    "CineverseRive",
+                    "HTTP ${errorResponse?.statusCode} for ${request?.url}"
+                )
             }
         }
 
@@ -321,7 +346,7 @@ private class RivePlayerHostLayout(
               </style>
             </head>
             <body>
-              <iframe id="vidapi-player" src="$embedUrl"
+              <iframe id="rive-player" src="$embedUrl"
                 allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
                 allowfullscreen webkitallowfullscreen></iframe>
             </body>
