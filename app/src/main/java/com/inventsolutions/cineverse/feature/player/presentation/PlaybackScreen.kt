@@ -488,11 +488,11 @@ private fun PlayerControlsOverlay(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    QuickRailItem("Audio", onAudio, Modifier.weight(1f))
-                    QuickRailItem("More", onStream, Modifier.weight(1f))
-                    QuickRailItem("Speed", onSpeed, Modifier.weight(1f))
-                    QuickRailItem("Fit", onAspect, Modifier.weight(1f))
-                    QuickRailItem("Volume", onVolume, Modifier.weight(1f))
+                    QuickRailItem("CC", "Audio", onAudio, Modifier.weight(1f))
+                    QuickRailItem("⋯", "More", onStream, Modifier.weight(1f))
+                    QuickRailItem("1×", "Speed", onSpeed, Modifier.weight(1f))
+                    QuickRailItem("▣", "Fit", onAspect, Modifier.weight(1f))
+                    QuickRailItem("♫", "Volume", onVolume, Modifier.weight(1f))
                 }
             }
         }
@@ -500,16 +500,33 @@ private fun PlayerControlsOverlay(
 }
 
 @Composable
-private fun QuickRailItem(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun QuickRailItem(
+    symbol: String,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Surface(
         onClick = onClick,
-        modifier = modifier.height(42.dp),
-        color = Color(0xB820222A),
-        shape = RoundedCornerShape(12.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.10f))
+        modifier = modifier.height(58.dp),
+        color = Color.Transparent,
+        shape = CircleShape
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(label, color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                symbol,
+                color = Color.White,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                label,
+                color = Color.White.copy(alpha = 0.72f),
+                style = MaterialTheme.typography.labelSmall
+            )
         }
     }
 }
