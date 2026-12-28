@@ -1,6 +1,8 @@
 package com.inventsolutions.cineverse.feature.player.presentation
 
 import android.app.Activity
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.content.Context
 import android.content.ContextWrapper
 import android.media.AudioManager
@@ -21,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,6 +53,11 @@ fun PlaybackScreen(onBack: () -> Unit, viewModel: PlaybackViewModel = hiltViewMo
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val activity = remember(context) { context.findActivity() }
+    val originalRequestedOrientation = remember(activity) {
+        activity?.requestedOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    }
     val hostView = LocalView.current
     var isScrubbing by remember { mutableStateOf(false) }
     var scrubPosition by remember { mutableFloatStateOf(0f) }
@@ -63,6 +71,10 @@ fun PlaybackScreen(onBack: () -> Unit, viewModel: PlaybackViewModel = hiltViewMo
     var volumeLevel by remember(audioManager) { mutableFloatStateOf(audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()) }
     var trackSnapshot by remember { mutableStateOf<Tracks?>(null) }
     var playerView by remember { mutableStateOf<PlayerView?>(null) }
+
+    DisposableEffect(activity) {
+        onDispose { activity?.requestedOrientation = originalRequestedOrientation }
+    }
 
     DisposableEffect(hostView) {
         val window = (context.findActivity())?.window
@@ -158,7 +170,15 @@ fun PlaybackScreen(onBack: () -> Unit, viewModel: PlaybackViewModel = hiltViewMo
                 onRetry = viewModel::retry,
                 onSpeed = { panel = PlayerPanel.SPEED },
                 onAspect = { panel = PlayerPanel.ASPECT },
-                onVolume = { volumeLevel = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat(); panel = PlayerPanel.VOLUME }
+                onVolume = { volumeLevel = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat(); panel = PlayerPanel.VOLUME },
+                onRotate = {
+                    activity?.requestedOrientation = if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+                        ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                    } else {
+                        ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                    }
+                },
+                isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
             )
         }
     }
@@ -302,7 +322,8 @@ private fun PlayerControlsOverlay(
     onBack: () -> Unit, onPlay: () -> Unit, onBack10: () -> Unit, onForward10: () -> Unit,
     onScrubStart: () -> Unit, onScrubChange: (Float) -> Unit, onScrubFinish: () -> Unit, onToggleTime: () -> Unit,
     onAudio: () -> Unit, onStream: () -> Unit, onLock: () -> Unit, onRetry: () -> Unit,
-    onSpeed: () -> Unit, onAspect: () -> Unit, onVolume: () -> Unit
+    onSpeed: () -> Unit, onAspect: () -> Unit, onVolume: () -> Unit,
+    onRotate: () -> Unit, isLandscape: Boolean
 ) {
     Column(
         Modifier.fillMaxSize()
@@ -493,6 +514,7 @@ private fun PlayerControlsOverlay(
                     QuickRailItem("1×", "Speed", onSpeed, Modifier.weight(1f))
                     QuickRailItem("▣", "Fit", onAspect, Modifier.weight(1f))
                     QuickRailItem("♫", "Volume", onVolume, Modifier.weight(1f))
+                    QuickRailItem("↻", if (isLandscape) "Portrait" else "Rotate", onRotate, Modifier.weight(1f))
                 }
             }
         }
