@@ -276,7 +276,7 @@ private class VidApiPlayerHostLayout(
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
             progressBridge = VidApiProgressBridge(
                 progressDao, progressKey, tmdbId, mediaType, season, episode,
-                onEmbedLoaded = { handleEmbedLoaded() }
+                onEmbedLoadedCallback = { handleEmbedLoaded() }
             )
             addJavascriptInterface(progressBridge!!, "CineverseBridge")
         }
@@ -493,12 +493,8 @@ private class VidApiPlayerHostLayout(
             <body>
               <iframe id="vidapi-player" src="$embedUrl"
                 allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                allowfullscreen webkitallowfullscreen></iframe>
-              <script>
-                document.getElementById('vidapi-player').addEventListener('load', function() {
-                  try { CineverseBridge.onEmbedLoaded(); } catch (ignored) {}
-                });
-              </script>
+                allowfullscreen webkitallowfullscreen
+                onload="try { CineverseBridge.onEmbedLoaded(); } catch (ignored) {}"></iframe>
               <script>
                 window.addEventListener('message', function(event) {
                   if (![ '$VIDAPI_EMBED_ORIGIN', '$VIDAPI_DOCUMENTATION_ORIGIN' ].includes(event.origin)) return;
@@ -635,13 +631,13 @@ private class VidApiProgressBridge(
     private val mediaType: String,
     private val season: Int?,
     private val episode: Int?,
-    private val onEmbedLoaded: () -> Unit
+    private val onEmbedLoadedCallback: () -> Unit
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @JavascriptInterface
     fun onEmbedLoaded() {
-        onEmbedLoaded()
+        onEmbedLoadedCallback()
     }
 
     @JavascriptInterface
