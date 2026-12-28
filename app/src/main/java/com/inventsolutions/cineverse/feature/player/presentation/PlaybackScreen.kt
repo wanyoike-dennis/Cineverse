@@ -479,74 +479,35 @@ private fun PlayerControlsOverlay(
         }
 
         if (errorMessage == null) {
-            if (isLandscape) {
+            Column(
+                Modifier.align(Alignment.BottomCenter)
+                    .widthIn(max = if (isLandscape) 820.dp else 620.dp)
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(if (isLandscape) 5.dp else 7.dp)
+            ) {
+                PlaybackTimeline(
+                    positionMs = positionMs,
+                    durationMs = durationMs,
+                    isScrubbing = isScrubbing,
+                    scrubPosition = scrubPosition,
+                    showRemainingTime = showRemainingTime,
+                    onScrubStart = onScrubStart,
+                    onScrubChange = onScrubChange,
+                    onScrubFinish = onScrubFinish,
+                    onToggleTime = onToggleTime
+                )
+                Spacer(Modifier.height(if (isLandscape) 4.dp else 8.dp))
                 Row(
-                    Modifier.align(Alignment.BottomCenter)
-                        .widthIn(max = 1_200.dp)
-                        .fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(24.dp)
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    PlaybackTimeline(
-                        modifier = Modifier.weight(1.35f),
-                        positionMs = positionMs,
-                        durationMs = durationMs,
-                        isScrubbing = isScrubbing,
-                        scrubPosition = scrubPosition,
-                        showRemainingTime = showRemainingTime,
-                        onScrubStart = onScrubStart,
-                        onScrubChange = onScrubChange,
-                        onScrubFinish = onScrubFinish,
-                        onToggleTime = onToggleTime,
-                        compact = true
-                    )
-                    Column(
-                        Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            QuickRailItem(Icons.Filled.ClosedCaption, "Audio", onAudio, compact = true)
-                            QuickRailItem(Icons.Filled.MoreHoriz, "More", onStream, compact = true)
-                            QuickRailItem(Icons.Filled.Speed, "Speed", onSpeed, compact = true)
-                        }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            QuickRailItem(Icons.Filled.CropFree, "Fit", onAspect, compact = true)
-                            QuickRailItem(Icons.Filled.VolumeUp, "Volume", onVolume, compact = true)
-                            QuickRailItem(Icons.Filled.ScreenRotation, "Portrait", onRotate, compact = true)
-                        }
-                    }
-                }
-            } else {
-                Column(
-                    Modifier.align(Alignment.BottomCenter)
-                        .widthIn(max = 620.dp)
-                        .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(7.dp)
-                ) {
-                    PlaybackTimeline(
-                        positionMs = positionMs,
-                        durationMs = durationMs,
-                        isScrubbing = isScrubbing,
-                        scrubPosition = scrubPosition,
-                        showRemainingTime = showRemainingTime,
-                        onScrubStart = onScrubStart,
-                        onScrubChange = onScrubChange,
-                        onScrubFinish = onScrubFinish,
-                        onToggleTime = onToggleTime
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        QuickRailItem(Icons.Filled.ClosedCaption, "Audio", onAudio)
-                        QuickRailItem(Icons.Filled.MoreHoriz, "More", onStream)
-                        QuickRailItem(Icons.Filled.Speed, "Speed", onSpeed)
-                        QuickRailItem(Icons.Filled.CropFree, "Fit", onAspect)
-                        QuickRailItem(Icons.Filled.VolumeUp, "Volume", onVolume)
-                        QuickRailItem(Icons.Filled.ScreenRotation, "Rotate", onRotate)
-                    }
+                    QuickRailItem(Icons.Filled.ClosedCaption, "Audio", onAudio)
+                    QuickRailItem(Icons.Filled.Speed, "Speed", onSpeed)
+                    QuickRailItem(Icons.Filled.CropFree, "Fit", onAspect)
+                    QuickRailItem(Icons.Filled.VolumeUp, "Volume", onVolume)
+                    QuickRailItem(Icons.Filled.ScreenRotation, if (isLandscape) "Portrait" else "Rotate", onRotate)
+                    QuickRailItem(Icons.Filled.MoreHoriz, "More", onStream)
                 }
             }
         }
