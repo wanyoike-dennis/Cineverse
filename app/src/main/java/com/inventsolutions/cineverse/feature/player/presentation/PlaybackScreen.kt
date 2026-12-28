@@ -14,6 +14,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ClosedCaption
+import androidx.compose.material.icons.filled.CropFree
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.ScreenRotation
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -348,23 +355,30 @@ private fun PlayerControlsOverlay(
             .background(
                 Brush.verticalGradient(
                     colorStops = arrayOf(
-                        0f to Color.Black.copy(alpha = 0.78f),
-                        0.22f to Color.Transparent,
-                        0.72f to Color.Transparent,
-                        1f to Color.Black.copy(alpha = 0.88f)
+                        0f to Color.Black.copy(alpha = 0.84f),
+                        0.18f to Color.Black.copy(alpha = 0.34f),
+                        0.42f to Color.Transparent,
+                        0.68f to Color.Transparent,
+                        1f to Color.Black.copy(alpha = 0.92f)
                     )
                 )
             )
-            .padding(horizontal = if (isLandscape) 28.dp else 18.dp, vertical = 14.dp)
+            .padding(horizontal = if (isLandscape) 36.dp else 20.dp, vertical = if (isLandscape) 22.dp else 16.dp)
     ) {
         Row(
             Modifier.align(Alignment.TopStart).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+            Surface(
+                onClick = onBack,
+                shape = CircleShape,
+                color = Color.Black.copy(alpha = 0.38f)
+            ) {
+                Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                }
             }
-            Column(Modifier.weight(1f).padding(start = 8.dp)) {
+            Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     title.ifBlank { "Now playing" },
                     color = Color.White,
@@ -373,20 +387,33 @@ private fun PlayerControlsOverlay(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text("CINEVERSE PLAYER", color = Color.White.copy(alpha = 0.62f), style = MaterialTheme.typography.labelSmall)
+                Text(
+                    "CINEVERSE",
+                    color = Color.White.copy(alpha = 0.58f),
+                    style = MaterialTheme.typography.labelSmall,
+                    letterSpacing = androidx.compose.ui.unit.sp(1.8f)
+                )
             }
-            TextButton(onClick = onLock) { Text("Lock", color = Color.White) }
+            Surface(
+                onClick = onLock,
+                shape = CircleShape,
+                color = Color.Black.copy(alpha = 0.38f)
+            ) {
+                Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.Lock, contentDescription = "Lock controls", tint = Color.White, modifier = Modifier.size(19.dp))
+                }
+            }
         }
 
         if (errorMessage != null) {
             Surface(
-                modifier = Modifier.align(Alignment.Center).widthIn(max = 360.dp),
-                shape = RoundedCornerShape(22.dp),
-                color = Color(0xE61A1D25),
-                tonalElevation = 8.dp
+                modifier = Modifier.align(Alignment.Center).widthIn(max = 380.dp),
+                shape = RoundedCornerShape(20.dp),
+                color = Color(0xE6121720),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.12f))
             ) {
                 Column(
-                    Modifier.padding(horizontal = 28.dp, vertical = 28.dp),
+                    Modifier.padding(horizontal = 28.dp, vertical = 26.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -403,33 +430,49 @@ private fun PlayerControlsOverlay(
             Row(
                 Modifier.align(Alignment.Center),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 44.dp else 28.dp)
+                horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 54.dp else 34.dp)
             ) {
-                IconButton(onClick = onBack10, modifier = Modifier.size(64.dp)) {
-                    Icon(Icons.Filled.Replay10, contentDescription = "Back 10 seconds", tint = Color.White, modifier = Modifier.size(42.dp))
+                Surface(
+                    onClick = onBack10,
+                    modifier = Modifier.size(if (isLandscape) 58.dp else 52.dp),
+                    shape = CircleShape,
+                    color = Color.Black.copy(alpha = 0.30f),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.16f))
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.Replay10, contentDescription = "Back 10 seconds", tint = Color.White, modifier = Modifier.size(30.dp))
+                    }
                 }
                 Surface(
                     onClick = onPlay,
-                    modifier = Modifier.size(82.dp),
+                    modifier = Modifier.size(if (isLandscape) 76.dp else 68.dp),
                     shape = CircleShape,
-                    color = Color.White.copy(alpha = 0.22f),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.55f))
+                    color = Color.White.copy(alpha = 0.96f),
+                    shadowElevation = 16.dp
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         if (isBuffering) {
-                            CircularProgressIndicator(Modifier.size(38.dp), color = Color.White, strokeWidth = 3.dp)
+                            CircularProgressIndicator(Modifier.size(30.dp), color = Color(0xFF10141C), strokeWidth = 2.5.dp)
                         } else {
                             Icon(
                                 if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                                 contentDescription = if (isPlaying) "Pause" else "Play",
-                                tint = Color.White,
-                                modifier = Modifier.size(52.dp)
+                                tint = Color(0xFF10141C),
+                                modifier = Modifier.size(42.dp)
                             )
                         }
                     }
                 }
-                IconButton(onClick = onForward10, modifier = Modifier.size(64.dp)) {
-                    Icon(Icons.Filled.Forward10, contentDescription = "Forward 10 seconds", tint = Color.White, modifier = Modifier.size(42.dp))
+                Surface(
+                    onClick = onForward10,
+                    modifier = Modifier.size(if (isLandscape) 58.dp else 52.dp),
+                    shape = CircleShape,
+                    color = Color.Black.copy(alpha = 0.30f),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.16f))
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.Forward10, contentDescription = "Forward 10 seconds", tint = Color.White, modifier = Modifier.size(30.dp))
+                    }
                 }
             }
         }
@@ -437,14 +480,14 @@ private fun PlayerControlsOverlay(
         if (errorMessage == null) {
             Column(
                 Modifier.align(Alignment.BottomCenter)
-                    .widthIn(max = if (isLandscape) 760.dp else 620.dp)
+                    .widthIn(max = if (isLandscape) 820.dp else 620.dp)
                     .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(5.dp)
+                verticalArrangement = Arrangement.spacedBy(if (isLandscape) 5.dp else 7.dp)
             ) {
                 val maxPosition = durationMs.coerceAtLeast(1L).toFloat()
                 val shown = (if (isScrubbing) scrubPosition else positionMs.toFloat()).coerceIn(0f, maxPosition)
                 Slider(
-                    modifier = Modifier.fillMaxWidth().height(30.dp),
+                    modifier = Modifier.fillMaxWidth().height(24.dp),
                     value = shown,
                     onValueChange = {
                         if (!isScrubbing) onScrubStart()
@@ -455,62 +498,66 @@ private fun PlayerControlsOverlay(
                     enabled = durationMs > 0L,
                     colors = SliderDefaults.colors(
                         thumbColor = Color.White,
-                        activeTrackColor = Color(0xFFE9DFC9),
-                        inactiveTrackColor = Color.White.copy(alpha = 0.30f)
+                        activeTrackColor = Color(0xFFE8E2D5),
+                        inactiveTrackColor = Color.White.copy(alpha = 0.32f),
+                        activeTickColor = Color.Transparent,
+                        inactiveTickColor = Color.Transparent
                     )
                 )
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(formatPlaybackTime(shown.toLong()), color = Color.White, style = MaterialTheme.typography.labelMedium)
+                    Text(formatPlaybackTime(shown.toLong()), color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.weight(1f))
                     TextButton(onClick = onToggleTime, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
                         val remaining = (durationMs - shown.toLong()).coerceAtLeast(0L)
                         Text(
                             if (showRemainingTime) "-${formatPlaybackTime(remaining)}" else formatPlaybackTime(durationMs),
-                            color = Color.White,
+                            color = Color.White.copy(alpha = 0.86f),
                             style = MaterialTheme.typography.labelMedium
                         )
                     }
                 }
-                HorizontalDivider(color = Color.White.copy(alpha = 0.16f))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    QuickRailItem("CC", "Audio", onAudio, Modifier.weight(1f))
-                    QuickRailItem("⋯", "More", onStream, Modifier.weight(1f))
-                    QuickRailItem("1×", "Speed", onSpeed, Modifier.weight(1f))
-                    QuickRailItem("▣", "Fit", onAspect, Modifier.weight(1f))
-                    QuickRailItem("♫", "Volume", onVolume, Modifier.weight(1f))
-                    QuickRailItem("↻", if (isLandscape) "Portrait" else "Rotate", onRotate, Modifier.weight(1f))
+                Spacer(Modifier.height(if (isLandscape) 4.dp else 8.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    QuickRailItem(Icons.Filled.ClosedCaption, "Audio", onAudio)
+                    QuickRailItem(Icons.Filled.MoreHoriz, "More", onStream)
+                    QuickRailItem(Icons.Filled.Speed, "Speed", onSpeed)
+                    QuickRailItem(Icons.Filled.CropFree, "Fit", onAspect)
+                    QuickRailItem(Icons.Filled.VolumeUp, "Volume", onVolume)
+                    QuickRailItem(Icons.Filled.ScreenRotation, if (isLandscape) "Portrait" else "Rotate", onRotate)
                 }
             }
         }
     }
 }
+
 @Composable
 private fun QuickRailItem(
-    symbol: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    onClick: () -> Unit
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.height(58.dp),
+        modifier = Modifier.widthIn(min = 48.dp).height(54.dp),
         color = Color.Transparent,
-        shape = CircleShape
+        shape = RoundedCornerShape(12.dp)
     ) {
         Column(
+            Modifier.padding(horizontal = 5.dp, vertical = 3.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text(
-                symbol,
-                color = Color.White,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
+            Icon(icon, contentDescription = label, tint = Color.White.copy(alpha = 0.92f), modifier = Modifier.size(20.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 label,
                 color = Color.White.copy(alpha = 0.72f),
-                style = MaterialTheme.typography.labelSmall
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1
             )
         }
     }
