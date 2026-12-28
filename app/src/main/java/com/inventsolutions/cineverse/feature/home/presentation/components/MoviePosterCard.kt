@@ -22,7 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
@@ -67,13 +66,14 @@ fun MoviePosterCard(
                 scaleX = scale
                 scaleY = scale
             }
+            // The focus observer must precede clickable's focus target.
+            .cineverseTvFocusable()
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 role = Role.Button,
                 onClick = onClick
-            )
-            .then(Modifier.cineverseTvFocusable()),
+            ),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         val imageFallback = ColorPainter(MaterialTheme.colorScheme.surfaceVariant)
