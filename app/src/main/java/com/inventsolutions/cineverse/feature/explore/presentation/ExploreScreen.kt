@@ -359,8 +359,8 @@ private fun ExploreMovieCard(
     onClick: () -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
-            .then(Modifier.cineverseTvFocusable()),
+        modifier = Modifier.fillMaxWidth().cineverseTvFocusable()
+            .clickable(role = Role.Button, onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         val posterModel = movie.posterPath?.takeIf { it.isNotBlank() }
@@ -426,8 +426,8 @@ private fun FilterDropdown(
             shape = RoundedCornerShape(13.dp),
             modifier = Modifier
                 .clip(RoundedCornerShape(13.dp))
+                .cineverseTvFocusable()
                 .clickable { expanded = true }
-                .then(Modifier.cineverseTvFocusable())
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = if (compact) 7.dp else 12.dp, vertical = if (compact) 9.dp else 11.dp),
