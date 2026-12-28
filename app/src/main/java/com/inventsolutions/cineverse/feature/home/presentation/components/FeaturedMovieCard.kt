@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.inventsolutions.cineverse.core.designsystem.components.cineverseTvFocusable
 import com.inventsolutions.cineverse.domain.model.Movie
 
 @Composable
@@ -42,6 +43,7 @@ fun FeaturedMovieCard(movie: Movie, onClick: () -> Unit = {}) {
         animationSpec = tween(durationMillis = 120),
         label = "featuredPressScale"
     )
+    val cardShape = RoundedCornerShape(22.dp)
     val imageFallback = ColorPainter(MaterialTheme.colorScheme.surfaceVariant)
     Box(
         modifier = Modifier
@@ -51,14 +53,16 @@ fun FeaturedMovieCard(movie: Movie, onClick: () -> Unit = {}) {
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(RoundedCornerShape(22.dp))
+            // Keep the focus decoration outside the artwork clipping and
+            // observe focus before clickable creates its focus target.
+            .cineverseTvFocusable()
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 role = Role.Button,
                 onClick = onClick
             )
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .background(MaterialTheme.colorScheme.surfaceVariant, cardShape)
     ) {
         val backdropUrl = movie.backdropPath?.let {
             "https://image.tmdb.org/t/p/w1280$it"
@@ -73,13 +77,14 @@ fun FeaturedMovieCard(movie: Movie, onClick: () -> Unit = {}) {
                 contentScale = ContentScale.Crop,
                 placeholder = imageFallback,
                 error = imageFallback,
-                modifier = Modifier.matchParentSize()
+                modifier = Modifier.matchParentSize().clip(cardShape)
             )
         }
 
         Box(
             modifier = Modifier
                 .matchParentSize()
+                .clip(cardShape)
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
