@@ -40,9 +40,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 
-private const val RIVE_EMBED_ORIGIN = "https://watch.rivestream.app"
+private const val RIVE_WATCH_ORIGIN = "https://rivestream.xyz"
 
-internal fun buildRiveEmbedUrl(
+internal fun buildRiveWatchUrl(
     tmdbId: Int,
     mediaType: String,
     season: Int?,
@@ -51,7 +51,7 @@ internal fun buildRiveEmbedUrl(
     require(tmdbId > 0) { "TMDB ID must be positive." }
     require(mediaType == "movie" || mediaType == "tv") { "Unsupported media type." }
 
-    val baseUrl = "$RIVE_EMBED_ORIGIN/embed/agg?type=$mediaType&id=$tmdbId"
+    val baseUrl = "$RIVE_WATCH_ORIGIN/watch?type=$mediaType&id=$tmdbId"
 
     if (mediaType == "movie") return baseUrl
 
@@ -160,7 +160,7 @@ private class RivePlayerHostLayout(
         addView(mainContent)
         addView(fullscreenContainer)
 
-        val embedUrl = buildRiveEmbedUrl(
+        val playerUrl = buildRiveWatchUrl(
             tmdbId = tmdbId,
             mediaType = mediaType,
             season = season,
@@ -196,19 +196,12 @@ private class RivePlayerHostLayout(
         }
         playerWebView = webView
 
-        val videoFrame = RiveAspectRatioFrameLayout(context).apply {
-            setBackgroundColor(AndroidColor.BLACK)
-            layoutParams = FrameLayout.LayoutParams(
-                LayoutParams.MATCH_PARENT,
-                LayoutParams.WRAP_CONTENT,
-                Gravity.CENTER
-            )
-        }
-        videoFrame.addView(webView, FrameLayout.LayoutParams(
-            LayoutParams.MATCH_PARENT,
-            LayoutParams.MATCH_PARENT
-        ))
-        mainContent.addView(videoFrame)
+        // Load the same first-party watch page that was verified in Chrome.
+        // Avoid the failing /embed/agg endpoint and an extra nested iframe.
+        mainContent.addView(
+            webView,
+            FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+        )
 
         val header = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -290,12 +283,10 @@ private class RivePlayerHostLayout(
         }
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                if (request == null || !request.isForMainFrame) return false
-
-                // The top-level document is our local wrapper page. The provider
-                // remains loaded as a subframe, so its video, subtitles and controls
-                // are unaffected by this top-level navigation guard.
-                return request.url.host != "com.inventsolutions.cineverse"
+                // The watch page performs legitimate same-site and provider
+                // navigations. Let WebView handle them rather than blocking the
+                // watch application's own routing.
+                return false
             }
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
@@ -330,30 +321,7 @@ private class RivePlayerHostLayout(
             }
         }
 
-        val html = """
-            <!doctype html>
-            <html>
-            <head>
-              <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-              <style>
-                html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#000; }
-                iframe { display:block; width:100%; height:100%; border:0; background:#000; }
-              </style>
-            </head>
-            <body>
-              <iframe id="rive-player" src="$embedUrl"
-                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                allowfullscreen webkitallowfullscreen></iframe>
-            </body>
-            </html>
-        """.trimIndent()
-        webView.loadDataWithBaseURL(
-            "https://com.inventsolutions.cineverse/",
-            html,
-            "text/html",
-            "UTF-8",
-            null
-        )
+        webView.loadUrl(playerUrl)
         onWebViewCreated(webView)
     }
 
@@ -425,15 +393,3 @@ private class RivePlayerHostLayout(
     }
 }
 
-private class RiveAspectRatioFrameLayout(context: Context) : FrameLayout(context) {
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val availableWidth = MeasureSpec.getSize(widthMeasureSpec)
-        val availableHeight = MeasureSpec.getSize(heightMeasureSpec)
-        val width = minOf(availableWidth, (availableHeight * 16f / 9f).toInt())
-        val height = (width * 9f / 16f).toInt()
-        super.onMeasure(
-            MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
-            MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY)
-        )
-    }
-}
