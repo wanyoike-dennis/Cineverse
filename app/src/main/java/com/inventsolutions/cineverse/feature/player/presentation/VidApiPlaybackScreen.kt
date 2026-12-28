@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.content.res.ColorStateList
 import android.graphics.Color as AndroidColor
 import android.net.Uri
@@ -17,6 +18,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
@@ -190,6 +192,21 @@ private class VidApiPlayerHostLayout(
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = true
             settings.loadsImagesAutomatically = true
+
+            // TV-only experiment: some providers serve a different startup player
+            // to Android TV user agents. Add the standard mobile UA token while
+            // retaining this WebView's actual Chromium version and platform details.
+            val isTelevision = (context.resources.configuration.uiMode and
+                Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION
+            if (isTelevision) {
+                val defaultUserAgent = WebSettings.getDefaultUserAgent(context)
+                settings.userAgentString = if (" Mobile " in defaultUserAgent) {
+                    defaultUserAgent
+                } else {
+                    defaultUserAgent.replace(" Safari/", " Mobile Safari/")
+                        .let { if (it == defaultUserAgent) "$defaultUserAgent Mobile" else it }
+                }
+            }
             // Keep the provider iframe working, but do not allow scripts to open
             // unsolicited browser-style windows from the player.
             settings.javaScriptCanOpenWindowsAutomatically = false
