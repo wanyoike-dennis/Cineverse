@@ -156,8 +156,8 @@ fun TvExploreScreen(
                 ) {
                     items(state.shows, key = { it.id }) { show ->
                         Column(
-                            modifier = Modifier.fillMaxWidth().clickable { onTvShowClick(show.id) }
-                                .then(Modifier.cineverseTvFocusable()),
+                            modifier = Modifier.fillMaxWidth().cineverseTvFocusable()
+                                .clickable { onTvShowClick(show.id) },
                             verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             val posterModel = show.posterPath?.takeIf { it.isNotBlank() }
@@ -224,8 +224,8 @@ private fun TvGenreDropdown(
         Surface(
             shape = RoundedCornerShape(13.dp),
             color = MaterialTheme.colorScheme.surfaceVariant,
-            modifier = Modifier.fillMaxWidth().clickable { expanded = true }
-                .then(Modifier.cineverseTvFocusable())
+            modifier = Modifier.fillMaxWidth().cineverseTvFocusable()
+                .clickable { expanded = true }
         ) {
             Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically) {
