@@ -570,7 +570,7 @@ private fun TvEpisodeDetailsDialog(
                 if (!episode.isUnaired()) {
                     Button(onClick = onPlayEpisode, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                        Text("  Play episode with Rive")
+                        Text("  Play episode with VidAPI")
                     }
                 } else {
                     Text("Available " + (episode.airDate?.let(::formatAirDate) ?: "when released"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
