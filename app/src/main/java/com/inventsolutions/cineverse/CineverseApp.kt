@@ -179,7 +179,7 @@ fun CineverseApp(
                     onMedia3TestClick = {
                         navController.navigate(
                             AppDestination.player(
-                                "https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+                                "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4",
                                 "Media3 player test"
                             )
                         )
