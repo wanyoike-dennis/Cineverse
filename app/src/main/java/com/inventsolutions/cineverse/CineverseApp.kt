@@ -40,7 +40,7 @@ import com.inventsolutions.cineverse.feature.mylist.presentation.MyListScreen
 import com.inventsolutions.cineverse.feature.people.presentation.PersonProfileScreen
 import com.inventsolutions.cineverse.feature.player.presentation.PlaybackScreen
 import com.inventsolutions.cineverse.feature.player.presentation.YouTubeTrailerScreen
-import com.inventsolutions.cineverse.feature.player.presentation.VidApiPlaybackScreen
+import com.inventsolutions.cineverse.feature.player.presentation.RivePlaybackScreen
 import com.inventsolutions.cineverse.feature.search.presentation.SearchScreen
 import com.inventsolutions.cineverse.feature.settings.presentation.SettingsScreen
 import com.inventsolutions.cineverse.feature.settings.presentation.AboutScreen
@@ -64,7 +64,7 @@ fun CineverseApp(
         currentRoute != AppDestination.Privacy &&
         currentRoute != AppDestination.Player &&
         currentRoute != AppDestination.YouTubeTrailer &&
-        currentRoute != AppDestination.VidApiPlayer
+        currentRoute != AppDestination.RivePlayer
 
     Scaffold(
         topBar = {
@@ -213,7 +213,7 @@ fun CineverseApp(
                         navController.navigate(AppDestination.youTubeTrailer(videoId, title))
                     },
                     onPlayMovie = { movieId, title ->
-                        navController.navigate(AppDestination.vidApiPlayback(movieId, "movie", title))
+                        navController.navigate(AppDestination.rivePlayback(movieId, "movie", title))
                     }
                 )
             }
@@ -240,7 +240,7 @@ fun CineverseApp(
                 )
             }
             composable(
-                route = AppDestination.VidApiPlayer,
+                route = AppDestination.RivePlayer,
                 arguments = listOf(
                     navArgument("tmdbId") { type = NavType.IntType },
                     navArgument("mediaType") { type = NavType.StringType; defaultValue = "movie" },
@@ -249,7 +249,7 @@ fun CineverseApp(
                     navArgument("episode") { type = NavType.IntType; defaultValue = 0 }
                 )
             ) { entry ->
-                VidApiPlaybackScreen(
+                RivePlaybackScreen(
                     tmdbId = entry.arguments?.getInt("tmdbId") ?: 0,
                     mediaType = entry.arguments?.getString("mediaType").orEmpty(),
                     title = entry.arguments?.getString("title").orEmpty(),
@@ -266,7 +266,7 @@ fun CineverseApp(
                     onBack = { navController.popBackStack() },
                     onTvShowClick = { tvShowId -> navController.navigate(AppDestination.tvShowDetails(tvShowId)) },
                     onPlayEpisode = { tvShowId, showTitle, season, episode, episodeTitle ->
-                        navController.navigate(AppDestination.vidApiPlayback(tvShowId, "tv", "$showTitle • $episodeTitle", season, episode))
+                        navController.navigate(AppDestination.rivePlayback(tvShowId, "tv", "$showTitle • $episodeTitle", season, episode))
                     }
                 )
             }
