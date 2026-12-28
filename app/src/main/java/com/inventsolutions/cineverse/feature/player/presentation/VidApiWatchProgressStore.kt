@@ -47,6 +47,9 @@ internal object VidApiWatchProgressStore {
         episode: Int?,
         payload: String
     ) {
-        parseEvent(key, tmdbId, mediaType, season, episode, payload)?.let(dao::saveProgress)
+        val progress = parseEvent(key, tmdbId, mediaType, season, episode, payload)
+        if (progress != null) {
+            dao.saveProgress(progress)
+        }
     }
 }
