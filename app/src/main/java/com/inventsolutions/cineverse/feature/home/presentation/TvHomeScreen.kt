@@ -26,7 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.focus.focusGroup
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -77,7 +76,7 @@ fun TvHomeScreen(
             }
         } else {
             LazyColumn(
-                modifier = Modifier.fillMaxSize().focusGroup(),
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(top = 18.dp, bottom = 36.dp),
                 verticalArrangement = Arrangement.spacedBy(25.dp)
             ) {
@@ -89,7 +88,7 @@ fun TvHomeScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         TvSectionHeading("Explore by genre")
                         LazyRow(
-                            modifier = Modifier.focusGroup(),
+                            modifier = Modifier,
                             contentPadding = PaddingValues(horizontal = 20.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -207,7 +206,7 @@ private fun TvShowSection(
         when {
             shows.isNotEmpty() -> {
                 LazyRow(
-                    modifier = Modifier.focusGroup(),
+                    modifier = Modifier,
                     contentPadding = PaddingValues(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
