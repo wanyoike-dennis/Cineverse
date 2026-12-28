@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -60,6 +62,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.inventsolutions.cineverse.core.adaptive.DeviceFormFactor
+import com.inventsolutions.cineverse.core.adaptive.rememberDeviceFormFactor
+import com.inventsolutions.cineverse.core.designsystem.components.cineverseTvFocusable
 import com.inventsolutions.cineverse.domain.model.MovieDiscoveryFilters
 import com.inventsolutions.cineverse.core.designsystem.components.DiscoveryMediaType
 import com.inventsolutions.cineverse.core.designsystem.components.MediaTypeSelector
@@ -93,6 +98,11 @@ private fun MovieExploreScreen(
     onSwitchToTv: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val gridMinPosterSize = when (rememberDeviceFormFactor()) {
+        DeviceFormFactor.PHONE -> 112.dp
+        DeviceFormFactor.TABLET -> 176.dp
+        DeviceFormFactor.TV -> 184.dp
+    }
     val currentYear = remember { Calendar.getInstance().get(Calendar.YEAR) }
     val hasActiveFilters = state.selectedGenre != null ||
         state.selectedYear != null ||
@@ -104,8 +114,10 @@ private fun MovieExploreScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
-            .padding(horizontal = 18.dp)
-            .padding(top = 18.dp)
+            .widthIn(max = 1440.dp)
+            .wrapContentWidth(Alignment.CenterHorizontally)
+            .padding(horizontal = 24.dp)
+            .padding(top = 22.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -229,7 +241,7 @@ private fun MovieExploreScreen(
         Spacer(Modifier.height(15.dp))
 
         when {
-            state.isLoading && state.movies.isEmpty() -> ExploreLoading()
+            state.isLoading && state.movies.isEmpty() -> ExploreLoading(gridMinPosterSize)
 
             state.error != null && state.movies.isEmpty() -> ExploreError(
                 message = state.error.orEmpty(),
@@ -277,7 +289,7 @@ private fun MovieExploreScreen(
                 }
 
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 112.dp),
+                    columns = GridCells.Adaptive(minSize = gridMinPosterSize),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 28.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -347,7 +359,8 @@ private fun ExploreMovieCard(
     onClick: () -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
+            .then(Modifier.cineverseTvFocusable()),
         verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         val posterModel = movie.posterPath?.takeIf { it.isNotBlank() }
@@ -414,6 +427,7 @@ private fun FilterDropdown(
             modifier = Modifier
                 .clip(RoundedCornerShape(13.dp))
                 .clickable { expanded = true }
+                .then(Modifier.cineverseTvFocusable())
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = if (compact) 7.dp else 12.dp, vertical = if (compact) 9.dp else 11.dp),
@@ -480,7 +494,7 @@ private fun FilterDropdown(
 }
 
 @Composable
-private fun ExploreLoading() {
+private fun ExploreLoading(minPosterSize: androidx.compose.ui.unit.Dp) {
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -497,7 +511,7 @@ private fun ExploreLoading() {
         }
 
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 112.dp),
+            columns = GridCells.Adaptive(minSize = minPosterSize),
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 28.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

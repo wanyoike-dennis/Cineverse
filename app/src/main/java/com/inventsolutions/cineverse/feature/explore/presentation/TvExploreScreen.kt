@@ -48,6 +48,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.inventsolutions.cineverse.core.adaptive.DeviceFormFactor
+import com.inventsolutions.cineverse.core.adaptive.rememberDeviceFormFactor
+import com.inventsolutions.cineverse.core.designsystem.components.cineverseTvFocusable
 import com.inventsolutions.cineverse.core.designsystem.components.DiscoveryMediaType
 import com.inventsolutions.cineverse.core.designsystem.components.MediaTypeSelector
 import com.inventsolutions.cineverse.domain.model.TvShow
@@ -60,6 +63,11 @@ fun TvExploreScreen(
     viewModel: TvExploreViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val gridMinPosterSize = when (rememberDeviceFormFactor()) {
+        DeviceFormFactor.PHONE -> 112.dp
+        DeviceFormFactor.TABLET -> 156.dp
+        DeviceFormFactor.TV -> 184.dp
+    }
     val selectedGenre = state.selectedGenre
 
     Column(
@@ -95,7 +103,7 @@ fun TvExploreScreen(
         }
         Spacer(Modifier.height(14.dp))
         when {
-            state.isLoading && state.shows.isEmpty() -> TvExploreLoading()
+            state.isLoading && state.shows.isEmpty() -> TvExploreLoading(gridMinPosterSize)
             state.error != null && state.shows.isEmpty() -> Column(
                 modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
@@ -140,7 +148,7 @@ fun TvExploreScreen(
                     }
                 }
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 112.dp),
+                    columns = GridCells.Adaptive(minSize = gridMinPosterSize),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 28.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -148,7 +156,8 @@ fun TvExploreScreen(
                 ) {
                     items(state.shows, key = { it.id }) { show ->
                         Column(
-                            modifier = Modifier.fillMaxWidth().clickable { onTvShowClick(show.id) },
+                            modifier = Modifier.fillMaxWidth().clickable { onTvShowClick(show.id) }
+                                .then(Modifier.cineverseTvFocusable()),
                             verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             val posterModel = show.posterPath?.takeIf { it.isNotBlank() }
@@ -216,6 +225,7 @@ private fun TvGenreDropdown(
             shape = RoundedCornerShape(13.dp),
             color = MaterialTheme.colorScheme.surfaceVariant,
             modifier = Modifier.fillMaxWidth().clickable { expanded = true }
+                .then(Modifier.cineverseTvFocusable())
         ) {
             Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically) {
@@ -244,7 +254,7 @@ private fun TvGenreDropdown(
 
 
 @Composable
-private fun TvExploreLoading() {
+private fun TvExploreLoading(minPosterSize: androidx.compose.ui.unit.Dp) {
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -261,7 +271,7 @@ private fun TvExploreLoading() {
         }
 
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 112.dp),
+            columns = GridCells.Adaptive(minSize = minPosterSize),
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 28.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

@@ -190,6 +190,10 @@ private class VidApiPlayerHostLayout(
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = true
             settings.loadsImagesAutomatically = true
+            // Keep the provider iframe working, but do not allow scripts to open
+            // unsolicited browser-style windows from the player.
+            settings.javaScriptCanOpenWindowsAutomatically = false
+            settings.setSupportMultipleWindows(true)
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
             addJavascriptInterface(
                 VidApiProgressBridge(context.applicationContext, progressKey, tmdbId, mediaType, season, episode),
@@ -264,6 +268,16 @@ private class VidApiPlayerHostLayout(
         mainContent.addView(loading, FrameLayout.LayoutParams(dp(44), dp(44), Gravity.CENTER))
 
         webView.webChromeClient = object : WebChromeClient() {
+            // VidAPI's player is embedded in the page. Reject target=_blank,
+            // window.open(), and other popup-window requests instead of creating
+            // an unmanaged WebView or sending users to an external browser.
+            override fun onCreateWindow(
+                view: WebView?,
+                isDialog: Boolean,
+                isUserGesture: Boolean,
+                resultMsg: android.os.Message?
+            ): Boolean = false
+
             override fun onShowCustomView(view: View, callback: CustomViewCallback) {
                 enterFullscreen(view, callback)
             }
@@ -274,8 +288,12 @@ private class VidApiPlayerHostLayout(
         }
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                return request?.isForMainFrame == true &&
-                    request.url.host != "com.inventsolutions.cineverse"
+                if (request == null || !request.isForMainFrame) return false
+
+                // The top-level document is our local wrapper page. The provider
+                // remains loaded as a subframe, so its video, subtitles and controls
+                // are unaffected by this top-level navigation guard.
+                return request.url.host != "com.inventsolutions.cineverse"
             }
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {

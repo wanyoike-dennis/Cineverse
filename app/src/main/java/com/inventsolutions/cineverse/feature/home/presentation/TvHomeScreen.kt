@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -35,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.inventsolutions.cineverse.core.designsystem.components.cineverseTvFocusable
 import com.inventsolutions.cineverse.core.designsystem.components.DiscoveryMediaType
 import com.inventsolutions.cineverse.core.designsystem.components.MediaTypeSelector
 import com.inventsolutions.cineverse.core.designsystem.components.ShimmerPlaceholder
@@ -86,6 +88,7 @@ fun TvHomeScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         TvSectionHeading("Explore by genre")
                         LazyRow(
+                            modifier = Modifier,
                             contentPadding = PaddingValues(horizontal = 20.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -93,7 +96,8 @@ fun TvHomeScreen(
                                 FilterChip(
                                     selected = state.selectedGenre?.id == genre.id,
                                     onClick = { viewModel.selectGenre(genre) },
-                                    label = { Text(genre.name) }
+                                    label = { Text(genre.name) },
+                                    modifier = Modifier.cineverseTvFocusable()
                                 )
                             }
                         }
@@ -162,6 +166,7 @@ private fun FeaturedTvShow(show: TvShow, onClick: () -> Unit) {
     Box(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
             .height(230.dp).clip(RoundedCornerShape(22.dp)).clickable(onClick = onClick)
+            .then(Modifier.cineverseTvFocusable())
             .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
         AsyncImage(
@@ -177,12 +182,12 @@ private fun FeaturedTvShow(show: TvShow, onClick: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Text("FEATURED SERIES", style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
+                color = Color.White, fontWeight = FontWeight.Bold)
             Text(show.name, style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold,
+                color = Color.White, fontWeight = FontWeight.Bold,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text("★  ${"%.1f".format(show.voteAverage)}  •  ${show.firstAirDate?.take(4).orEmpty()}",
-                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f))
+                style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.82f))
         }
     }
 }
@@ -201,6 +206,7 @@ private fun TvShowSection(
         when {
             shows.isNotEmpty() -> {
                 LazyRow(
+                    modifier = Modifier,
                     contentPadding = PaddingValues(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -219,7 +225,7 @@ private fun TvShowSection(
 
 @Composable
 private fun TvPosterCard(show: TvShow, onClick: () -> Unit) {
-    Column(modifier = Modifier.width(138.dp).clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Column(modifier = Modifier.width(138.dp).clickable(onClick = onClick).then(Modifier.cineverseTvFocusable()), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         AsyncImage(
             model = show.posterPath?.let { "https://image.tmdb.org/t/p/w342$it" },
             contentDescription = "Poster for ${show.name}",
