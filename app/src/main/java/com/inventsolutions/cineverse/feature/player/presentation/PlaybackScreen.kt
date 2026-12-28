@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -391,7 +392,7 @@ private fun PlayerControlsOverlay(
                     "CINEVERSE",
                     color = Color.White.copy(alpha = 0.58f),
                     style = MaterialTheme.typography.labelSmall,
-                    letterSpacing = androidx.compose.ui.unit.sp(1.8f)
+                    letterSpacing = 1.8f.sp
                 )
             }
             Surface(
