@@ -7,10 +7,10 @@ import org.junit.Test
 class RiveEmbedUrlTest {
 
     @Test
-    fun buildsAggregatorMovieEmbedUrlFromTmdbId() {
+    fun buildsMovieWatchUrlFromTmdbId() {
         assertEquals(
-            "https://watch.rivestream.app/embed/agg?type=movie&id=550",
-            buildRiveEmbedUrl(
+            "https://rivestream.xyz/watch?type=movie&id=550",
+            buildRiveWatchUrl(
                 tmdbId = 550,
                 mediaType = "movie",
                 season = null,
@@ -20,10 +20,10 @@ class RiveEmbedUrlTest {
     }
 
     @Test
-    fun buildsAggregatorEpisodeEmbedUrlFromTmdbIdAndEpisodeCoordinates() {
+    fun buildsEpisodeWatchUrlFromTmdbIdAndEpisodeCoordinates() {
         assertEquals(
-            "https://watch.rivestream.app/embed/agg?type=tv&id=1399&season=1&episode=2",
-            buildRiveEmbedUrl(
+            "https://rivestream.xyz/watch?type=tv&id=1399&season=1&episode=2",
+            buildRiveWatchUrl(
                 tmdbId = 1399,
                 mediaType = "tv",
                 season = 1,
@@ -35,14 +35,14 @@ class RiveEmbedUrlTest {
     @Test
     fun rejectsInvalidTmdbId() {
         assertThrows(IllegalArgumentException::class.java) {
-            buildRiveEmbedUrl(0, "movie", null, null)
+            buildRiveWatchUrl(0, "movie", null, null)
         }
     }
 
     @Test
     fun rejectsTvPlaybackWithoutSeasonAndEpisode() {
         assertThrows(IllegalArgumentException::class.java) {
-            buildRiveEmbedUrl(1399, "tv", null, null)
+            buildRiveWatchUrl(1399, "tv", null, null)
         }
     }
 }
