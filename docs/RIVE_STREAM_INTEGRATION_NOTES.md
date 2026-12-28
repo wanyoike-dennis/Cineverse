@@ -13,23 +13,23 @@ The Rive Stream embed documentation at https://watch.rivestream.app/embed/docs s
 - Movie aggregator: `https://watch.rivestream.app/embed/agg?type=movie&id={tmdbId}`
 - TV aggregator: `https://watch.rivestream.app/embed/agg?type=tv&id={tmdbId}&season={season}&episode={episode}`
 
-Cineverse currently uses the documented aggregator endpoints for movies and TV episodes.
+Cineverse now uses the first-party watch page route observed working in Chrome: `https://rivestream.xyz/watch?type={movie|tv}&id={tmdbId}` with `&season={season}&episode={episode}` for TV. The documented `/embed/agg` route returned `404 source not found` in the user's direct Chrome test, so Cineverse no longer uses it.
 
 ## Android implementation
 
-- A dedicated native Android WebView hosts the Rive embed inside a responsive 16:9 frame.
+- A dedicated native Android WebView loads the Rive watch page directly, matching the route verified by the user in Chrome. It does not wrap the page in an additional local HTML iframe.
 - The same screen is used for movies and TV episodes.
 - The WebView allows JavaScript, DOM storage, third-party cookies and the iframe capabilities needed for media playback and fullscreen.
 - Android TV uses a mobile-compatible user-agent token experiment; this is not a guarantee of TV support.
-- The provider's own player controls are used. No undocumented cross-origin JavaScript API or watch-progress event contract is assumed.
+- The provider's own watch-page UI and player controls are used. No undocumented cross-origin JavaScript API or watch-progress event contract is assumed.
 - The app does not automatically start playback; users operate the embedded player's controls.
 
 ## Device verification checklist
 
 Test on a real Android TV device and a phone:
 
-1. Movie embed loads and starts after selecting the provider's Play control.
-2. TV episode embed loads using the correct TMDB ID, season and episode.
+1. Movie watch page loads and starts after selecting the provider's Play control.
+2. TV watch page loads using the correct TMDB ID, season and episode.
 3. D-pad focus can reach the embedded player's controls.
 4. Play, pause, seek, quality and subtitle controls respond to the remote.
 5. Fullscreen opens and Android Back exits fullscreen correctly.
