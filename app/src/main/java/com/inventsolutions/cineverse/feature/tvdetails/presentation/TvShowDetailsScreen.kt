@@ -381,7 +381,7 @@ private fun TvShowHero(
     onTrailerClick: () -> Unit
 ) {
     val show = details.show
-    val canvas = MaterialTheme.colorScheme.background
+    val canvas = Color(0xFF09090B)
     val runtime = details.episodeRunTimeMinutes.distinct().sorted().let { values ->
         when (values.size) {
             0 -> null
