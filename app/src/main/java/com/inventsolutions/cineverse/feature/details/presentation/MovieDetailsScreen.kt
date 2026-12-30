@@ -353,7 +353,7 @@ private fun MovieHero(
     onWatchedClick: () -> Unit
 ) {
     val movie = details.movie
-    val canvas = MaterialTheme.colorScheme.background
+    val canvas = Color(0xFF09090B)
     val backdrop = movie.backdropPath ?: movie.posterPath
     val trailerAvailable = details.trailers.any {
         it.site.equals("YouTube", ignoreCase = true) &&
