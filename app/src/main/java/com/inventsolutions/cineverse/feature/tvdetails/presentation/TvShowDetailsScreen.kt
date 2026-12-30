@@ -84,7 +84,7 @@ fun TvShowDetailsScreen(
     viewModel: TvShowDetailsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    Box(Modifier.fillMaxSize().background(Color(0xFF09090B)), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
         when {
             state.isLoading -> TvDetailsLoadingState()
             state.details != null -> TvDetailsContent(
@@ -211,7 +211,7 @@ private fun TvDetailsContent(
         ?: details.trailers.firstOrNull { it.site.equals("YouTube", true) && it.type.equals("Trailer", true) }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(Color(0xFF09090B)).statusBarsPadding(),
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding(),
         contentPadding = PaddingValues(bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
@@ -381,7 +381,7 @@ private fun TvShowHero(
     onTrailerClick: () -> Unit
 ) {
     val show = details.show
-    val canvas = Color(0xFF09090B)
+    val canvas = MaterialTheme.colorScheme.background
     val runtime = details.episodeRunTimeMinutes.distinct().sorted().let { values ->
         when (values.size) {
             0 -> null
